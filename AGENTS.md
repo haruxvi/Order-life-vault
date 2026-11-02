@@ -43,7 +43,7 @@ Reglas de presupuesto:
 7. Para la wiki, `13 Wiki/Índice.md` sirve mientras sea chico. Con más de 150 páginas se divide solo en `13 Wiki/Índices/`, pero aun así `buscar` es más barato.
 8. Las últimas acciones: `grep "^## \[" "13 Wiki/Registro.md" | tail -5`.
 
-**Privacidad:** las notas con `privado: true` (o la etiqueta `privado`) no salen por la herramienta. No las abras por tu cuenta.
+**Privacidad:** las notas con `privado: true` (o la etiqueta `privado`) no salen por la herramienta. No las abras por tu cuenta. Lo que escribas a partir de una nota privada también es privado: no lo copies a páginas sin `privado: true`. Si la persona limitó su IA a su equipo o a su red, `boveda` deja de usar la búsqueda por significado fuera de ese límite y busca por palabras.
 
 No leas: `.obsidian/`, `.trash/`, `06 Plantillas/`, `11 Biblioteca/_portadas/`, `15 Agentes/Registros/`, `15 Agentes/Memoria/` ni imágenes. Los bloques ```` ```dataviewjs ````, ```` ```base ````, ```` ```meta-bind ````, ```` ```raiz-botones ```` y ```` ```raiz-agentes ```` son código que dibuja paneles y botones: no tienen contenido, sáltalos.
 

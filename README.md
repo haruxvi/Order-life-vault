@@ -22,6 +22,8 @@ Un vault de Obsidian para ordenar la vida personal, académica y de entrenamient
 | **Wiki para IA y agentes** | Una base de conocimiento que mantiene la IA (patrón *LLM Wiki*): resúmenes, entidades, conceptos y temas enlazados. Trae reglas listas para agentes en `AGENTS.md`, y Raíz mantiene solo el índice, el registro y los datos. |
 | **Ahorro de tokens que escala** | `boveda`, una herramienta para agentes (CLI y servidor MCP). Busca por palabras y por significado, lee y escribe por secciones, recorre el grafo y recuerda lecciones entre sesiones: ~630 tokens por búsqueda con 100 notas y con 20.000. Mide su ahorro y nunca deja salir las notas privadas. |
 | **Proyectos y memoria para agentes** | Una nota por proyecto de desarrollo (contexto, estado actual, pendientes y decisiones) y una memoria que comparten tus agentes entre sesiones. Un agente retoma un proyecto con una sola llamada de ~600 tokens, y los sistemas de varios agentes anotan cada paso con un tope de gasto y de plazo. |
+| **Privacidad que se comprueba** | Raíz muestra a dónde va el texto con cada IA. Las notas con `privado: true` no salen de tu equipo salvo que tú lo permitas, y puedes limitar todo a tu red o a tu equipo. |
+| **Homelab (opcional)** | Usa una IA de tu servidor, combina IAs por uso y sigue guías para llegar por VPN y sincronizar sin nube. Si no tienes servidor, nada cambia. |
 | **Bandeja, agenda y etiquetas** | Captura rápida, eventos y reuniones, tareas con fecha y etiquetas organizadas. |
 | **Personalización** | Imagen de fondo por nota o por apartado (también desde tu PC), tipografía para el texto, los títulos y la interfaz, y el tema "bosque nocturno". |
 
@@ -32,7 +34,8 @@ Haz clic en **✦ IA**, abajo a la derecha. Raíz busca lo que tienes, elige el 
 
 | Tipo | Opciones | Costo |
 |---|---|---|
-| **En tu equipo** | Ollama, LM Studio, OpenClaw, Jan, llama.cpp, vLLM | Gratis, sin límites y privado |
+| **En tu equipo** | Ollama, LM Studio | Gratis, sin límites y privado |
+| **Programas en tu equipo** | OpenClaw, Jan, llama.cpp, vLLM | Corren en tu PC; si reenvían el texto a otro servicio, depende de cómo los configures |
 | **Tu suscripción** | Claude Pro/Max (Claude Code), ChatGPT Plus/Pro (Codex CLI), Google (Gemini CLI), Kimi (Kimi Code CLI), OpenCode | Lo que ya pagas: cuenta en el límite de tu plan |
 | **Con API key** | OpenRouter, Vercel AI Gateway, OpenAI, Anthropic, xAI (Grok), DeepSeek, Kimi (Moonshot), Qwen, Gemini, Mistral, Groq, Together, Fireworks, Perplexity, Cerebras, SambaNova, Hugging Face, NVIDIA NIM, Z.ai (GLM), MiniMax, Cohere, Azure OpenAI, OpenCode Zen | Pago por uso en tu cuenta |
 | **Otro** | Cualquier API compatible con OpenAI, o cualquier programa o agente de terminal | Depende del servicio |
@@ -40,7 +43,45 @@ Haz clic en **✦ IA**, abajo a la derecha. Raíz busca lo que tienes, elige el 
 - **Con Ollama** los modelos se eligen según la RAM de cada equipo: uno chico con 8 GB y uno más grande con 16 GB.
 - **Las suscripciones** no traen API key, así que se usan con el programa oficial de cada empresa: lo instalas e inicias sesión una vez. Solo funcionan en el computador.
 - **Las API keys** quedan cifradas en el **Llavero** de Obsidian, solo en tu equipo: nunca en el vault ni en este repositorio.
-- **Privacidad:** con IA local tus notas no salen de tu PC. Con un servicio en la nube o una suscripción, el texto que la IA analiza se envía a ese servicio.
+- **Privacidad:** con Ollama o LM Studio en tu PC, tus notas no salen de tu equipo. Con un servicio en la nube o una suscripción, el texto que la IA analiza se envía a ese servicio.
+
+### A dónde van tus notas
+Cada IA tiene un destino y Raíz te lo muestra en **Ajustes → Raíz**. Si el texto sale de tu equipo, la barra de abajo también lo marca.
+
+| Destino | Qué significa |
+|---|---|
+| **En este equipo** | No sale a ninguna parte |
+| **Tu VPN** | Va a otro equipo tuyo por la VPN, si está activa |
+| **Tu red local** | Va a otro equipo de tu red; Raíz avisa si va sin cifrar |
+| **Programa intermedio** | Llega a un programa en tu PC, y Raíz no puede ver si lo reenvía |
+| **Fuera de tu red** | Va a un servicio en internet, también con los modelos `-cloud` de Ollama |
+
+El destino se decide por la dirección real, no por el nombre del proveedor. Lo que no se puede comprobar nunca se muestra como "en este equipo".
+
+- **Notas privadas:** las notas con `privado: true` solo van a una IA en tu equipo, salvo que actives otro destino. Los resúmenes de varias notas las dejan fuera y te avisan. El contenido queda protegido, pero el nombre de la nota sí puede viajar como contexto.
+- **Límite:** puedes restringir todo a **Solo mi red y mi VPN** o a **Solo este equipo**. Vale por dispositivo.
+- **Lo que reciben los agentes:** `boveda`, el CSV de datos y el índice de la wiki no entregan nada de una nota privada.
+
+Lo comprobé con un servidor falso que anota todo lo que recibe, 10 textos únicos en notas privadas y 24 comandos de IA:
+
+| Situación | Resultado |
+|---|---|
+| Sin confiar en ese destino | 0 de 10 textos privados salieron; lo público sí salió |
+| Confiando en él (control) | 10 de 10 aparecieron: la prueba sí detecta fugas |
+| Límite *Solo este equipo* | 0 pedidos al servidor |
+| Nube como principal y otra IA para lo privado | La nube no recibió nada privado |
+
+Las suscripciones pasan por los mismos controles, pero esta prueba no se corrió contra una cuenta real.
+
+### Homelab (opcional)
+Todo esto viene apagado. Si usas el vault normal en tu PC, no tienes que hacer nada.
+
+- **IA en otro equipo:** Ollama o cualquier programa compatible con OpenAI (LM Studio, llama.cpp, Hermes, tu agente). La dirección se guarda solo en ese dispositivo, nunca en el vault ni en este repositorio. El botón **Probar** no envía ninguna nota y dice qué falla. Si el equipo no responde, Raíz avisa y no cambia a otra IA por su cuenta.
+- **El índice no sale sin permiso:** enviarle tus notas a otro equipo en segundo plano se activa aparte.
+- **Combinar IAs:** una para cada uso (modelo rápido, modelo profundo, índice y notas privadas). Por ejemplo: el chat con tu suscripción, el índice en Ollama y lo privado solo en tu equipo.
+- **Guías:** [Guía homelab](00%20Dashboard/Guía%20homelab.md), con VPN (Tailscale o Headscale) en vez de abrir puertos y sincronización con Syncthing, cada una con sus costos.
+
+Lo que falta comprobar: esto se probó con errores de red reales y un intermediario en el mismo PC, no con un segundo equipo de verdad. **Las recetas de VPN y Syncthing y el uso en el celular están sin probar**, y la guía lo dice. Si usas iPhone, Syncthing [no tiene soporte oficial en iOS](https://docs.syncthing.net/users/faq.html).
 
 ### Un vault grande no debería costar más tokens
 Un agente sin mapa lee notas completas: mientras más crece el vault, más paga por cada tarea. `boveda` hace que el agente **consulte** en vez de leer. Esta es la misma búsqueda medida en vaults de tamaño creciente:
@@ -106,7 +147,7 @@ Las reglas para los agentes están en [AGENTS.md](AGENTS.md).
 4. Configura la IA con **✦ IA**. Si eliges Ollama: `Ctrl+P` → **Raíz: Descargar modelos de IA recomendados**.
 5. Abre **00 Dashboard → Inicio**. La guía completa está en [00 Dashboard/Guía Raíz.md](00%20Dashboard/Guía%20Raíz.md).
 
-En el iPhone o Android todo funciona menos la IA local: usa un proveedor con API, o la IA de tu PC a través de Tailscale.
+En el iPhone o Android todo funciona menos la IA local: usa un proveedor con API, o la IA de tu PC por VPN (ver la [Guía homelab](00%20Dashboard/Guía%20homelab.md); en el celular está sin probar).
 
 ### Carpetas
 | Carpeta | Contenido |
@@ -125,7 +166,7 @@ En el iPhone o Android todo funciona menos la IA local: usa un proveedor con API
 | `15 Agentes` | Ejecuciones, registros y memoria de tus agentes |
 
 ### Qué no se sube a este repositorio
-Tus API keys, las fuentes de `13 Wiki/Fuentes` y los datos de `13 Wiki/Datos`, tus imágenes de `06 Plantillas/Portadas`, las portadas descargadas de la biblioteca, tus fuentes propias, el índice de la IA (`vectores.json`), la caché y la medición de `boveda`, tus proyectos y la memoria y los registros de tus agentes (solo se suben sus paneles), tu registro de consumo y el estado de tu espacio de trabajo.
+Tus API keys, las fuentes de `13 Wiki/Fuentes` y los datos de `13 Wiki/Datos`, tus imágenes de `06 Plantillas/Portadas`, las portadas descargadas de la biblioteca, tus fuentes propias, el índice de la IA (`vectores.json`), la caché y la medición de `boveda`, tus proyectos y la memoria y los registros de tus agentes (solo se suben sus paneles), las direcciones de tus equipos y tus ajustes de privacidad, tu registro de consumo y el estado de tu espacio de trabajo.
 
 ### Aviso sobre software de terceros
 Los plugins de la comunidad que vienen en `.obsidian/plugins` **no son de mi autoría**. Pertenecen a sus autores y se incluyen sin modificaciones, cada uno con su licencia original. Los servicios y programas de IA externos se rigen por sus propios términos. El detalle está en **[TERCEROS.md](TERCEROS.md)**.
@@ -150,6 +191,8 @@ An Obsidian vault for organizing personal, academic and training life, with the 
 | **Wiki for AI and agents** | A knowledge base maintained by the AI (the *LLM Wiki* pattern): linked summaries, entities, concepts and topics. It comes with ready-made rules for agents in `AGENTS.md`, and Raíz keeps the index, log and data up to date by itself. |
 | **Token savings that scale** | `boveda`, a tool for agents (CLI and MCP server). It searches by keyword and by meaning, reads and writes by section, walks the graph and remembers lessons across sessions: ~630 tokens per search with 100 notes and with 20,000. It measures its own savings and never lets private notes out. |
 | **Projects and memory for agents** | One note per development project (context, current status, to-dos and decisions) and a memory your agents share across sessions. An agent picks up a project with a single ~600-token call, and multi-agent systems log every step under a spending cap and a deadline. |
+| **Privacy you can verify** | Raíz shows where the text goes with each AI. Notes with `privado: true` stay on your computer unless you allow otherwise, and you can limit everything to your network or your computer. |
+| **Homelab (optional)** | Use an AI on your server, combine AIs by use, and follow guides to connect over VPN and sync without a cloud. Without a server, nothing changes. |
 | **Inbox, agenda and tags** | Quick capture, events and meetings, dated tasks and organized tags. |
 | **Customization** | A background image per note or per section (including images from your PC), typography for body text, headings and the interface, and the "night forest" theme. |
 
@@ -160,7 +203,8 @@ Click **✦ IA** in the bottom right corner. Raíz finds what you have, picks th
 
 | Type | Options | Cost |
 |---|---|---|
-| **On your machine** | Ollama, LM Studio, OpenClaw, Jan, llama.cpp, vLLM | Free, unlimited and private |
+| **On your machine** | Ollama, LM Studio | Free, unlimited and private |
+| **Programs on your machine** | OpenClaw, Jan, llama.cpp, vLLM | They run on your computer; whether they forward the text to another service depends on how you set them up |
 | **Your subscription** | Claude Pro/Max (Claude Code), ChatGPT Plus/Pro (Codex CLI), Google (Gemini CLI), Kimi (Kimi Code CLI), OpenCode | What you already pay for; counts toward your plan's limits |
 | **With an API key** | OpenRouter, Vercel AI Gateway, OpenAI, Anthropic, xAI (Grok), DeepSeek, Kimi (Moonshot), Qwen, Gemini, Mistral, Groq, Together, Fireworks, Perplexity, Cerebras, SambaNova, Hugging Face, NVIDIA NIM, Z.ai (GLM), MiniMax, Cohere, Azure OpenAI, OpenCode Zen | Pay as you go on your account |
 | **Other** | Any OpenAI-compatible API, or any command-line program or agent | Depends on the service |
@@ -168,7 +212,45 @@ Click **✦ IA** in the bottom right corner. Raíz finds what you have, picks th
 - **With Ollama**, models are chosen from each machine's RAM: a small one with 8 GB and a bigger one with 16 GB.
 - **Subscriptions** don't come with an API key, so they run through each company's official program: install it and sign in once. They only work on a computer.
 - **API keys** are stored encrypted in Obsidian's **keychain**, on your device only. They never end up in the vault or in this repository.
-- **Privacy:** with local AI your notes never leave your computer. With a cloud service or a subscription, the text the AI analyzes is sent to that service.
+- **Privacy:** with Ollama or LM Studio on your computer, your notes never leave it. With a cloud service or a subscription, the text the AI analyzes is sent to that service.
+
+### Where your notes go
+Each AI has a destination, and Raíz shows it in **Settings → Raíz**. If the text leaves your computer, the status bar marks it too.
+
+| Destination | What it means |
+|---|---|
+| **En este equipo** (this computer) | It goes nowhere |
+| **Tu VPN** (your VPN) | It goes to another of your machines over the VPN, if it's active |
+| **Tu red local** (your local network) | It goes to another machine on your network; Raíz warns you if it's unencrypted |
+| **Programa intermedio** (a program in between) | It reaches a program on your computer, and Raíz can't see whether it forwards it |
+| **Fuera de tu red** (outside your network) | It goes to a service on the internet, including Ollama's `-cloud` models |
+
+The destination comes from the real address, not the provider's name. Anything that can't be verified is never shown as "this computer".
+
+- **Private notes:** notes with `privado: true` only go to an AI on your computer unless you enable another destination. Summaries of several notes leave them out and tell you so. The content is protected, but a note's name can still travel as context.
+- **Limit:** you can restrict everything to your network and VPN, or to this computer. It applies per device.
+- **What agents get:** `boveda`, the data CSV and the wiki index hand out nothing from a private note.
+
+I tested this with a fake server that logs everything it receives, 10 unique strings in private notes and 24 AI commands:
+
+| Scenario | Result |
+|---|---|
+| Without trusting that destination | 0 of 10 private strings got out; public text did |
+| Trusting it (control) | 10 of 10 appeared, so the test does detect leaks |
+| Limit set to this computer only | 0 requests to the server |
+| Cloud as the main AI and another AI for private notes | The cloud received nothing private |
+
+Subscriptions go through the same checks, but this test didn't run against a real account.
+
+### Homelab (optional)
+All of this is off by default. If you use the vault normally on your computer, there's nothing to do.
+
+- **AI on another machine:** Ollama or anything OpenAI-compatible (LM Studio, llama.cpp, Hermes, your own agent). The address is stored on that device only, never in the vault or this repository. The test button sends no notes and tells you what's wrong. If the machine doesn't respond, Raíz warns you and doesn't switch to another AI on its own.
+- **The index doesn't leave without permission:** sending your notes to another machine in the background is a separate switch.
+- **Combine AIs:** one per use (fast model, deep model, index and private notes). For example: chat with your subscription, the index on Ollama and private notes on your computer only.
+- **Guides:** the [homelab guide](00%20Dashboard/Guía%20homelab.md) (in Spanish), with a VPN (Tailscale or Headscale) instead of open ports and syncing with Syncthing, each with its costs.
+
+What's still unverified: this was tested with real network errors and a relay on the same computer, not with an actual second machine. **The VPN and Syncthing recipes and mobile use are untested**, and the guide says so. On iPhone, Syncthing [has no official iOS support](https://docs.syncthing.net/users/faq.html).
 
 ### A bigger vault shouldn't cost more tokens
 An agent without a map reads whole notes, so the bigger the vault, the more it pays per task. `boveda` makes the agent **query** instead of read. Here is the same search measured on vaults of growing size:
@@ -234,7 +316,7 @@ The rules for agents are in [AGENTS.md](AGENTS.md).
 4. Set up the AI with **✦ IA**. If you pick Ollama, run `Ctrl+P` → **Raíz: Descargar modelos de IA recomendados** (download recommended AI models).
 5. Open **00 Dashboard → Inicio**. The full guide, in Spanish, is in [00 Dashboard/Guía Raíz.md](00%20Dashboard/Guía%20Raíz.md).
 
-On iPhone or Android everything works except local AI: use an API provider, or your computer's AI over Tailscale.
+On iPhone or Android everything works except local AI: use an API provider, or your computer's AI over a VPN (see the [homelab guide](00%20Dashboard/Guía%20homelab.md); untested on mobile).
 
 ### Folders
 | Folder | Contents |
@@ -253,7 +335,7 @@ On iPhone or Android everything works except local AI: use an API provider, or y
 | `15 Agentes` | Your agents' runs, logs and memory |
 
 ### What is not in this repository
-Your API keys, the sources in `13 Wiki/Fuentes` and the data in `13 Wiki/Datos`, your images in `06 Plantillas/Portadas`, library covers downloaded from external services, your own font files, the AI index (`vectores.json`), the cache and measurements of `boveda`, your projects and your agents' memory and logs (only their panels are included), your usage log and your workspace state.
+Your API keys, the sources in `13 Wiki/Fuentes` and the data in `13 Wiki/Datos`, your images in `06 Plantillas/Portadas`, library covers downloaded from external services, your own font files, the AI index (`vectores.json`), the cache and measurements of `boveda`, your projects and your agents' memory and logs (only their panels are included), your machines' addresses and your privacy settings, your usage log and your workspace state.
 
 ### Third-party software notice
 The community plugins bundled in `.obsidian/plugins` were **not written by me**. They belong to their respective authors and are included unmodified, each under its original license. External AI services and programs are governed by their own terms. Details are in **[THIRD_PARTY.md](THIRD_PARTY.md)**.

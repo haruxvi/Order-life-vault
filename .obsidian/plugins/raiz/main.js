@@ -47,6 +47,91 @@ const AI_PROVIDERS = {
   custom: { label: 'Otro (cualquier API compatible con OpenAI)', kind: 'openai', baseUrl: '', hint: 'Sirve para vLLM, llama.cpp, Jan, LocalAI, LiteLLM, Azure, Mistral, Together, Fireworks, agentes con API propia… Pon la URL base que termina en /v1.' },
 };
 
+// ───────────────────────────── A dónde van tus notas ─────────────────────────
+// Se decide por la dirección real, no por el nombre del proveedor. Lo que no se pueda comprobar nunca cuenta como "en este equipo".
+//  equipo: se queda aquí · vpn: Tailscale u otra VPN · lan: tu red local · puente: un programa aquí que puede reenviarlo · fuera: internet
+const NIVELES_DESTINO = {
+  equipo: { titulo: 'En este equipo', marca: '', pill: 'e-terminado', orden: 0 },
+  vpn: { titulo: 'Tu VPN', marca: 'VPN', pill: 'e-encurso', orden: 1 },
+  lan: { titulo: 'Tu red local', marca: 'red local', pill: 'e-pausado', orden: 2 },
+  puente: { titulo: 'Programa intermedio', marca: 'puente', pill: 'e-pausado', orden: 3 },
+  fuera: { titulo: 'Fuera de tu red', marca: 'nube', pill: 'e-pausado', orden: 4 },
+};
+function clasificarUrl(url) {
+  let u;
+  try {
+    u = new URL(String(url));
+  } catch (e) {
+    return { nivel: 'fuera', host: '', cifrado: false };
+  }
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  const cifrado = u.protocol === 'https:';
+  const res = (nivel, c = cifrado) => ({ nivel, host, cifrado: c });
+  if (!/^https?:$/.test(u.protocol)) return res('fuera', false);
+  // ::ffff:7f00:1 es una IPv4 escrita como IPv6
+  const mapeada = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  const ip = mapeada
+    ? [parseInt(mapeada[1], 16) >> 8, parseInt(mapeada[1], 16) & 255, parseInt(mapeada[2], 16) >> 8, parseInt(mapeada[2], 16) & 255]
+    : /^\d+\.\d+\.\d+\.\d+$/.test(host)
+      ? host.split('.').map(Number)
+      : null;
+  if (ip) {
+    const [a, b] = ip;
+    if (a === 127) return res('equipo');
+    if (a === 100 && b >= 64 && b <= 127) return res('vpn', true); // el rango de Tailscale: el túnel cifra aunque la URL diga http
+    if (a === 0 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)) return res('lan');
+    return res('fuera');
+  }
+  if (host.includes(':')) {
+    if (host === '::1') return res('equipo');
+    if (host.startsWith('fd7a:115c:a1e0:')) return res('vpn', true);
+    if (/^f[cd]/.test(host) || /^fe[89ab]/.test(host)) return res('lan');
+    return res('fuera');
+  }
+  if (host === 'localhost' || host.endsWith('.localhost')) return res('equipo');
+  if (host.endsWith('.ts.net')) return res('vpn', true);
+  if (!host.includes('.') || /\.(local|lan|internal|home|home\.arpa)$/.test(host)) return res('lan');
+  return res('fuera');
+}
+/** Los modelos "-cloud" o ":cloud" de Ollama corren en sus servidores, aunque se pidan a tu Ollama local. */
+function esModeloNube(model) {
+  return /[:-]cloud$/i.test(String(model || ''));
+}
+function textoDestino(d) {
+  const donde = d.host ? ` (${d.host})` : '';
+  if (d.nivel === 'equipo') return 'Se queda en este equipo: no sale a ninguna parte.';
+  if (d.nivel === 'vpn') return `Sale de este equipo hacia ${d.quien}${donde} por tu VPN, si está activa.`;
+  if (d.nivel === 'lan') return `Sale de este equipo hacia ${d.quien}${donde} por tu red local, ${d.cifrado ? 'cifrado' : 'sin cifrar'}.`;
+  if (d.nivel === 'puente') return `Llega a ${d.quien} en este equipo. Raíz no puede ver si lo reenvía a otro servicio: depende de cómo lo tengas configurado.`;
+  return `Se envía a ${d.quien}${donde}, fuera de tu red${d.host && !d.cifrado ? ', sin cifrar' : ''}.`;
+}
+
+function normalizarUrl(txt) {
+  const t = String(txt || '').trim().replace(/\/+$/, '');
+  if (!t) return '';
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+}
+/** Qué decirle a la persona según lo que respondió la dirección que quiso probar. */
+function mensajeConexion(r) {
+  const host = r.d?.host || 'ese equipo';
+  const que = r.tipo === 'ollama' ? 'Ollama' : 'una API compatible con OpenAI';
+  const textos = {
+    url: 'Esa dirección no es válida. Ejemplo: http://192.168.1.50:11434',
+    no_responde: `${host} no responde. Revisa que el equipo esté encendido, que la IP sea correcta y que estés en su red o su VPN.`,
+    rechaza: `Llegué a ${host}, pero nada escucha en ese puerto. Revisa que la IA esté corriendo y que acepte conexiones de otros equipos: por defecto, Ollama solo atiende a su propio equipo.`,
+    nombre: `No encuentro el nombre ${host}. Prueba con su IP, o revisa que estés en su red o su VPN.`,
+    certificado: `El certificado HTTPS de ${host} no es válido, así que no me conecté.`,
+    sin_conexion: `No pude conectar con ${host}${r.detalle ? ` (${r.detalle})` : ''}.`,
+    host: `Ollama respondió en ${host}, pero rechazó la conexión (403): solo acepta peticiones dirigidas a su propio nombre. Si pasa por un proxy o por "tailscale serve", hay que reescribir la cabecera Host; si no, haz que escuche en la IP de tu VPN.`,
+    clave: `${host} respondió, pero pide una API key válida (${r.detalle || 'sin permiso'}).`,
+    no_es: `Algo responde en ${host}, pero no parece ${que}.`,
+    sin_lista: `${host} responde, pero no entrega su lista de modelos. Puedes usarla escribiendo el modelo a mano en la configuración manual.`,
+    sin_modelos: `Conectado con ${host}, pero no tiene modelos instalados.`,
+    ok: `Conectado con ${host}${r.version ? ` (Ollama ${r.version})` : ''}: ${r.modelos?.length || 0} modelo(s).`,
+  };
+  return textos[r.codigo] || textos.sin_conexion;
+}
+
 // ───────────────────────────── Tipografías ─────────────────────────────
 // "g" = familia de Google Fonts (se descarga al elegirla); "css" = la pila de fuentes con respaldo del sistema.
 const FONT_PRESETS = {
@@ -688,12 +773,16 @@ class ConnectionsView extends ItemView {
     // 3) Relacionadas por significado (IA local)
     const s3 = el.createDiv({ cls: 'raiz-conn-sec' });
     const h3 = s3.createDiv({ cls: 'raiz-conn-h' });
-    h3.createSpan({ text: '✨ Relacionadas (IA local)' });
+    h3.createSpan({ text: p.destinoIndice().nivel === 'equipo' ? '✨ Relacionadas (IA local)' : '✨ Relacionadas (IA)' });
     h3.createEl('button', { cls: 'raiz-chip', text: '🔎 Preguntar al vault' }).addEventListener('click', () => new AskVaultModal(p).open());
     const box = s3.createDiv({ cls: 'raiz-muted', text: 'Buscando…' });
     try {
       const rel = await p.relatedTo(file, 10);
       box.remove();
+      if (!p.indiceAutorizado()) {
+        s3.createDiv({ cls: 'raiz-muted', text: `Apagadas: tu índice está en ${p.destinoIndice().host} y no le envío tus notas sin tu permiso. Actívalo en Ajustes → Raíz → IA en otro equipo.` });
+        return;
+      }
       if (!rel.length) s3.createDiv({ cls: 'raiz-muted', text: 'Aún no hay notas indexadas. Usa "Raíz: Indexar notas para la IA".' });
       const linked = p.linkedPaths(file);
       for (const r of rel) {
@@ -1055,6 +1144,27 @@ class BackgroundModal extends Modal {
   }
 }
 
+class ConfirmarModal extends Modal {
+  constructor(app, titulo, texto, boton, alResponder) {
+    super(app);
+    Object.assign(this, { titulo, texto, boton, alResponder, respuesta: false });
+  }
+  onOpen() {
+    this.contentEl.createEl('h3', { text: this.titulo });
+    this.contentEl.createDiv({ cls: 'raiz-muted', text: this.texto });
+    const bar = this.contentEl.createDiv({ cls: 'raiz-ai-bar' });
+    bar.createEl('button', { text: 'Cancelar' }).addEventListener('click', () => this.close());
+    bar.createEl('button', { cls: 'mod-cta', text: this.boton }).addEventListener('click', () => {
+      this.respuesta = true;
+      this.close();
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+    this.alResponder(this.respuesta);
+  }
+}
+
 /** Asistente de IA: escanea qué tienes (local, suscripciones, API keys) y lo configura con un clic. */
 class AiScanModal extends Modal {
   constructor(plugin, onDone) {
@@ -1093,6 +1203,8 @@ class AiScanModal extends Modal {
     const current = p.aiId();
     const groups = [
       ['local', 'En tu equipo', 'Gratis, sin límites y privado: tus notas no salen de tu PC.'],
+      ['puente', 'Programas en tu equipo', 'Corren en tu PC. Si además reenvían el texto a otro servicio, depende de cómo los tengas configurados.'],
+      ['red', 'En otro equipo', 'Tus notas salen de este equipo hacia esa dirección.'],
       ['sub', 'Tus suscripciones', 'Usa tu plan (Claude, ChatGPT, Gemini, Kimi…) a través de su programa oficial. Cada respuesta cuenta en el límite de tu plan.'],
       ['api', 'Tus API keys', 'Pago por uso en la cuenta del proveedor.'],
     ];
@@ -1435,8 +1547,9 @@ module.exports = class RaizPlugin extends Plugin {
         });
       const st = this.embedUsesProvider() ? { ok: true, installed: [] } : await this.checkOllama(false);
       // Indexado en segundo plano para las conexiones (solo si el modelo de embeddings está disponible)
-      const hasEmbed = this.embedUsesProvider() || (st.ok && st.installed.some((m) => m.replace(/:latest$/, '') === this.settings.embedModel.replace(/:latest$/, '')));
-      if (this.settings.autoIndex && hasEmbed) setTimeout(() => this.indexVault(true).catch(() => {}), 20000);
+      const hasEmbed = this.embedUsesProvider() || (st.ok && st.installed.some((m) => m.replace(/:latest$/, '') === this.modeloIndice().replace(/:latest$/, '')));
+      if (this.settings.autoIndex && hasEmbed && this.indiceAutorizado()) setTimeout(() => this.indexVault(true).catch(() => {}), 20000);
+      this.escribirLocalBoveda();
     });
   }
 
@@ -1561,7 +1674,7 @@ module.exports = class RaizPlugin extends Plugin {
     return out;
   }
   /** Ejecuta la CLI en una carpeta vacía (no toca tu vault) y devuelve lo que responde. */
-  async chatCli({ system, prompt, schema, model }) {
+  async chatCli({ system, prompt, schema, model, id = this.aiId() }) {
     let cp, fs, path, os;
     try {
       cp = require('child_process');
@@ -1571,7 +1684,7 @@ module.exports = class RaizPlugin extends Plugin {
     } catch (e) {
       throw new Error('Las suscripciones por CLI solo funcionan en el computador. En el celular usa un proveedor con API o tu PC vía Ollama.');
     }
-    const c = this.aiConf();
+    const c = this.aiConf(id);
     const bin = this.findBin(c.bin);
     if (!bin) throw new Error(`No encuentro el programa "${c.bin || '(sin definir)'}"${c.install ? `. Descárgalo en ${c.install}` : ''} e inicia sesión una vez con: ${c.login || c.bin}`);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'raiz-ia-'));
@@ -1640,7 +1753,8 @@ module.exports = class RaizPlugin extends Plugin {
     };
     onStep?.('Buscando IA local en tu equipo…');
     const o = await probe(`${this.ollamaUrl()}/api/tags`);
-    if (o) found.push({ id: 'ollama', type: 'local', label: AI_PROVIDERS.ollama.label, models: (o.json.models || []).map((m) => ({ name: m.name, size: m.size || 0, params: m.details?.parameter_size || '' })) });
+    const dOllama = clasificarUrl(this.ollamaUrl());
+    if (o) found.push({ id: 'ollama', type: dOllama.nivel === 'equipo' ? 'local' : 'red', label: dOllama.nivel === 'equipo' ? AI_PROVIDERS.ollama.label : `Ollama en ${dOllama.host}`, models: (o.json.models || []).map((m) => ({ name: m.name, size: m.size || 0, params: m.details?.parameter_size || '' })) });
     const locals = [
       ['lmstudio', 'LM Studio', 'http://127.0.0.1:1234/v1'],
       ['openclaw', 'OpenClaw', 'http://127.0.0.1:18789/v1'],
@@ -1652,8 +1766,12 @@ module.exports = class RaizPlugin extends Plugin {
     const replies = await Promise.all(locals.map(([id, , url]) => probe(`${url}/models`, id === 'openclaw' && this.apiKey('openclaw') ? { Authorization: `Bearer ${this.apiKey('openclaw')}` } : {})));
     locals.forEach(([id, name, url], i) => {
       const r = replies[i];
-      if (r) found.push({ id, type: 'local', label: id === 'custom' ? `${name} (local)` : AI_PROVIDERS[id].label, baseUrl: url, models: (r.json?.data || []).map((m) => ({ name: m.id })) });
+      if (r) found.push({ id, type: id === 'lmstudio' ? 'local' : 'puente', label: id === 'custom' ? `${name} (local)` : AI_PROVIDERS[id].label, baseUrl: url, models: (r.json?.data || []).map((m) => ({ name: m.id })) });
     });
+    if (this.urlEquipo('custom')) {
+      const r = await probe(`${this.urlEquipo('custom')}/models`, this.apiKey('custom') ? { Authorization: `Bearer ${this.apiKey('custom')}` } : {});
+      if (r) found.push({ id: 'custom', type: 'red', label: this.etiquetaIA('custom'), models: (r.json?.data || []).map((m) => ({ name: m.id })) });
+    }
     onStep?.('Buscando tus suscripciones (Claude, ChatGPT, Gemini, Kimi, OpenCode)…');
     for (const [id, pv] of Object.entries(AI_PROVIDERS)) {
       if (pv.kind !== 'cli' || !pv.bin) continue;
@@ -1685,9 +1803,10 @@ module.exports = class RaizPlugin extends Plugin {
     const names = chat.map((m) => m.name);
     if (f.type === 'sub') return { fast: P.fast || '', deep: P.deep || P.fast || '' };
     if (f.id === 'ollama') {
-      const ram = this.totalRamGB() || 8;
-      const fit = chat.filter((m) => !m.size || m.size / 1024 ** 3 < ram * 0.45).sort((a, b) => a.size - b.size);
-      const list = fit.length ? fit : chat.slice().sort((a, b) => a.size - b.size);
+      const ram = this.ollamaEnOtroEquipo() || f.type === 'red' ? Infinity : this.totalRamGB() || 8; // en otro equipo, esta RAM no cuenta
+      const propios = chat.filter((m) => !esModeloNube(m.name)); // lo automático nunca elige un modelo que corre en la nube de Ollama
+      const fit = propios.filter((m) => !m.size || m.size / 1024 ** 3 < ram * 0.45).sort((a, b) => a.size - b.size);
+      const list = fit.length ? fit : propios.slice().sort((a, b) => a.size - b.size);
       const fast = list.find((m) => m.size / 1024 ** 3 >= 1.2) || list[0];
       return { fast: fast?.name || '', deep: list[list.length - 1]?.name || fast?.name || '' };
     }
@@ -1704,11 +1823,11 @@ module.exports = class RaizPlugin extends Plugin {
     s.ai.providers = s.ai.providers || {};
     s.ai.provider = f.id;
     if (f.id === 'ollama') {
-      const ram = this.totalRamGB() || 8;
+      const ram = this.ollamaEnOtroEquipo() ? Infinity : this.totalRamGB() || 8;
       // El vault se usa en equipos con distinta RAM: se mantiene "automático" (este equipo usa lo elegido;
       // uno con más RAM usa el modelo más grande que tengas instalado)
       s.fastModel = models.fast || s.fastModel;
-      const chat = f.models.filter((m) => !/embed|bge|nomic|rerank/i.test(m.name)).sort((a, b) => a.size - b.size);
+      const chat = f.models.filter((m) => !/embed|bge|nomic|rerank/i.test(m.name) && !esModeloNube(m.name)).sort((a, b) => a.size - b.size);
       if (ram < s.lowRamThresholdGB) {
         s.lowRamDeepModel = models.deep || s.lowRamDeepModel;
         const top = chat[chat.length - 1];
@@ -1716,12 +1835,12 @@ module.exports = class RaizPlugin extends Plugin {
         s.deepModel = (named || top)?.name || s.deepModel;
       } else s.deepModel = models.deep || s.deepModel;
       s.modelMode = 'auto';
-      s.numCtx = ram >= 15 ? 16384 : 8192; // más RAM = puede leer más notas a la vez
+      if (ram !== Infinity) s.numCtx = ram >= 15 ? 16384 : 8192; // más RAM = puede leer más notas a la vez
     } else {
       const own = (s.ai.providers[f.id] = s.ai.providers[f.id] || {});
       own.fast = models.fast || '';
       own.deep = models.deep || '';
-      if (f.baseUrl) own.baseUrl = f.baseUrl;
+      if (f.baseUrl && f.type !== 'red') own.baseUrl = f.baseUrl; // la dirección de otro equipo no va a data.json, que se sube a git
       if (f.envKey && !this.apiKey(f.id)) this.setApiKey(f.id, f.envKey); // la key de tu variable de entorno pasa al Llavero
     }
     // Notas relacionadas: Ollama local si tiene un modelo de embeddings; si no, el proveedor (cuando lo soporta)
@@ -1749,10 +1868,283 @@ module.exports = class RaizPlugin extends Plugin {
     const preset = AI_PROVIDERS[id];
     const own = this.settings.ai?.providers?.[id] || {};
     const set = Object.fromEntries(Object.entries(own).filter(([, v]) => v !== '' && v !== null && v !== undefined));
-    return { ...preset, ...set, baseUrl: String(set.baseUrl || preset.baseUrl || '').replace(/\/+$/, '') };
+    return { ...preset, ...set, baseUrl: String((id !== 'ollama' && this.urlEquipo(id)) || set.baseUrl || preset.baseUrl || '').replace(/\/+$/, '') };
   }
   isLocalAI() {
     return this.aiId() === 'ollama' || !!AI_PROVIDERS[this.aiId()].local;
+  }
+  // ───────────── A dónde va el texto, para cualquier proveedor, suscripción o agente ─────────────
+  /** El nombre de un proveedor, sin prometer "local" si su dirección dice otra cosa. */
+  etiquetaIA(id = this.aiId()) {
+    const c = this.aiConf(id);
+    if (id === 'ollama') {
+      const d = clasificarUrl(this.ollamaUrl());
+      return d.nivel === 'equipo' ? c.label : `Ollama en ${d.host || 'otra dirección'}`;
+    }
+    if (id === 'custom' && this.urlEquipo('custom')) return `Tu IA en ${clasificarUrl(this.urlEquipo('custom')).host}`;
+    if (c.local && clasificarUrl(c.baseUrl).nivel !== 'equipo') return `${c.label.split(' (')[0]} en ${clasificarUrl(c.baseUrl).host || 'otra dirección'}`;
+    return c.label;
+  }
+  destinoUrl(url, quien, motorLocal) {
+    const d = { ...clasificarUrl(url), quien };
+    // Ollama y LM Studio calculan aquí mismo; cualquier otro programa en este equipo podría reenviar el texto
+    if (d.nivel === 'equipo' && !motorLocal) d.nivel = 'puente';
+    return d;
+  }
+  destinoChat(model, id) {
+    if (!id) {
+      const r = this.rutaDe('fast');
+      id = r.id;
+      if (model === undefined) model = r.modelo || this.modeloDe(id, 'fast');
+    }
+    const c = this.aiConf(id);
+    const quien = id === 'custom' ? 'tu servicio propio' : c.label.split(' (')[0];
+    if (c.kind === 'cli') return { nivel: id === 'custom_cli' || id === 'opencode_cli' ? 'puente' : 'fuera', host: '', cifrado: true, quien };
+    if (id === 'ollama') {
+      if (esModeloNube(model)) return { nivel: 'fuera', host: 'ollama.com', cifrado: true, quien: 'la nube de Ollama' };
+      return this.destinoUrl(this.ollamaUrl(), 'Ollama', true);
+    }
+    return this.destinoUrl(c.baseUrl, quien, id === 'lmstudio');
+  }
+  destinoIndice() {
+    const id = this.iaIndice();
+    if (id === 'ollama') return this.destinoUrl(this.ollamaUrl(), 'Ollama', true);
+    const c = this.aiConf(id);
+    return this.destinoUrl(c.baseUrl, id === 'custom' ? 'tu servicio propio' : c.label.split(' (')[0], id === 'lmstudio');
+  }
+  /** Lo que se muestra: cada uso con su destino, juntando los que van al mismo lugar. */
+  destinosIA() {
+    const fast = this.destinoChat(this.modelFor('fast'), this.rutaDe('fast').id);
+    const deep = this.destinoChat(this.modelFor('deep'), this.rutaDe('deep').id);
+    const indice = this.destinoIndice();
+    const pr = this.rutaPrivadas();
+    const privadas = pr ? [['Notas privadas', this.destinoChat(pr.modelo || this.modeloDe(pr.id, 'fast'), pr.id)]] : [];
+    const iguales = textoDestino(fast) === textoDestino(deep);
+    if (iguales && textoDestino(fast) === textoDestino(indice)) return [['Chat e índice', fast], ...privadas];
+    return [...(iguales ? [['Chat', fast]] : [['Modelo rápido', fast], ['Modelo profundo', deep]]), ['Índice de notas', indice], ...privadas];
+  }
+  /** Con IA en este equipo la barra se ve igual que siempre; si el texto sale, lo dice. */
+  estadoIA(texto, d) {
+    if (!this.statusEl) return;
+    const filas = this.destinosIA();
+    const peor = d || filas.map((f) => f[1]).sort((a, b) => NIVELES_DESTINO[b.nivel].orden - NIVELES_DESTINO[a.nivel].orden)[0];
+    const marca = filas.some(([, x]) => !this.destinoPermitido(x)) ? 'bloqueada' : NIVELES_DESTINO[peor.nivel].marca;
+    this.statusEl.setText(marca ? `${texto} · ${marca}` : texto);
+    this.statusEl.setAttribute('aria-label', filas.map(([uso, x]) => `${uso}: ${textoDestino(x)}`).join('\n'));
+  }
+  pintarDestinos(box) {
+    box.empty();
+    box.createDiv({ cls: 'raiz-destinos-t', text: 'A dónde van tus notas' });
+    for (const [uso, d] of this.destinosIA()) {
+      const row = box.createDiv({ cls: 'raiz-destino' });
+      row.createSpan({ cls: 'raiz-destino-uso', text: uso });
+      row.createSpan({ cls: `raiz-pill ${NIVELES_DESTINO[d.nivel].pill}`, text: NIVELES_DESTINO[d.nivel].titulo });
+      if (!this.destinoPermitido(d)) row.createSpan({ cls: 'raiz-pill e-abandonado', text: 'Bloqueado por tu límite' });
+      row.createSpan({ cls: 'raiz-muted raiz-destino-txt', text: textoDestino(d) });
+    }
+  }
+  modoConsumo(model, id = this.aiId()) {
+    const c = this.aiConf(id);
+    if (c.kind === 'cli') return 'suscripcion';
+    const d = this.destinoChat(model, id);
+    if (d.nivel === 'vpn' || d.nivel === 'lan') return 'red';
+    if (id === 'ollama' && d.nivel === 'fuera') return esModeloNube(model) ? 'nube' : 'api';
+    return id === 'ollama' || AI_PROVIDERS[id].local ? 'local' : 'api';
+  }
+  // ───────────── Combinar IAs (opcional): cada uso puede tener la suya. Sin elegir nada, todo va a la principal ─────────────
+  rutaDe(uso) {
+    const r = this.settings.ai?.rutas?.[uso];
+    return r?.ia && AI_PROVIDERS[r.ia] ? { id: r.ia, modelo: r.modelo || '' } : { id: this.aiId(), modelo: '' };
+  }
+  rutaPrivadas() {
+    const r = this.settings.ai?.rutas?.privadas;
+    return r?.ia && AI_PROVIDERS[r.ia] ? { id: r.ia, modelo: r.modelo || '' } : null;
+  }
+  /** Quién responde esta llamada. Una nota privada va a la IA elegida para las privadas, si hay una. */
+  eleccionChat(tier, nota) {
+    const privada = nota && this.isPrivate(nota) && this.rutaPrivadas();
+    const r = privada || this.rutaDe(tier === 'deep' ? 'deep' : 'fast');
+    return { id: r.id, model: r.modelo || this.modeloDe(r.id, tier) };
+  }
+  iaIndice() {
+    const r = this.settings.ai?.rutas?.indice;
+    if (r?.ia && AI_PROVIDERS[r.ia]) return r.ia;
+    const c = this.aiConf();
+    return this.settings.ai?.embedVia === 'provider' && this.aiId() !== 'ollama' && c.kind === 'openai' && c.embed ? this.aiId() : 'ollama';
+  }
+  modeloIndice() {
+    const id = this.iaIndice();
+    const propio = this.settings.ai?.rutas?.indice?.modelo;
+    return propio || (id === 'ollama' ? this.settings.embedModel : this.aiConf(id).embed || '');
+  }
+  /** Las IAs que ya tienes listas para usar: sirven para elegir sin escribir nada. */
+  iasDisponibles() {
+    const lista = [];
+    for (const [id, pv] of Object.entries(AI_PROVIDERS)) {
+      const own = this.settings.ai?.providers?.[id] || {};
+      let lista_ = id === 'ollama' || id === this.aiId();
+      if (!lista_ && pv.kind === 'cli') lista_ = !!this.findBin(own.bin || pv.bin);
+      else if (!lista_ && pv.local) lista_ = !!(own.baseUrl || own.fast || this.urlEquipo(id));
+      else if (!lista_ && id === 'custom') lista_ = !!(own.baseUrl || this.urlEquipo('custom'));
+      else if (!lista_) lista_ = !!this.apiKey(id);
+      if (lista_) lista.push(id);
+    }
+    return lista;
+  }
+  // ───────────── IA en otro equipo (opcional): la dirección vive en este dispositivo, nunca en el vault ni en git ─────────────
+  urlEquipo(id) {
+    try {
+      if (id === 'ollama') return window.localStorage.getItem('raiz-ollama-url') || '';
+      return this.app.loadLocalStorage(`raiz-url-${id}`) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+  guardarUrlEquipo(id, url) {
+    const v = normalizarUrl(url);
+    if (id === 'ollama') {
+      if (v) window.localStorage.setItem('raiz-ollama-url', v);
+      else window.localStorage.removeItem('raiz-ollama-url');
+    } else this.app.saveLocalStorage(`raiz-url-${id}`, v || null);
+    this.escribirLocalBoveda();
+  }
+  ollamaEnOtroEquipo() {
+    return clasificarUrl(this.ollamaUrl()).nivel !== 'equipo';
+  }
+  /** boveda corre fuera de Obsidian y no ve lo que se guarda en este dispositivo: se le deja en un archivo que no se sube a git. */
+  escribirLocalBoveda() {
+    const ruta = `${this.manifest.dir}/.boveda-local.json`;
+    const { limite } = this.privacidad();
+    const url = this.urlEquipo('ollama');
+    const a = this.app.vault.adapter;
+    if (!url && limite === 'todo') return a.exists(ruta).then((hay) => hay && a.remove(ruta)).catch(() => {});
+    return a.write(ruta, JSON.stringify({ ollamaUrl: url || undefined, limite })).catch(() => {});
+  }
+  /** Mandar el índice a otro equipo es enviarle el texto de tus notas en segundo plano: por eso se pide aparte. */
+  indiceAutorizado() {
+    if (this.embedUsesProvider()) return true; // el proveedor en la nube para el índice ya lo elegiste a mano
+    const d = this.destinoIndice();
+    return d.nivel === 'equipo' || this.privacidad().indiceEn.includes(d.host);
+  }
+  exigirIndice() {
+    if (!this.indiceAutorizado()) throw new Error(`Tu índice de notas está en ${this.destinoIndice().host}. Para enviarle el texto de tus notas, actívalo en Ajustes → Raíz → IA en otro equipo.`);
+  }
+  /** Prueba una dirección sin enviar ninguna nota: solo pregunta qué versión y qué modelos tiene. */
+  async probarConexion(direccion, tipo = 'ollama', key = '') {
+    const base = normalizarUrl(direccion);
+    const d = clasificarUrl(base);
+    const res = (codigo, extra = {}) => ({ ok: codigo === 'ok' || codigo === 'sin_lista' || codigo === 'sin_modelos', codigo, tipo, base, d, modelos: [], ...extra });
+    if (!/^https?:\/\/./i.test(base) || !d.host) return res('url');
+    let reloj;
+    const pedir = (url, headers = {}) =>
+      Promise.race([requestUrl({ url, method: 'GET', headers, throw: false }), new Promise((_, rej) => (reloj = setTimeout(() => rej(new Error('tiempo')), 5000)))]).finally(() => clearTimeout(reloj));
+    const jsonDe = (r) => {
+      try {
+        return r.json;
+      } catch (e) {
+        return null;
+      }
+    };
+    const fallo = (e) => {
+      const m = String(e?.message || e);
+      if (m === 'tiempo' || /TIMED_OUT/i.test(m)) return res('no_responde');
+      if (/REFUSED/i.test(m)) return res('rechaza');
+      if (/NAME_NOT_RESOLVED|ENOTFOUND|getaddrinfo/i.test(m)) return res('nombre');
+      if (/CERT|SSL/i.test(m)) return res('certificado');
+      return res('sin_conexion', { detalle: m.slice(0, 80) });
+    };
+    try {
+      if (tipo === 'ollama') {
+        const v = await pedir(`${base}/api/version`);
+        if (v.status === 403) return res('host');
+        if (v.status >= 400 || !jsonDe(v)?.version) return res('no_es');
+        const t = await pedir(`${base}/api/tags`);
+        const modelos = (jsonDe(t)?.models || []).map((m) => ({ name: m.name, size: m.size || 0, params: m.details?.parameter_size || '' }));
+        return res(modelos.length ? 'ok' : 'sin_modelos', { modelos, version: jsonDe(v).version });
+      }
+      const headers = key ? { Authorization: `Bearer ${key}` } : {};
+      let vio404 = false;
+      for (const c of /\/v\d+$/.test(base) ? [base] : [base, `${base}/v1`]) {
+        const r = await pedir(`${c}/models`, headers);
+        if (r.status === 401 || r.status === 403) return res('clave', { detalle: String(r.status), base: c });
+        if (r.status === 404) {
+          vio404 = true;
+          continue;
+        }
+        if (r.status >= 400) continue;
+        const lista = jsonDe(r)?.data || jsonDe(r)?.models;
+        if (Array.isArray(lista)) return res('ok', { base: c, modelos: lista.map((m) => ({ name: String(m.id || m.name || '') })).filter((m) => m.name) });
+      }
+      return res(vio404 ? 'sin_lista' : 'no_es');
+    } catch (e) {
+      return fallo(e);
+    }
+  }
+  // ───────────── Privacidad: la decide cada persona, en cada dispositivo (no se sincroniza ni se sube a git) ─────────────
+  privacidad() {
+    try {
+      const v = this.app.loadLocalStorage('raiz-privacidad');
+      if (!v) return { limite: 'todo', confiables: [], indiceEn: [] };
+      const o = typeof v === 'string' ? JSON.parse(v) : v;
+      return { limite: ['todo', 'red', 'equipo'].includes(o.limite) ? o.limite : 'equipo', confiables: Array.isArray(o.confiables) ? o.confiables : [], indiceEn: Array.isArray(o.indiceEn) ? o.indiceEn : [] };
+    } catch (e) {
+      return { limite: 'equipo', confiables: [], indiceEn: [] }; // si no se puede leer lo que elegiste, se protege de más y no de menos
+    }
+  }
+  guardarPrivacidad(cambios) {
+    this.app.saveLocalStorage('raiz-privacidad', JSON.stringify({ ...this.privacidad(), ...cambios }));
+    this.escribirLocalBoveda();
+  }
+  claveDestino(d) {
+    return d.host || `programa:${d.quien}`;
+  }
+  confiaEn(d) {
+    return this.privacidad().confiables.includes(this.claveDestino(d));
+  }
+  /** El límite general: "solo este equipo" no admite excepciones; "solo mi red" admite lo que marcaste como confiable. */
+  destinoPermitido(d) {
+    const { limite } = this.privacidad();
+    if (limite === 'equipo') return d.nivel === 'equipo';
+    if (limite === 'red') return ['equipo', 'vpn', 'lan'].includes(d.nivel) || this.confiaEn(d);
+    return true;
+  }
+  exigirDestino(d) {
+    if (!this.destinoPermitido(d)) throw new Error(`Tu límite de privacidad no deja enviar texto ahí. ${textoDestino(d)} Puedes cambiarlo en Ajustes → Raíz.`);
+  }
+  recibePrivadas(d) {
+    return d.nivel === 'equipo' || this.confiaEn(d);
+  }
+  destinosDe(para) {
+    return para === 'indice' ? [this.destinoIndice()] : [this.destinoChat(this.modelFor('fast'), this.rutaDe('fast').id), this.destinoChat(this.modelFor('deep'), this.rutaDe('deep').id)];
+  }
+  /** ruta = el comando trabaja sobre esta sola nota y le avisa a chat cuál es (así puede ir a la IA de las privadas). Los demás, la dejan fuera. */
+  privadaPermitida(file, para = 'chat', ruta = false) {
+    if (!this.isPrivate(file)) return true;
+    const pr = ruta && para === 'chat' && this.rutaPrivadas();
+    if (pr) return this.recibePrivadas(this.destinoChat(pr.modelo || this.modeloDe(pr.id, 'fast'), pr.id));
+    return this.destinosDe(para).every((d) => this.recibePrivadas(d));
+  }
+  exigirNoPrivada(file, para = 'chat', ruta = false) {
+    if (this.privadaPermitida(file, para, ruta)) return;
+    const pr = ruta && para === 'chat' && this.rutaPrivadas();
+    const d = pr ? this.destinoChat(pr.modelo || this.modeloDe(pr.id, 'fast'), pr.id) : this.destinosDe(para).find((x) => !this.recibePrivadas(x));
+    throw new Error(`"${file.basename}" es privada (privado: true): no la envío a ${d.quien}. Si confías en ese destino, actívalo en Ajustes → Raíz.`);
+  }
+  /** Los días de un periodo para armar un texto para la IA: sin los privados, si el destino no puede recibirlos. */
+  diasDe(start, end, ia) {
+    const dias = this.dailiesIn(start, end);
+    if (!ia) return dias;
+    return dias.filter((d) => this.privadaPermitida(d.file) || (this.avisarOmitida(d.file), false));
+  }
+  /** Cuando se arma un resumen de varias notas, las privadas se omiten y se avisa una sola vez. */
+  avisarOmitida(file) {
+    this.omitidas = this.omitidas || new Set();
+    this.omitidas.add(file.path);
+    clearTimeout(this.omitidasTimer);
+    this.omitidasTimer = setTimeout(() => {
+      new Notice(`🔒 Dejé fuera ${this.omitidas.size} nota(s) privada(s): este destino de IA no puede recibirlas.`, 8000);
+      this.omitidas = null;
+    }, 400);
   }
   /** Las API keys van al Llavero cifrado de Obsidian (o, si no existe, al almacenamiento local): nunca al vault ni a git. */
   apiKey(id = this.aiId()) {
@@ -1806,10 +2198,9 @@ module.exports = class RaizPlugin extends Plugin {
     return msg;
   }
   /** Chat con un proveedor externo (formato OpenAI o Claude). */
-  async chatRemote({ system, prompt, schema, temperature, maxTokens, model }) {
-    const id = this.aiId();
+  async chatRemote({ system, prompt, schema, temperature, maxTokens, model, id = this.aiId() }) {
     const c = this.aiConf(id);
-    if (c.kind === 'cli') return this.chatCli({ system, prompt, schema, model });
+    if (c.kind === 'cli') return this.chatCli({ system, prompt, schema, model, id });
     if (!c.baseUrl) throw new Error('Falta la URL del proveedor de IA (Ajustes → Raíz → IA).');
     if (c.needsKey && !this.apiKey(id)) throw new Error(`Falta tu API key de ${c.label} (Ajustes → Raíz → IA).`);
     const sys = (system || this.systemPrompt()) + (schema ? `\nResponde SOLO con un objeto JSON válido (sin texto alrededor ni bloques de código) que siga este esquema: ${JSON.stringify(schema)}` : '');
@@ -1858,31 +2249,30 @@ module.exports = class RaizPlugin extends Plugin {
     const c = this.aiConf();
     if (c.kind === 'cli') {
       const bin = this.findBin(c.bin);
-      this.statusEl?.setText(bin ? `✦ IA lista · ${c.label.split(' (')[0]}` : `✦ IA: falta ${c.bin || 'el programa'}`);
+      this.estadoIA(bin ? `✦ IA lista · ${c.label.split(' (')[0]}` : `✦ IA: falta ${c.bin || 'el programa'}`);
       if (verbose) new Notice(bin ? `✅ ${c.label}: encontré ${bin}.\nUsa "Probar" para comprobar que tu sesión está iniciada.` : `No encuentro "${c.bin}". Instálalo e inicia sesión con: ${c.login || c.bin}`, 9000);
       return { ok: !!bin, installed: [], missing: [] };
     }
     try {
       if (c.needsKey && !this.apiKey()) throw new Error('falta la API key');
       const models = await this.listModels();
-      const fast = this.modelFor('fast');
+      const fast = this.modeloDe(this.aiId(), 'fast');
       const known = !models.length || models.includes(fast);
-      this.statusEl?.setText(`✦ IA lista · ${fast}`);
-      if (verbose) new Notice(`✅ ${c.label} responde.\nRápido: ${fast}\nProfundo: ${this.modelFor('deep')}${known ? '' : `\n⚠️ No veo "${fast}" en su lista de modelos: revisa el nombre.`}`, 8000);
+      this.estadoIA(`✦ IA lista · ${fast}`);
+      if (verbose) new Notice(`✅ ${c.label} responde.\nRápido: ${fast}\nProfundo: ${this.modeloDe(this.aiId(), 'deep')}${known ? '' : `\n⚠️ No veo "${fast}" en su lista de modelos: revisa el nombre.`}`, 8000);
       return { ok: true, installed: models, missing: [] };
     } catch (e) {
-      this.statusEl?.setText('✦ IA sin conexión');
+      this.estadoIA('✦ IA sin conexión');
       if (verbose) new Notice(`${c.label}: ${e.message}`, 10000);
       return { ok: false, installed: [], missing: [] };
     }
   }
   embedUsesProvider() {
-    const c = this.aiConf();
-    return this.settings.ai?.embedVia === 'provider' && this.aiId() !== 'ollama' && c.kind === 'openai' && !!c.embed;
+    return this.iaIndice() !== 'ollama';
   }
   /** Identificador del índice de notas: si cambia el modelo de embeddings, se reindexa. */
   embedModelId() {
-    return this.embedUsesProvider() ? `${this.aiId()}:${this.aiConf().embed}` : this.settings.embedModel;
+    return this.embedUsesProvider() ? `${this.iaIndice()}:${this.modeloIndice()}` : this.modeloIndice();
   }
   // ───────────── Tipografía: fuentes para el texto, los títulos y la interfaz ─────────────
   fontOptions() {
@@ -1966,7 +2356,7 @@ module.exports = class RaizPlugin extends Plugin {
   async testAI() {
     const r = await this.chat({ prompt: 'Responde solo con la palabra: listo', tier: 'fast', maxTokens: 30, temperature: 0, label: 'Probando la IA' });
     await this.checkAI(false);
-    new Notice(`✅ ${this.aiConf().label} respondió: "${String(r).trim().slice(0, 60)}"\nModelo: ${this.modelFor('fast')}`, 8000);
+    new Notice(`✅ ${this.etiquetaIA(this.rutaDe('fast').id)} respondió: "${String(r).trim().slice(0, 60)}"\nModelo: ${this.modelFor('fast')}`, 8000);
   }
 
   // ───────────── Ollama ─────────────
@@ -1988,34 +2378,50 @@ module.exports = class RaizPlugin extends Plugin {
   }
   /** Equipo con poca RAM (ej. 8 GB): se descargan antes los modelos para no competir por memoria. */
   lowRam() {
+    if (this.ollamaEnOtroEquipo()) return false;
     const r = this.totalRamGB();
     return r !== null && r < this.settings.lowRamThresholdGB;
   }
   modelFor(tier) {
+    const r = this.rutaDe(tier === 'deep' ? 'deep' : 'fast');
+    return r.modelo || this.modeloDe(r.id, tier);
+  }
+  modeloDe(id, tier) {
     const s = this.settings;
-    if (this.aiId() !== 'ollama') {
-      const c = this.aiConf();
+    if (id !== 'ollama') {
+      const c = this.aiConf(id);
       return tier === 'deep' ? c.deep || c.fast || '' : c.fast || c.deep || '';
     }
     if (tier !== 'deep') return s.fastModel;
-    if (s.modelMode === 'manual') return s.deepModel;
+    if (s.modelMode === 'manual' || this.ollamaEnOtroEquipo()) return s.deepModel;
     const ram = this.totalRamGB();
     return ram !== null && ram < s.lowRamThresholdGB ? s.lowRamDeepModel : s.deepModel;
   }
+  /** Los modelos que tiene que tener Ollama: solo los de los usos que van a Ollama. */
   neededModels() {
-    return [...new Set([this.modelFor('fast'), this.modelFor('deep')])];
+    const m = [];
+    for (const tier of ['fast', 'deep']) {
+      const r = this.rutaDe(tier);
+      if (r.id === 'ollama') m.push(r.modelo || this.modeloDe('ollama', tier));
+    }
+    const pr = this.rutaPrivadas();
+    if (pr?.id === 'ollama') m.push(pr.modelo || this.modeloDe('ollama', 'fast'));
+    return [...new Set(m)];
   }
 
-  async chat({ system, prompt, tier = 'fast', schema = null, temperature = 0.5, label = 'Pensando', maxTokens }) {
-    const model = this.modelFor(tier);
-    if (this.aiId() !== 'ollama') {
-      if (!model && this.aiConf().kind !== 'cli') throw new Error(`Elige un modelo para ${this.aiConf().label} en Ajustes → Raíz → Inteligencia artificial.`);
+  async chat({ system, prompt, tier = 'fast', schema = null, temperature = 0.5, label = 'Pensando', maxTokens, nota }) {
+    const { id, model } = this.eleccionChat(tier, nota);
+    const destino = this.destinoChat(model, id);
+    this.exigirDestino(destino);
+    if (nota && this.isPrivate(nota) && !this.recibePrivadas(destino)) throw new Error(`"${nota.basename}" es privada (privado: true): no la envío a ${destino.quien}. Si confías en ese destino, actívalo en Ajustes → Raíz.`);
+    if (id !== 'ollama') {
+      if (!model && this.aiConf(id).kind !== 'cli') throw new Error(`Elige un modelo para ${this.aiConf(id).label} en Ajustes → Raíz → Inteligencia artificial.`);
       const n = new Notice(`✦ ${label} · ${model}…`, 0);
       const t0 = Date.now();
       try {
         this.lastUsage = null;
-        const raw = await this.chatRemote({ system, prompt, schema, temperature, maxTokens, model });
-        this.logUsage({ label, model, t0, prompt: (system || '') + prompt, out: raw });
+        const raw = await this.chatRemote({ system, prompt, schema, temperature, maxTokens, model, id });
+        this.logUsage({ id, label, model, t0, prompt: (system || '') + prompt, out: raw });
         const content = cleanResponse(raw);
         if (!content) throw new Error('El modelo respondió vacío. Intenta de nuevo.');
         return schema ? parseJson(content) : content;
@@ -2046,7 +2452,7 @@ module.exports = class RaizPlugin extends Plugin {
         res = await Promise.race([req, limit]);
       } catch (e) {
         if (e.message === 'timeout') throw new Error('La IA tardó más de 5 minutos. Intenta de nuevo o usa un modelo más liviano.');
-        throw new Error(`No pude conectar con Ollama en ${base}. ¿Está abierto?`);
+        throw new Error(this.ollamaEnOtroEquipo() ? `${clasificarUrl(base).host} no responde: revisa que esté encendido y que estés en su red o su VPN. No envié tus notas a ningún otro lado.` : `No pude conectar con Ollama en ${base}. ¿Está abierto?`);
       }
       if (res.status >= 400) {
         let msg = '';
@@ -2071,7 +2477,8 @@ module.exports = class RaizPlugin extends Plugin {
   async checkOllama(verbose) {
     const base = this.ollamaUrl();
     try {
-      const res = await requestUrl({ url: `${base}/api/tags`, method: 'GET', throw: false });
+      let reloj;
+      const res = await Promise.race([requestUrl({ url: `${base}/api/tags`, method: 'GET', throw: false }), new Promise((_, rej) => (reloj = setTimeout(() => rej(new Error('tiempo')), 6000)))]).finally(() => clearTimeout(reloj));
       if (res.status >= 400) throw new Error(String(res.status));
       const installed = (res.json.models || []).map((m) => m.name);
       const has = (m) => installed.some((i) => i === m || i === `${m}:latest` || i.replace(/:latest$/, '') === m);
@@ -2079,24 +2486,28 @@ module.exports = class RaizPlugin extends Plugin {
       const mine = this.aiId() === 'ollama';
       if (!mine) return { ok: true, installed, missing };
       if (missing.length) {
-        this.statusEl?.setText('✦ IA: faltan modelos');
+        this.estadoIA('✦ IA: faltan modelos');
         if (verbose) new Notice(`Ollama está activo, pero faltan modelos: ${missing.join(', ')}.\nUsa "Raíz: Descargar modelos de IA recomendados".`, 10000);
       } else {
-        this.statusEl?.setText(`✦ IA lista · ${this.modelFor('fast')}`);
-        if (verbose) new Notice(`✅ IA local lista.\nRápido: ${this.modelFor('fast')}\nProfundo: ${this.modelFor('deep')}`);
+        this.estadoIA(`✦ IA lista · ${this.modelFor('fast')}`);
+        if (verbose) new Notice(`${this.destinoChat(this.modeloDe('ollama', 'fast'), 'ollama').nivel === 'equipo' ? '✅ IA local lista.' : `✅ Ollama responde.\n${textoDestino(this.destinoChat(this.modeloDe('ollama', 'fast'), 'ollama'))}`}\nRápido: ${this.modelFor('fast')}\nProfundo: ${this.modelFor('deep')}`);
       }
       return { ok: true, installed, missing };
     } catch (e) {
-      if (this.aiId() === 'ollama') this.statusEl?.setText('✦ IA apagada');
-      if (verbose) new Notice(`No encuentro Ollama en ${base}.\nInstálalo desde ollama.com y ábrelo.`, 10000);
+      if (this.aiId() === 'ollama') this.estadoIA(this.ollamaEnOtroEquipo() ? '✦ IA sin conexión' : '✦ IA apagada');
+      if (verbose) new Notice(this.ollamaEnOtroEquipo() ? `${clasificarUrl(base).host} no responde.\nRevisa que esté encendido y que estés en su red o su VPN.` : `No encuentro Ollama en ${base}.\nInstálalo desde ollama.com y ábrelo.`, 10000);
       return { ok: false, installed: [], missing: this.neededModels() };
     }
   }
 
   async pullModels() {
     const base = this.ollamaUrl();
+    if (this.ollamaEnOtroEquipo()) {
+      const si = await new Promise((listo) => new ConfirmarModal(this.app, 'Descargar modelos en otro equipo', `Los modelos se descargan en ${clasificarUrl(base).host} y ocupan espacio en su disco, no en este equipo.`, 'Descargar ahí', listo).open());
+      if (!si) return;
+    }
     // Con un proveedor externo solo hace falta (si se usa) el modelo local de embeddings
-    const list = this.aiId() === 'ollama' ? [...this.neededModels(), this.settings.embedModel] : this.embedUsesProvider() ? [] : [this.settings.embedModel];
+    const list = [...this.neededModels(), ...(this.embedUsesProvider() ? [] : [this.modeloIndice()])];
     if (!list.length) return new Notice('Tu proveedor de IA no necesita descargar modelos.');
     for (const model of list) {
       const n = new Notice(`⬇️ Descargando ${model}… (puede tardar varios minutos)`, 0);
@@ -2167,7 +2578,7 @@ module.exports = class RaizPlugin extends Plugin {
     const folder = this.settings.folders[level] + '/';
     const out = [];
     for (const f of this.app.vault.getMarkdownFiles()) {
-      if (!f.path.startsWith(folder)) continue;
+      if (!f.path.startsWith(folder) || f.basename.includes('.sync-conflict-')) continue; // una copia de conflicto de Syncthing no es otro día
       const r = this.rangeOf(f, level);
       if (!r) continue;
       const anchor = level === 'weekly' ? r.start.clone().add(3, 'days') : r.start;
@@ -2193,7 +2604,8 @@ module.exports = class RaizPlugin extends Plugin {
   }
 
   /** Texto escrito por la persona en una nota, sin bloques de código, botones ni secciones automáticas. */
-  async noteText(file) {
+  async noteText(file, { para = 'chat', ruta = false } = {}) {
+    this.exigirNoPrivada(file, para, ruta);
     let txt = await this.app.vault.cachedRead(file);
     txt = txt.replace(/\r\n/g, '\n');
     txt = txt.replace(/^---\n[\s\S]*?\n---\n?/, '');
@@ -2248,11 +2660,11 @@ module.exports = class RaizPlugin extends Plugin {
     }
     return d.join(' · ');
   }
-  async dailyContext(file, { withRating = true } = {}) {
+  async dailyContext(file, { withRating = true, para = 'chat', ruta = false } = {}) {
     const fm = Object.assign({}, this.fm(file));
     if (!withRating) delete fm.valoracion;
     const r = this.rangeOf(file, 'daily');
-    const body = await this.noteText(file);
+    const body = await this.noteText(file, { para, ruta });
     const data = this.dataLine(fm);
     if (!this.hasContent(body) && !data) return '';
     return `### ${r ? fechaLarga(r.start) : file.basename}${fm.alias ? ` — ${fm.alias}` : ''}\n${data ? `[${data}]\n` : ''}${body}`;
@@ -2268,6 +2680,10 @@ module.exports = class RaizPlugin extends Plugin {
     const covered = [];
     if (child !== 'daily') {
       for (const { file, range } of this.filesIn(child, start, end)) {
+        if (!this.privadaPermitida(file)) {
+          this.avisarOmitida(file);
+          continue;
+        }
         const s = this.fm(file)[SUMMARY_FIELD[child]];
         let text = '';
         if (s && String(s).trim()) text = String(s).trim();
@@ -2279,7 +2695,7 @@ module.exports = class RaizPlugin extends Plugin {
       }
     }
     // Días que no quedaron cubiertos por un resumen del nivel inferior
-    for (const d of this.dailiesIn(start, end)) {
+    for (const d of this.diasDe(start, end, true)) {
       if (covered.some((r) => d.date.isBetween(r.start, r.end, 'day', '[]'))) continue;
       const ctx = await this.dailyContext(d.file);
       if (ctx) parts.push(ctx);
@@ -2322,9 +2738,9 @@ module.exports = class RaizPlugin extends Plugin {
     if (/descanso/i.test(tipo)) return false;
     return !!tipo || exercises.length > 0;
   }
-  async sessionsIn(start, end) {
+  async sessionsIn(start, end, ia) {
     const out = [];
-    for (const d of this.dailiesIn(start, end)) {
+    for (const d of this.diasDe(start, end, ia)) {
       const exercises = await this.trainingOf(d.file);
       if (!this.isSession(d.fm, exercises)) continue;
       out.push({
@@ -2340,10 +2756,10 @@ module.exports = class RaizPlugin extends Plugin {
     return out;
   }
   /** Marcas personales: recorre todo el historial y marca las que se superaron dentro del rango. */
-  async personalRecords(start, end) {
+  async personalRecords(start, end, ia) {
     const best = new Map();
     const prs = [];
-    const all = await this.sessionsIn(moment('2000-01-01'), end);
+    const all = await this.sessionsIn(moment('2000-01-01'), end, ia);
     for (const s of all) {
       for (const ex of s.exercises) {
         const m = bestMetric(ex);
@@ -2362,9 +2778,9 @@ module.exports = class RaizPlugin extends Plugin {
     }
     return { prs, best };
   }
-  async stats(start, end) {
-    const days = this.dailiesIn(start, end);
-    const sessions = await this.sessionsIn(start, end);
+  async stats(start, end, ia) {
+    const days = this.diasDe(start, end, ia);
+    const sessions = await this.sessionsIn(start, end, ia);
     const habits = {};
     for (const h of this.settings.habits) {
       const vals = days.map((d) => d.fm.habitos?.[h.key]).filter((v) => v !== undefined && v !== null);
@@ -2407,7 +2823,7 @@ module.exports = class RaizPlugin extends Plugin {
   async dailyRate({ rating = false, alias = false }) {
     const file = this.activeFile();
     if (this.levelOf(file) !== 'daily') throw new Error('Esto funciona en una nota diaria.');
-    const ctx = await this.dailyContext(file, { withRating: false });
+    const ctx = await this.dailyContext(file, { withRating: false, ruta: true });
     if (!ctx) throw new Error('Tu día está vacío: escribe algo primero 🙂');
     const props = {};
     const req = [];
@@ -2425,6 +2841,7 @@ module.exports = class RaizPlugin extends Plugin {
       task.push('- "momentos": exactamente 3 momentos o actividades clave del día, de 2 a 4 palabras cada uno, usando palabras del texto.');
     }
     const out = await this.chat({
+      nota: file,
       tier: 'fast',
       temperature: 0.3,
       label: rating && alias ? 'Valorando y titulando tu día' : rating ? 'Valorando tu día' : 'Titulando tu día',
@@ -2443,8 +2860,8 @@ module.exports = class RaizPlugin extends Plugin {
   }
 
   // ───────────── IA: preguntas y respuestas ─────────────
-  async trainingLogText(start, end) {
-    const sessions = await this.sessionsIn(start, end);
+  async trainingLogText(start, end, ia) {
+    const sessions = await this.sessionsIn(start, end, ia);
     if (!sessions.length) return 'Sin sesiones de entrenamiento.';
     return sessions
       .map((s) => {
@@ -2454,8 +2871,8 @@ module.exports = class RaizPlugin extends Plugin {
       })
       .join('\n');
   }
-  async prText(start, end) {
-    const { prs } = await this.personalRecords(start, end);
+  async prText(start, end, ia) {
+    const { prs } = await this.personalRecords(start, end, ia);
     if (!prs.length) return 'Ninguna marca nueva.';
     return prs.map((p) => `- ${fechaLarga(p.date)}: ${p.name} ${p.label} (antes ${p.prev})`).join('\n');
   }
@@ -2477,14 +2894,15 @@ module.exports = class RaizPlugin extends Plugin {
   }
   async contextFor(file) {
     const level = this.levelOf(file);
-    if (level === 'daily') return this.dailyContext(file);
+    if (level === 'daily') return this.dailyContext(file, { ruta: true });
+    this.exigirNoPrivada(file);
     const r = this.rangeOf(file, level);
     if (!r) throw new Error('No entiendo el nombre de esta nota.');
     const own = this.fm(file)[SUMMARY_FIELD[level]];
     const sources = await this.sourcesText(level, r.start, r.end);
-    const st = this.statsText(await this.stats(r.start, r.end));
-    const log = await this.trainingLogText(r.start, r.end);
-    const prs = await this.prText(r.start, r.end);
+    const st = this.statsText(await this.stats(r.start, r.end, true));
+    const log = await this.trainingLogText(r.start, r.end, true);
+    const prs = await this.prText(r.start, r.end, true);
     return (
       (own ? `RESUMEN YA ESCRITO:\n${own}\n\n` : '') +
       `DATOS:\n${st}\n\nENTRENAMIENTO (registro exacto):\n${log}\n\nMARCAS PERSONALES:\n${prs}\n\nNOTAS:\n${sources}`
@@ -2510,6 +2928,7 @@ module.exports = class RaizPlugin extends Plugin {
       const ctx = await this.contextFor(file);
       if (!this.hasContent(ctx)) throw new Error(`No hay notas en ${LEVEL_THIS[level]} para responder.`);
       const answer = await this.chat({
+        nota: level === 'daily' ? file : undefined,
         tier: level === 'daily' ? 'fast' : 'deep',
         temperature: 0.2,
         label: 'Buscando en tus notas',
@@ -2541,6 +2960,7 @@ module.exports = class RaizPlugin extends Plugin {
     const file = this.activeFile();
     const actual = this.levelOf(file);
     if (actual !== level) throw new Error(`Esto funciona en una nota de ${LEVEL_NAME[level]}.`);
+    this.exigirNoPrivada(file); // solo lo usan los comandos de IA
     const r = this.rangeOf(file, level);
     if (!r) throw new Error('No entiendo el nombre de esta nota.');
     return { file, r };
@@ -2560,8 +2980,8 @@ module.exports = class RaizPlugin extends Plugin {
     const { file, r } = this.periodFile(level);
     const sources = await this.sourcesText(level, r.start, r.end);
     if (!this.hasContent(sources)) throw new Error(`No encontré notas dentro de ${LEVEL_THIS[level]}.`);
-    const stats = await this.stats(r.start, r.end);
-    const log = await this.trainingLogText(r.start, r.end);
+    const stats = await this.stats(r.start, r.end, true);
+    const log = await this.trainingLogText(r.start, r.end, true);
     const out = await this.chat({
       tier: 'deep',
       temperature: 0.4,
@@ -2610,12 +3030,12 @@ module.exports = class RaizPlugin extends Plugin {
     const { file, r } = this.periodFile('weekly');
     const sources = await this.sourcesText('weekly', r.start, r.end);
     if (!this.hasContent(sources)) throw new Error('No encontré notas diarias en esta semana.');
-    const stats = await this.stats(r.start, r.end);
+    const stats = await this.stats(r.start, r.end, true);
     const hints = this.areaHints(stats);
     const areas = this.settings.wheelAreas;
     // Un área por llamada (un modelo chico se enfoca mejor). El prefijo es idéntico en todas,
     // así Ollama reutiliza el contexto ya procesado y cada área sale más rápido.
-    const log = await this.trainingLogText(r.start, r.end);
+    const log = await this.trainingLogText(r.start, r.end, true);
     const base = `NOTAS DE MI SEMANA:\n${sources}\n\nDATOS:\n${this.statsText(stats)}\n\nENTRENAMIENTO:\n${log}`;
     const schema = {
       type: 'object',
@@ -2655,8 +3075,8 @@ module.exports = class RaizPlugin extends Plugin {
     const { file, r } = this.periodFile('yearly');
     const sources = await this.sourcesText('yearly', r.start, r.end);
     if (!this.hasContent(sources)) throw new Error('No encontré notas en este año.');
-    const st = this.statsText(await this.stats(r.start, r.end));
-    const { prs } = await this.personalRecords(r.start, r.end);
+    const st = this.statsText(await this.stats(r.start, r.end, true));
+    const { prs } = await this.personalRecords(r.start, r.end, true);
     const prText = prs.length ? prs.slice(-15).map((p) => `- ${p.name}: ${p.label} (${fechaCorta(p.date)})`).join('\n') : 'sin registros';
     const out = await this.chat({
       tier: 'deep',
@@ -2736,10 +3156,10 @@ module.exports = class RaizPlugin extends Plugin {
     const file = this.activeFile();
     const end = moment().endOf('day');
     const start = end.clone().subtract(28, 'days').startOf('day');
-    const sessions = await this.sessionsIn(start, end);
+    const sessions = await this.sessionsIn(start, end, true);
     if (!sessions.length) throw new Error('No hay sesiones registradas en las últimas 4 semanas.');
-    const { prs } = await this.personalRecords(start, end);
-    const st = await this.stats(start, end);
+    const { prs } = await this.personalRecords(start, end, true);
+    const st = await this.stats(start, end, true);
     const log = sessions
       .map((s) => `${fechaCorta(s.date)} · ${s.tipo}${s.duracion ? ` · ${s.duracion} min` : ''}${s.rpe ? ` · RPE ${s.rpe}` : ''}\n${s.exercises.map((e) => `  - ${e.name}: ${e.raw}`).join('\n')}`)
       .join('\n');
@@ -4634,7 +5054,7 @@ module.exports = class RaizPlugin extends Plugin {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
   isContentFile(f) {
-    if (!(f instanceof TFile) || f.extension !== 'md') return false;
+    if (!(f instanceof TFile) || f.extension !== 'md' || f.basename.includes('.sync-conflict-')) return false;
     const F = this.settings.folders;
     if (f.path.startsWith(F.templates.split('/')[0] + '/')) return false;
     if (f.path.includes('/_portadas/')) return false;
@@ -4824,13 +5244,16 @@ module.exports = class RaizPlugin extends Plugin {
     return f;
   }
   async embedTexts(texts, kind = 'document') {
+    this.exigirDestino(this.destinoIndice());
     if (this.embedUsesProvider()) {
-      const c = this.aiConf();
-      const res = await this.aiRequest(`${c.baseUrl}/embeddings`, { headers: this.aiHeaders(c, this.aiId()), body: { model: c.embed, input: texts } });
+      const id = this.iaIndice();
+      const c = this.aiConf(id);
+      if (!this.modeloIndice()) throw new Error(`Escribe el modelo de embeddings de ${c.label} en Ajustes → Raíz → Combinar IAs.`);
+      const res = await this.aiRequest(`${c.baseUrl}/embeddings`, { headers: this.aiHeaders(c, id), body: { model: this.modeloIndice(), input: texts } });
       if (res.status >= 400) throw new Error(`${c.label}: ${this.aiError(res)}`);
       return (res.json?.data || []).sort((a, b) => a.index - b.index).map((d) => d.embedding);
     }
-    const model = this.settings.embedModel;
+    const model = this.modeloIndice();
     const prefix = /nomic/i.test(model) ? (kind === 'query' ? 'search_query: ' : 'search_document: ') : '';
     let res;
     try {
@@ -4842,7 +5265,7 @@ module.exports = class RaizPlugin extends Plugin {
         throw: false,
       });
     } catch (e) {
-      throw new Error(`No pude conectar con Ollama en ${this.ollamaUrl()}.`);
+      throw new Error(this.ollamaEnOtroEquipo() ? `${clasificarUrl(this.ollamaUrl()).host} no responde: revisa que esté encendido y que estés en su red o su VPN.` : `No pude conectar con Ollama en ${this.ollamaUrl()}.`);
     }
     if (res.status >= 400) {
       const msg = String(res.json?.error || res.text || res.status);
@@ -4852,14 +5275,14 @@ module.exports = class RaizPlugin extends Plugin {
     return res.json.embeddings;
   }
   indexableFiles() {
-    return this.app.vault.getMarkdownFiles().filter((f) => this.isContentFile(f) && !f.path.startsWith(this.settings.folders.inbox + '/') && !this.isPanel(f) && !['weekly', 'monthly', 'quarterly', 'yearly'].includes(this.levelOf(f)));
+    return this.app.vault.getMarkdownFiles().filter((f) => this.isContentFile(f) && !f.path.startsWith(this.settings.folders.inbox + '/') && !this.isPanel(f) && !['weekly', 'monthly', 'quarterly', 'yearly'].includes(this.levelOf(f)) && this.privadaPermitida(f, 'indice'));
   }
   isPanel(f) {
     const fm = this.fm(f);
     if (hasTipo(fm, 'panel')) return true;
     return toArr(fm.cssclasses).includes('raiz-panel') && !['medio', 'nota', 'mapa'].some((t) => hasTipo(fm, t));
   }
-  async embedSource(file) {
+  async embedSource(file, para = 'indice') {
     const fm = this.fm(file);
     const meta = ['titulo', 'nombre', 'resumen', 'creador', 'categoria', 'entreno', 'alias']
       .map((k) => (fm[k] ? `${k}: ${fm[k]}` : ''))
@@ -4867,7 +5290,7 @@ module.exports = class RaizPlugin extends Plugin {
       .concat(toArr(fm.tags).filter((t) => !/^(conocimiento|nota|mapa|biblioteca|rutina|asignatura|evento)$/i.test(String(t))).length ? [`etiquetas: ${toArr(fm.tags).filter((t) => !/^(conocimiento|nota|mapa|biblioteca|rutina|asignatura|evento)$/i.test(String(t))).join(', ')}`] : [])
       .filter(Boolean)
       .join('\n');
-    let body = this.levelOf(file) === 'daily' ? await this.dailyContext(file) : await this.noteText(file);
+    let body = this.levelOf(file) === 'daily' ? await this.dailyContext(file, { para }) : await this.noteText(file, { para });
     // Fuera el texto fijo de las plantillas (títulos de sección, "Mapa:", "Fuente:"…): si no, todo se parece a todo.
     body = body
       .split('\n')
@@ -4888,6 +5311,7 @@ module.exports = class RaizPlugin extends Plugin {
     const store = await this.loadVec();
     const batch = 8;
     for (let i = 0; i < files.length; i += batch) {
+      this.exigirIndice(); // en cada tanda: el permiso o la dirección pueden cambiar a medio camino
       const part = files.slice(i, i + batch);
       const texts = await Promise.all(part.map((f) => this.embedSource(f)));
       const vecs = await this.embedTexts(texts);
@@ -4913,7 +5337,7 @@ module.exports = class RaizPlugin extends Plugin {
     try {
       await this.indexFiles(st.staleFiles, (a, b) => {
         n?.setMessage(`✨ Indexando ${a}/${b}…`);
-        this.statusEl?.setText(`✦ Indexando ${a}/${b}`);
+        this.estadoIA(`✦ Indexando ${a}/${b}`, this.destinoIndice());
       });
       if (!silent) new Notice(`✅ ${st.stale} nota(s) indexadas. Las conexiones ya están listas.`);
     } finally {
@@ -4923,6 +5347,7 @@ module.exports = class RaizPlugin extends Plugin {
     }
   }
   async relatedTo(file, k = 8) {
+    if (!this.privadaPermitida(file, 'indice') || !this.indiceAutorizado()) return [];
     const store = await this.loadVec();
     const ok = new Set(this.indexableFiles().map((f) => f.path));
     if (store.items[file.path]?.m !== file.stat.mtime) await this.indexFiles([file]);
@@ -4941,6 +5366,7 @@ module.exports = class RaizPlugin extends Plugin {
     return out.sort((a, b) => b.score - a.score).slice(0, k);
   }
   async askVault(question) {
+    this.exigirIndice();
     const st = await this.indexStatus();
     if (st.stale) await this.indexVault(true);
     const store = await this.loadVec();
@@ -4960,10 +5386,10 @@ module.exports = class RaizPlugin extends Plugin {
     scored.sort((a, b) => b.score - a.score);
     // Solo las notas realmente cercanas a la pregunta (máximo 5)
     const top = scored[0]?.score ?? 0;
-    const sources = scored.filter((s) => this.isLocalAI() || !this.isPrivate(s.file)).filter((s, i) => i < 2 || s.score >= top - 0.12).slice(0, 5);
+    const sources = scored.filter((s) => this.privadaPermitida(s.file)).filter((s, i) => i < 2 || s.score >= top - 0.12).slice(0, 5);
     if (!sources.length) throw new Error('No hay notas indexadas todavía.');
     const ctx = [];
-    for (const [i, s] of sources.entries()) ctx.push(`[${i + 1}] ${s.file.basename}\n${(await this.embedSource(s.file)).slice(0, 1200)}`);
+    for (const [i, s] of sources.entries()) ctx.push(`[${i + 1}] ${s.file.basename}\n${(await this.embedSource(s.file, 'chat')).slice(0, 1200)}`);
     const raw = await this.chat({
       tier: 'deep',
       temperature: 0.2,
@@ -4986,15 +5412,14 @@ module.exports = class RaizPlugin extends Plugin {
     return `${this.manifest.dir}/consumo.jsonl`;
   }
   /** Una línea por llamada a la IA: proveedor, modelo, modo (local, API o suscripción), tokens y tiempo. */
-  logUsage({ label, model, t0, prompt, out }) {
-    const c = this.aiConf();
+  logUsage({ id = 'ollama', label, model, t0, prompt, out }) {
     const u = this.lastUsage || {};
     const real = Number.isFinite(u.entrada) && Number.isFinite(u.salida);
     const row = {
       ts: new Date().toISOString(),
-      proveedor: this.aiId(),
+      proveedor: id,
       modelo: model || '(el de tu cuenta)',
-      modo: c.kind === 'cli' ? 'suscripcion' : this.isLocalAI() ? 'local' : 'api',
+      modo: this.modoConsumo(model, id),
       uso: String(label || '').slice(0, 60),
       entrada: real ? u.entrada : Math.round(String(prompt || '').length / 4),
       salida: real ? u.salida : Math.round(String(out || '').length / 4),
@@ -5034,7 +5459,7 @@ module.exports = class RaizPlugin extends Plugin {
     m.modalEl.addClass('raiz-media-modal');
     const c = m.contentEl;
     c.createEl('h3', { text: 'Consumo de IA · últimos 30 días' });
-    const nombres = { local: 'Local (gratis)', api: 'API (pago por uso)', suscripcion: 'Suscripción (cuenta en tu plan)' };
+    const nombres = { local: 'Local (gratis)', red: 'En otro equipo de tu red o VPN', nube: 'Nube de Ollama (cuenta en tu plan)', api: 'API (pago por uso)', suscripcion: 'Suscripción (cuenta en tu plan)' };
     if (!u.rows.length) c.createDiv({ cls: 'raiz-muted', text: 'Todavía no hay llamadas registradas. Cada vez que Raíz usa la IA, queda anotado aquí.' });
     else
       this.table(
@@ -5149,7 +5574,7 @@ module.exports = class RaizPlugin extends Plugin {
   /** Índice.md: catálogo de la wiki con el resumen de cada página. Lo primero que lee un agente. */
   async writeWikiIndex() {
     if (!this.app.vault.getAbstractFileByPath(this.wikiDir())) return;
-    const pages = this.wikiPages().sort((a, b) => a.basename.localeCompare(b.basename, 'es'));
+    const pages = this.wikiPages().filter((f) => !this.isPrivate(f)).sort((a, b) => a.basename.localeCompare(b.basename, 'es'));
     const groups = [
       ['tema', 'Temas'],
       ['concepto', 'Conceptos'],
@@ -5195,7 +5620,7 @@ module.exports = class RaizPlugin extends Plugin {
   /** Datos/diario.csv: una fila por día con lo medible (para agentes: una lectura en vez de cientos de notas). */
   async exportWikiData() {
     if (!this.app.vault.getAbstractFileByPath(this.wikiDir())) return;
-    const days = this.dailiesIn(moment('2000-01-01'), moment().endOf('day'));
+    const days = this.dailiesIn(moment('2000-01-01'), moment().endOf('day')).filter((d) => !this.isPrivate(d.file));
     const goals = this.activeGoals();
     const habits = this.settings.habits || [];
     const base = [
@@ -5279,8 +5704,9 @@ module.exports = class RaizPlugin extends Plugin {
     if (this.isWikiPage(file) || this.wikiSystemPaths().has(file.path)) throw new Error('Esa nota ya es parte de la wiki. Abre una fuente: un artículo de Fuentes, un libro, un apunte…');
     if (file.extension !== 'md') throw new Error('Por ahora la IA de Raíz lee notas .md. Para un PDF, pídeselo a tu agente o conviértelo a texto.');
     await this.ensureWiki();
-    if (this.isPrivate(file) && !this.isLocalAI()) throw new Error('Esa nota es privada (privado: true): con una IA en la nube no sale de tu equipo. Usa una IA local para ingerirla.');
-    const text = (await this.noteText(file)).slice(0, this.wikiCharBudget());
+    this.exigirNoPrivada(file, 'chat', true);
+    const secreta = this.isPrivate(file);
+    const text = (await this.noteText(file, { ruta: true })).slice(0, this.wikiCharBudget());
     if (!this.hasContent(text)) throw new Error('La nota está casi vacía: no hay nada que ingerir.');
     const known = this.wikiPages()
       .filter((f) => ['entidad', 'concepto', 'tema'].includes(this.wikiClassOf(f)))
@@ -5301,6 +5727,7 @@ module.exports = class RaizPlugin extends Plugin {
     };
     const pedir = (extra = '') =>
       this.chat({
+        nota: file,
         tier: 'deep',
         temperature: 0.2,
         maxTokens: 1500,
@@ -5320,17 +5747,18 @@ module.exports = class RaizPlugin extends Plugin {
       const otra = await pedir('IMPORTANTE: entidades y conceptos NO pueden quedar vacíos. Toda fuente nombra al menos una persona, herramienta, lugar o idea: escríbelas ahí, no solo en temas.\n');
       if (!vacia(otra)) r = otra;
     }
-    const titulo = safeName(r.titulo || file.basename).slice(0, 90) || file.basename;
+    const titulo = secreta ? file.basename : safeName(r.titulo || file.basename).slice(0, 90) || file.basename;
     const pageName = `Resumen - ${titulo}`;
     // Reingerir la misma fuente reemplaza su resumen anterior
     const old = this.wikiPages().find((f) => this.wikiClassOf(f) === 'resumen' && toArr(this.fm(f).fuentes).some((v) => String(v).includes(`[[${file.basename}]]`)));
     const touched = [];
-    const ents = (r.entidades || []).filter((e) => e?.nombre).slice(0, 8);
-    const cons = (r.conceptos || []).filter((e) => e?.nombre).slice(0, 8);
-    const temas = (r.temas || []).map((t) => safeName(t)).filter(Boolean).slice(0, 3);
+    // De una nota privada queda solo su resumen, también privado: nada pasa a las páginas de entidades y conceptos
+    const ents = secreta ? [] : (r.entidades || []).filter((e) => e?.nombre).slice(0, 8);
+    const cons = secreta ? [] : (r.conceptos || []).filter((e) => e?.nombre).slice(0, 8);
+    const temas = secreta ? [] : (r.temas || []).map((t) => safeName(t)).filter(Boolean).slice(0, 3);
     const finalName = old ? old.basename : pageName;
     const body = [
-      this.wikiFm('resumen', r.resumen, [file.basename]),
+      secreta ? this.wikiFm('resumen', r.resumen, [file.basename]).replace(/^---\n/, '---\nprivado: true\n') : this.wikiFm('resumen', r.resumen, [file.basename]),
       `# ${titulo}`,
       `> Fuente: [[${file.basename}]]`,
       '',
@@ -5373,7 +5801,7 @@ module.exports = class RaizPlugin extends Plugin {
     const stop = new Set('el la los las un una unos unas de del al a y o u en con por para que qué como cómo cual cuál es son fue ser se mi mis tu tus me te lo le les su sus sobre entre más menos muy ya no si sí cuando donde dónde quien quién'.split(' '));
     const words = norm(question).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 2 && !stop.has(w));
     const scored = pages
-      .filter((f) => this.isLocalAI() || !this.isPrivate(f))
+      .filter((f) => this.privadaPermitida(f))
       .map((f) => {
         const name = norm(f.basename);
         const res = norm(this.fm(f).resumen || '');
@@ -5590,9 +6018,11 @@ module.exports = class RaizPlugin extends Plugin {
     new Notice('✅ Tarea agregada a tu día');
   }
   async inboxSuggest(file) {
+    this.exigirNoPrivada(file, 'chat', true);
     const text = await this.captureBody(file);
     const maps = this.mocTargets().filter((m) => m !== '(ninguno)');
     const out = await this.chat({
+      nota: file,
       tier: 'fast',
       temperature: 0.2,
       label: 'Pensando dónde va',
@@ -5897,10 +6327,11 @@ module.exports = class RaizPlugin extends Plugin {
   }
   async generateCards() {
     const file = this.activeFile();
-    const text = await this.noteText(file);
+    const text = await this.noteText(file, { ruta: true });
     if (text.replace(/\s+/g, ' ').length < 120) throw new Error('La nota es muy corta para sacar preguntas. Escribe un poco más primero.');
     const existing = this.parseCards(await this.app.vault.read(file)).map((c) => c.q);
     const out = await this.chat({
+      nota: file,
       tier: 'deep',
       temperature: 0.3,
       label: 'Creando preguntas de repaso',
@@ -7306,8 +7737,9 @@ module.exports = class RaizPlugin extends Plugin {
   async aiDraft(file) {
     file = file || this.activeFile();
     const ctx = await this.studyContext(file);
-    const existing = (await this.noteText(file)).slice(0, 2500);
+    const existing = (await this.noteText(file, { ruta: true })).slice(0, 2500);
     const out = await this.chat({
+      nota: file,
       tier: 'deep',
       temperature: 0.4,
       maxTokens: 1800,
@@ -7328,6 +7760,7 @@ ${out.trim()}`);
   async aiOnSelection(mode) {
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!view) throw new Error('Abre una nota en modo edición.');
+    this.exigirNoPrivada(view.file, 'chat', true);
     const ed = view.editor;
     const sel = ed.getSelection().trim();
     const ctx = await this.studyContext(view.file);
@@ -7337,7 +7770,7 @@ ${out.trim()}`);
       mejorar: `Reescribe este fragmento de mis apuntes para que sea claro, preciso y bien redactado, manteniendo el significado y el formato markdown. Devuelve SOLO el texto reescrito.\n\n${ctx}\n\nFRAGMENTO:\n${sel}`,
       codigo: `Escribe un ejemplo de código corto y comentado (en español) que ilustre ${sel ? `esto: ${sel}` : 'el tema de la nota'}. Devuelve SOLO un bloque de código markdown con el lenguaje indicado y, debajo, una línea que explique qué muestra.\n\n${ctx}`,
     };
-    const out = (await this.chat({ tier: 'deep', temperature: 0.2, maxTokens: 900, label: mode === 'codigo' ? 'Escribiendo el ejemplo' : mode === 'mejorar' ? 'Mejorando la redacción' : 'Explicando', prompt: prompts[mode] })).trim();
+    const out = (await this.chat({ nota: view.file, tier: 'deep', temperature: 0.2, maxTokens: 900, label: mode === 'codigo' ? 'Escribiendo el ejemplo' : mode === 'mejorar' ? 'Mejorando la redacción' : 'Explicando', prompt: prompts[mode] })).trim();
     if (mode === 'mejorar') ed.replaceSelection(out);
     else if (mode === 'explicar') {
       const end = ed.getCursor('to');
@@ -7349,18 +7782,19 @@ ${out.trim()}`);
   }
   async aiSummaryProp(file) {
     file = file || this.activeFile();
-    const text = await this.noteText(file);
+    const text = await this.noteText(file, { ruta: true });
     if (text.length < 80) throw new Error('Escribe un poco más antes de resumir.');
-    const out = await this.chat({ tier: 'fast', temperature: 0.2, maxTokens: 120, label: 'Resumiendo', schema: { type: 'object', properties: { resumen: { type: 'string' } }, required: ['resumen'] }, prompt: `Resume este apunte en UNA frase de máximo 20 palabras, en español.\n\n${text.slice(0, 5000)}` });
+    const out = await this.chat({ nota: file, tier: 'fast', temperature: 0.2, maxTokens: 120, label: 'Resumiendo', schema: { type: 'object', properties: { resumen: { type: 'string' } }, required: ['resumen'] }, prompt: `Resume este apunte en UNA frase de máximo 20 palabras, en español.\n\n${text.slice(0, 5000)}` });
     await this.app.fileManager.processFrontMatter(file, (fm) => {
       fm.resumen = String(out.resumen || '').trim();
     });
   }
   async aiTags(file) {
     file = file || this.activeFile();
-    const text = await this.noteText(file);
+    const text = await this.noteText(file, { ruta: true });
     const known = this.allTags().filter((t) => /^tema\//.test(t.tag)).map((t) => t.tag.replace(/^tema\//, ''));
     const out = await this.chat({
+      nota: file,
       tier: 'fast',
       temperature: 0.2,
       maxTokens: 120,
@@ -7689,6 +8123,207 @@ class RaizSettingTab extends PluginSettingTab {
     super(app, plugin);
     this.plugin = plugin;
   }
+  /** Una IA por uso, a tu gusto. Sin elegir nada, todo sigue yendo a la IA principal. */
+  pintarCombinar(box) {
+    const p = this.plugin;
+    box.empty();
+    const s = p.settings;
+    const rutas = (s.ai.rutas = s.ai.rutas || {});
+    const det = box.createEl('details', { cls: 'raiz-remoto' });
+    if (Object.keys(rutas).length || this.combinarAbierto) det.setAttr('open', '');
+    det.addEventListener('toggle', () => (this.combinarAbierto = det.open));
+    det.createEl('summary', { text: 'Combinar IAs (opcional)' });
+    det.createDiv({ cls: 'setting-item-description', text: 'Elige una IA distinta para cada uso. Por ejemplo: el chat con tu suscripción, el índice en Ollama y las notas privadas solo en tu equipo. Aquí aparecen las IAs que ya tienes listas. Lo que dejes sin elegir sigue yendo a la principal.' });
+    const nombre = (id) => p.etiquetaIA(id);
+    const disponibles = p.iasDisponibles();
+    const usos = [
+      ['fast', 'Modelo rápido', 'Nota y título del día, etiquetas, textos cortos.', 'La principal'],
+      ['deep', 'Modelo profundo', 'Resúmenes, Rueda de la Vida, coach, apuntes.', 'La principal'],
+      ['indice', 'Índice de notas', 'Notas relacionadas y preguntas al vault. Si lo cambias, reindexa tus notas.', 'Como está ahora'],
+      ['privadas', 'Notas privadas', 'Cuando pides algo sobre una nota privada. Los resúmenes de varias notas las dejan fuera igual.', 'Sin IA aparte: solo si el destino puede recibirlas'],
+    ];
+    for (const [uso, titulo, desc, vacio] of usos) {
+      const actual = rutas[uso]?.ia || '';
+      const opciones = disponibles.filter((id) => uso !== 'indice' || id === 'ollama' || AI_PROVIDERS[id].kind === 'openai');
+      const fila = new Setting(det).setName(titulo).setDesc(desc);
+      fila.addDropdown((d) => {
+        d.addOption('', vacio);
+        for (const id of opciones) d.addOption(id, nombre(id));
+        if (actual && !opciones.includes(actual)) d.addOption(actual, nombre(actual));
+        d.setValue(actual).onChange(async (v) => {
+          if (v) rutas[uso] = { ia: v };
+          else delete rutas[uso];
+          await p.saveSettings();
+          this.pintarDestinos();
+          this.pintarCombinar(box);
+        });
+      });
+      if (!actual) continue;
+      const sugerido = uso === 'indice' ? (actual === 'ollama' ? s.embedModel : p.aiConf(actual).embed || '') : p.modeloDe(actual, uso === 'privadas' ? 'fast' : uso);
+      fila.addText((t) =>
+        t.setPlaceholder(sugerido || 'nombre del modelo').setValue(rutas[uso].modelo || '').onChange(async (v) => {
+          rutas[uso].modelo = v.trim();
+          await p.saveSettings();
+          this.pintarDestinos();
+        })
+      );
+      if (!sugerido && !rutas[uso].modelo && p.aiConf(actual).kind !== 'cli') det.createDiv({ cls: 'raiz-ai-warn', text: `Escribe el nombre del modelo de ${nombre(actual)} para ${titulo.toLowerCase()}.` });
+      if (uso === 'privadas' && !p.recibePrivadas(p.destinoChat(sugerido, actual))) det.createDiv({ cls: 'raiz-ai-warn', text: `${nombre(actual)} todavía no puede recibir notas privadas: actívalo más arriba en "Notas privadas a…". Mientras tanto, no se envían.` });
+    }
+    if (Object.keys(rutas).length)
+      new Setting(det).setName('Volver a una sola IA').addButton((b) =>
+        b.setButtonText('Usar solo la principal').onClick(async () => {
+          s.ai.rutas = {};
+          await p.saveSettings();
+          await p.checkAI(false);
+          this.pintarDestinos();
+          this.pintarCombinar(box);
+        })
+      );
+  }
+  /** Una IA que corre en tu servidor o en otro PC. Quien no la usa no ve nada activado. */
+  pintarRemoto(box) {
+    const p = this.plugin;
+    box.empty();
+    const estado = (this.remoto = this.remoto || { tipo: p.urlEquipo('custom') ? 'openai' : 'ollama', url: p.urlEquipo('custom') || p.urlEquipo('ollama'), key: '', r: null, fast: '', deep: '' });
+    const det = box.createEl('details', { cls: 'raiz-remoto' });
+    if (p.urlEquipo('ollama') || p.urlEquipo('custom') || estado.r) det.setAttr('open', '');
+    det.createEl('summary', { text: 'IA en otro equipo (opcional, para homelab)' });
+    det.createDiv({ cls: 'setting-item-description', text: 'Para usar una IA que corre en tu servidor o en otro PC. La dirección se guarda solo en este dispositivo: no queda en el vault ni se sube a GitHub. Si el equipo no responde, Raíz te avisa y no cambia a otra IA por su cuenta.' });
+    new Setting(det).setName('Qué corre en ese equipo').addDropdown((d) =>
+      d
+        .addOption('ollama', 'Ollama')
+        .addOption('openai', 'Compatible con OpenAI (LM Studio, llama.cpp, vLLM, Jan, Hermes, OpenClaw, tu agente…)')
+        .setValue(estado.tipo)
+        .onChange((v) => {
+          estado.tipo = v;
+          estado.r = null;
+          this.pintarRemoto(box);
+        })
+    );
+    new Setting(det)
+      .setName('Dirección')
+      .setDesc('De preferencia la de tu VPN, que va cifrada. En la red local, el texto viaja sin cifrar.')
+      .addText((t) =>
+        t.setPlaceholder(estado.tipo === 'ollama' ? 'http://100.64.0.5:11434' : 'http://100.64.0.5:1234/v1').setValue(estado.url).onChange((v) => {
+          estado.url = v;
+          estado.r = null;
+        })
+      );
+    if (estado.tipo === 'openai')
+      new Setting(det)
+        .setName('API key (si la pide)')
+        .setDesc('Se guarda cifrada en el Llavero, solo en este equipo.')
+        .addText((t) => {
+          t.inputEl.type = 'password';
+          t.setValue(estado.key || p.apiKey('custom')).onChange((v) => (estado.key = v));
+        });
+    const quitar = p.urlEquipo('ollama') || p.urlEquipo('custom');
+    const botones = new Setting(det)
+      .setName('Probar la conexión')
+      .setDesc('No envía ninguna nota: solo pregunta qué versión y qué modelos tiene.')
+      .addButton((b) =>
+        b.setButtonText('Probar').setCta().onClick(async () => {
+          b.setDisabled(true).setButtonText('Probando…');
+          estado.r = await p.probarConexion(estado.url, estado.tipo, estado.key || p.apiKey('custom'));
+          this.pintarRemoto(box);
+        })
+      );
+    if (quitar)
+      botones.addButton((b) =>
+        b.setButtonText('Dejar de usarla').onClick(async () => {
+          p.guardarUrlEquipo('ollama', '');
+          p.guardarUrlEquipo('custom', '');
+          if (p.aiId() === 'custom') p.settings.ai.provider = 'ollama';
+          await p.saveSettings();
+          await p.checkAI(false);
+          this.remoto = null;
+          this.display();
+        })
+      );
+    const r = estado.r;
+    if (r) {
+      det.createDiv({ cls: r.ok ? 'raiz-remoto-ok' : 'raiz-ai-warn', text: mensajeConexion(r) });
+      if (r.ok) det.createDiv({ cls: 'setting-item-description', text: textoDestino({ ...r.d, quien: estado.tipo === 'ollama' ? 'Ollama' : 'tu servicio propio' }) });
+      if (r.ok && r.d.nivel === 'fuera' && !r.d.cifrado) det.createDiv({ cls: 'raiz-ai-warn', text: 'Ojo: esa dirección está en internet y va sin cifrar. Ollama no tiene clave de acceso: usa una VPN en vez de abrir puertos.' });
+      const nombres = r.modelos.map((m) => m.name).filter((n) => !/embed|bge|nomic|rerank/i.test(n));
+      if (r.ok && nombres.length) {
+        const f = { id: estado.tipo === 'ollama' ? 'ollama' : 'custom', type: 'red', label: `IA en ${r.d.host}`, models: r.modelos };
+        const auto = p.autoModels(f);
+        estado.fast = nombres.includes(estado.fast) ? estado.fast : nombres.includes(auto.fast) ? auto.fast : nombres[0];
+        estado.deep = nombres.includes(estado.deep) ? estado.deep : nombres.includes(auto.deep) ? auto.deep : nombres[0];
+        const elegir = (name, k) =>
+          new Setting(det).setName(name).addDropdown((d) => {
+            for (const n of nombres) d.addOption(n, n);
+            d.setValue(estado[k]).onChange((v) => (estado[k] = v));
+          });
+        elegir('Modelo rápido', 'fast');
+        elegir('Modelo profundo', 'deep');
+        new Setting(det).setName('Usar esta IA').addButton((b) =>
+          b.setButtonText('Usar esta IA').setCta().onClick(async () => {
+            p.guardarUrlEquipo(f.id, r.base);
+            if (estado.key) p.setApiKey('custom', estado.key);
+            p.lastScan = [f];
+            await p.useScanned(f, { fast: estado.fast, deep: estado.deep });
+            this.remoto = null;
+            this.display();
+          })
+        );
+      }
+    }
+    if (!p.embedUsesProvider() && p.ollamaEnOtroEquipo()) {
+      const host = clasificarUrl(p.ollamaUrl()).host;
+      new Setting(det)
+        .setName(`Indexar mis notas en ${host}`)
+        .setDesc('Apagado: "Notas relacionadas" y "Preguntar al vault" no funcionan en este dispositivo. Encendido: Raíz le envía el texto de tus notas en segundo plano, cada vez que abres Obsidian. Las privadas siguen su propia regla. Enciéndelo solo si ese equipo es tuyo.')
+        .addToggle((t) =>
+          t.setValue(p.privacidad().indiceEn.includes(host)).onChange((v) => {
+            const resto = p.privacidad().indiceEn.filter((x) => x !== host);
+            p.guardarPrivacidad({ indiceEn: v ? [...resto, host] : resto });
+          })
+        );
+    }
+  }
+  /** Hasta dónde llega el texto y a quién se le confían las notas privadas. Se guarda solo en este dispositivo. */
+  pintarPrivacidad(box) {
+    const p = this.plugin;
+    box.empty();
+    const conf = p.privacidad();
+    new Setting(box)
+      .setName('Hasta dónde puede llegar el texto de tus notas')
+      .setDesc('Vale solo en este dispositivo. La IA que quede fuera de este límite no recibe nada.')
+      .addDropdown((d) =>
+        d
+          .addOption('todo', 'Sin límite: la IA que yo elija')
+          .addOption('red', 'Solo mi red y mi VPN')
+          .addOption('equipo', 'Solo este equipo')
+          .setValue(conf.limite)
+          .onChange((v) => {
+            p.guardarPrivacidad({ limite: v });
+            p.checkAI(false);
+            this.pintarDestinos();
+          })
+      );
+    const destinos = new Map();
+    for (const [, d] of p.destinosIA()) if (d.nivel !== 'equipo') destinos.set(p.claveDestino(d), d.host ? `${d.quien} (${d.host})` : d.quien);
+    for (const c of conf.confiables) if (!destinos.has(c)) destinos.set(c, c.replace(/^programa:/, ''));
+    for (const [clave, nombre] of destinos)
+      new Setting(box)
+        .setName(`Notas privadas a ${nombre}`)
+        .setDesc('Apagado: las notas con privado: true no le llegan a este destino.')
+        .addToggle((t) =>
+          t.setValue(conf.confiables.includes(clave)).onChange((v) => {
+            const resto = p.privacidad().confiables.filter((x) => x !== clave);
+            p.guardarPrivacidad({ confiables: v ? [...resto, clave] : resto });
+            this.pintarDestinos();
+          })
+        );
+    if (!destinos.size) box.createDiv({ cls: 'setting-item-description', text: 'Tus notas privadas (privado: true) se quedan en este equipo.' });
+  }
+  hide() {
+    this.remoto = null; // una prueba de conexión no queda dando vueltas para la próxima vez
+    this.plugin.checkAI(false); // la barra de estado refleja el destino que quedó elegido
+  }
   display() {
     const { containerEl } = this;
     const p = this.plugin;
@@ -7703,9 +8338,20 @@ class RaizSettingTab extends PluginSettingTab {
     // Resumen simple: qué IA usas ahora y un botón para que Raíz busque las que tienes
     const cur = p.aiConf();
     const now = new Setting(containerEl)
-      .setName(`Ahora: ${cur.label}`)
-      .setDesc(`Rápido: ${p.modelFor('fast') || 'el de tu cuenta'} · Profundo: ${p.modelFor('deep') || 'el de tu cuenta'}${cur.local ? ' · tus notas no salen de tu equipo' : ''}`);
+      .setName(`Ahora: ${p.etiquetaIA()}`)
+      .setDesc(`Rápido: ${p.modelFor('fast') || 'el de tu cuenta'} · Profundo: ${p.modelFor('deep') || 'el de tu cuenta'}`);
     now.settingEl.addClass('raiz-ai-now');
+    const destinos = containerEl.createDiv({ cls: 'raiz-destinos' });
+    const privacidad = containerEl.createDiv({ cls: 'raiz-privacidad' });
+    const remoto = containerEl.createDiv();
+    const combinar = containerEl.createDiv();
+    this.pintarDestinos = () => {
+      p.pintarDestinos(destinos);
+      this.pintarPrivacidad(privacidad);
+    };
+    this.pintarRemoto(remoto);
+    this.pintarCombinar(combinar);
+    this.pintarDestinos();
     now
       .addButton((b) => b.setButtonText('Buscar mis IAs').setCta().onClick(() => new AiScanModal(p, () => this.display()).open()))
       .addButton((b) => b.setButtonText('Probar').onClick(() => p.run(() => p.testAI())));
@@ -7719,7 +8365,7 @@ class RaizSettingTab extends PluginSettingTab {
       .setName('Proveedor')
       .setDesc('Elige quién responde: un modelo local (tus notas no salen de tu equipo) o uno en la nube (se envía el texto necesario a ese servicio).')
       .addDropdown((d) => {
-        for (const [id, pv] of Object.entries(AI_PROVIDERS)) d.addOption(id, pv.label);
+        for (const [id, pv] of Object.entries(AI_PROVIDERS)) d.addOption(id, p.etiquetaIA(id));
         d.setValue(p.aiId()).onChange(async (v) => {
           s.ai.provider = v;
           await save();
@@ -7733,7 +8379,7 @@ class RaizSettingTab extends PluginSettingTab {
       const preset = AI_PROVIDERS[id];
       const own = (s.ai.providers[id] = s.ai.providers[id] || {});
       if (c.hint) containerEl.createDiv({ cls: 'setting-item-description raiz-ai-hint', text: c.hint });
-      if (!c.local) containerEl.createDiv({ cls: 'raiz-ai-warn', text: `Privacidad: cuando usas la IA, el texto de las notas que analiza se envía a ${c.label}. Con Ollama, LM Studio u OpenClaw en tu PC se queda en tu equipo.` });
+      if (p.destinoChat(p.modeloDe(id, 'fast'), id).nivel !== 'equipo') containerEl.createDiv({ cls: 'raiz-ai-warn', text: 'Privacidad: cuando usas la IA, el texto de las notas que analiza viaja al destino que ves arriba. Con Ollama o LM Studio en tu PC se queda en tu equipo.' });
       if (c.kind === 'cli') {
         const bin = p.findBin(c.bin);
         new Setting(containerEl)
@@ -7760,8 +8406,8 @@ class RaizSettingTab extends PluginSettingTab {
       } else {
       new Setting(containerEl)
         .setName('URL base')
-        .setDesc(preset.baseUrl ? `Por defecto: ${preset.baseUrl}` : 'La dirección de la API, normalmente termina en /v1.')
-        .addText((t) => t.setPlaceholder(preset.baseUrl || 'https://…/v1').setValue(own.baseUrl || '').onChange(async (v) => ((own.baseUrl = v.trim()), await save())));
+        .setDesc(`${preset.baseUrl ? `Por defecto: ${preset.baseUrl}` : 'La dirección de la API, normalmente termina en /v1.'} Se guarda en el vault: para una dirección de tu red, usa "IA en otro equipo".`)
+        .addText((t) => t.setPlaceholder(preset.baseUrl || 'https://…/v1').setValue(own.baseUrl || '').onChange(async (v) => ((own.baseUrl = v.trim()), await save(), this.pintarDestinos())));
       const key = new Setting(containerEl).setName('API key').setDesc('Se guarda cifrada en el Llavero de Obsidian, solo en este equipo: no queda en el vault ni se sube a GitHub.');
       key.addText((t) => {
         t.inputEl.type = 'password';
@@ -7777,7 +8423,7 @@ class RaizSettingTab extends PluginSettingTab {
           .setDesc(desc)
           .addText((t) => {
             t.inputEl.setAttr('list', listId);
-            t.setPlaceholder(preset[k] || 'nombre del modelo').setValue(own[k] || '').onChange(async (v) => ((own[k] = v.trim()), await save()));
+            t.setPlaceholder(preset[k] || 'nombre del modelo').setValue(own[k] || '').onChange(async (v) => ((own[k] = v.trim()), await save(), this.pintarDestinos()));
           });
       field('fast', 'Modelo rápido', 'Nota y título del día, etiquetas, textos cortos. Vacío = el sugerido.');
       field('deep', 'Modelo profundo', 'Resúmenes, Rueda de la Vida, coach, apuntes. Vacío = el mismo que el rápido.');
@@ -7798,10 +8444,10 @@ class RaizSettingTab extends PluginSettingTab {
       if (c.kind === 'openai') {
         new Setting(containerEl)
           .setName('Notas relacionadas y preguntas al vault')
-          .setDesc('Usan un modelo de "embeddings". Puedes dejarlos en Ollama (local y gratis) aunque el chat sea en la nube. Si lo cambias, reindexa tus notas.')
+          .setDesc(`Usan un modelo de "embeddings". Puedes dejarlos en Ollama${clasificarUrl(p.ollamaUrl()).nivel === 'equipo' ? ' (local y gratis)' : ''} aunque el chat sea en la nube. Si lo cambias, reindexa tus notas.`)
           .addDropdown((d) =>
             d
-              .addOption('ollama', 'Ollama (local)')
+              .addOption('ollama', clasificarUrl(p.ollamaUrl()).nivel === 'equipo' ? 'Ollama (local)' : `Ollama (${clasificarUrl(p.ollamaUrl()).host})`)
               .addOption('provider', c.label)
               .setValue(s.ai.embedVia || 'ollama')
               .onChange(async (v) => ((s.ai.embedVia = v), await save(), this.display()))
@@ -7817,7 +8463,7 @@ class RaizSettingTab extends PluginSettingTab {
     const ram = p.totalRamGB();
     containerEl.createEl('p', {
       cls: 'setting-item-description',
-      text: `Todo se procesa en tu equipo: sin API key, sin límites, sin enviar tus notas a nadie. ${ram ? `Este equipo tiene ${fmtNum(ram, 0)} GB de RAM → modelo profundo: ${p.modelFor('deep')}.` : 'En el celular, apunta la URL a tu PC (por ejemplo vía Tailscale).'}`,
+      text: `${clasificarUrl(p.ollamaUrl()).nivel === 'equipo' ? 'Todo se procesa en tu equipo: sin API key, sin límites, sin enviar tus notas a nadie.' : `Sin API key y sin límites, pero tus notas salen de este equipo: ${textoDestino({ ...clasificarUrl(p.ollamaUrl()), quien: 'Ollama' })}`} ${ram ? `Este equipo tiene ${fmtNum(ram, 0)} GB de RAM → modelo profundo: ${p.modelFor('deep')}.` : 'En el celular, apunta la URL a tu PC (por ejemplo vía Tailscale).'}`,
     });
     let deviceUrl = '';
     try {
@@ -7827,18 +8473,18 @@ class RaizSettingTab extends PluginSettingTab {
     }
     new Setting(containerEl)
       .setName('URL de Ollama (este dispositivo)')
-      .setDesc('Vacío = la URL general de abajo. Útil en el celular para usar la IA de tu PC.')
+      .setDesc('Vacío = la URL general de abajo. Útil en el celular para usar la IA de tu PC. Se guarda solo en este dispositivo.')
       .addText((t) =>
         t.setPlaceholder(s.ollamaUrl).setValue(deviceUrl).onChange((v) => {
           try {
-            if (v.trim()) window.localStorage.setItem('raiz-ollama-url', v.trim());
-            else window.localStorage.removeItem('raiz-ollama-url');
+            p.guardarUrlEquipo('ollama', v);
           } catch (e) {
             /* nada */
           }
+          this.pintarDestinos();
         })
       );
-    new Setting(containerEl).setName('URL general de Ollama').addText((t) => t.setValue(s.ollamaUrl).onChange(async (v) => ((s.ollamaUrl = v.trim() || DEFAULT_SETTINGS.ollamaUrl), await save())));
+    new Setting(containerEl).setName('URL general de Ollama').setDesc('Se guarda en el vault: se sincroniza y se sube a GitHub. Para una dirección de tu red, usa el campo de arriba.').addText((t) => t.setValue(s.ollamaUrl).onChange(async (v) => ((s.ollamaUrl = v.trim() || DEFAULT_SETTINGS.ollamaUrl), await save(), this.pintarDestinos())));
     new Setting(containerEl)
       .setName('Probar conexión / descargar modelos')
       .addButton((b) => b.setButtonText('Probar').onClick(() => p.checkOllama(true)))
@@ -7847,8 +8493,8 @@ class RaizSettingTab extends PluginSettingTab {
       .setName('Elección de modelo')
       .setDesc('Automático: en equipos con poca RAM usa el modelo profundo liviano.')
       .addDropdown((d) => d.addOption('auto', 'Automático según RAM').addOption('manual', 'Manual').setValue(s.modelMode).onChange(async (v) => ((s.modelMode = v), await save(), this.display())));
-    new Setting(containerEl).setName('Modelo rápido').setDesc('Notas del día, títulos, condensar texto.').addText((t) => t.setValue(s.fastModel).onChange(async (v) => ((s.fastModel = v.trim()), await save())));
-    new Setting(containerEl).setName('Modelo profundo').setDesc('Resúmenes, Rueda de la Vida, coach, preguntas largas.').addText((t) => t.setValue(s.deepModel).onChange(async (v) => ((s.deepModel = v.trim()), await save())));
+    new Setting(containerEl).setName('Modelo rápido').setDesc('Notas del día, títulos, condensar texto.').addText((t) => t.setValue(s.fastModel).onChange(async (v) => ((s.fastModel = v.trim()), await save(), this.pintarDestinos())));
+    new Setting(containerEl).setName('Modelo profundo').setDesc('Resúmenes, Rueda de la Vida, coach, preguntas largas.').addText((t) => t.setValue(s.deepModel).onChange(async (v) => ((s.deepModel = v.trim()), await save(), this.pintarDestinos())));
     if (s.modelMode === 'auto')
       new Setting(containerEl)
         .setName(`Modelo profundo con menos de ${s.lowRamThresholdGB} GB de RAM`)

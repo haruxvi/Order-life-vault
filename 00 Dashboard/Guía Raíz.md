@@ -7,8 +7,9 @@ cssclasses:
 Raíz es el motor propio de este vault: **IA a tu elección** (local e ilimitada con Ollama, o el proveedor que quieras), entrenamiento, vida académica, agenda, hábitos y gráficos. Todo vive en tus archivos.
 
 ## 1. Activar la IA (una vez por equipo)
-Haz clic en **✦ IA**, abajo a la derecha, o ve a **Ajustes → Raíz → Buscar mis IAs**. Raíz revisa lo que tienes y lo muestra en tres grupos:
-- **En tu equipo**: Ollama, LM Studio, OpenClaw, Jan, llama.cpp o vLLM. Es gratis, sin límites y privado.
+Haz clic en **✦ IA**, abajo a la derecha, o ve a **Ajustes → Raíz → Buscar mis IAs**. Raíz revisa lo que tienes y lo muestra por grupos:
+- **En tu equipo**: Ollama y LM Studio. Es gratis, sin límites y privado.
+- **Programas en tu equipo**: OpenClaw, Jan, llama.cpp o vLLM. Corren en tu PC; si además reenvían el texto a otro servicio, depende de cómo los tengas configurados.
 - **Tus suscripciones**: Claude Pro/Max, ChatGPT Plus/Pro, Google Gemini, Kimi y OpenCode. Funcionan con el programa oficial de cada empresa (Claude Code, Codex CLI, Gemini CLI, Kimi Code CLI, OpenCode). Lo instalas e inicias sesión **una vez** en una terminal con tu cuenta, sin API key. Cada respuesta cuenta en el límite de uso de tu plan.
 - **Tus API keys**: OpenRouter y Vercel AI Gateway (una sola key para cientos de modelos), OpenAI, Anthropic, xAI (Grok), DeepSeek, Kimi, Qwen, Gemini, Mistral, Groq, Together, Fireworks, Perplexity, Cerebras, SambaNova, Hugging Face, NVIDIA NIM, Z.ai (GLM), MiniMax, Cohere, Azure OpenAI y OpenCode Zen. Encuentra las que guardaste en el Llavero de Obsidian o en tus variables de entorno.
 
@@ -22,6 +23,13 @@ Las API keys quedan cifradas en el **Llavero** de Obsidian, solo en tu equipo: n
 
 Si usas la IA en la nube o por suscripción, el texto que analiza se envía a ese servicio. Las notas relacionadas pueden seguir usando Ollama en local. Las suscripciones por CLI solo funcionan en el computador; en el iPhone usa una API o tu PC con Ollama.
 
+### A dónde van tus notas
+En **Ajustes → Raíz** siempre ves el destino del texto, y la barra de abajo lo marca si sale de tu equipo: `· VPN`, `· red local`, `· puente` (un programa que podría reenviarlo) o `· nube`. Al pasar el mouse ves el detalle.
+
+- **Notas privadas:** las notas con `privado: true` solo se envían a una IA en tu equipo. Para otro destino, enciende **Notas privadas a…**. Los resúmenes de varias notas las dejan fuera y te avisan cuántas omitieron. El contenido queda protegido, pero el nombre de la nota sí puede viajar como contexto.
+- **Hasta dónde puede llegar el texto:** puedes limitarlo a **Solo mi red y mi VPN** o a **Solo este equipo**. Lo que quede fuera del límite no recibe nada. Vale solo en ese dispositivo.
+- **Combinar IAs (opcional):** elige una IA para cada uso: modelo rápido, modelo profundo, índice y notas privadas. Por ejemplo: el chat con tu suscripción, el índice en Ollama y las privadas solo en tu equipo. Si no eliges nada, todo va a tu IA principal.
+
 ### Con Ollama
 1. Ollama ya está instalado y corriendo en este PC. En otro equipo, instálalo desde **ollama.com**.
 2. En Obsidian: `Ctrl+P` → **Raíz: Descargar modelos de IA recomendados**.
@@ -34,7 +42,7 @@ Si usas la IA en la nube o por suscripción, el texto que analiza se envía a es
 
 Raíz elige solo según la RAM. Puedes cambiar los modelos en **Ajustes → Raíz**.
 
-**En el iPhone:** la IA corre en tu PC. Instala Tailscale en ambos, abre Ollama en el PC con la variable `OLLAMA_HOST=0.0.0.0` y en **Ajustes → Raíz → URL de Ollama (este dispositivo)** pon `http://<ip-tailscale-del-pc>:11434`. Todo lo demás (escribir, gráficos, paneles) funciona sin IA.
+**En otro equipo o en el iPhone (opcional):** la IA puede correr en tu PC o en tu servidor. No hace falta para usar Raíz: escribir, gráficos y paneles funcionan sin IA. Cómo hacerlo sin abrir puertos, con sus ventajas y riesgos, está en la [[Guía homelab]]. Esa guía también explica cómo sincronizar tu vault sin nube.
 
 ## 2. Tu día
 Abre la nota del día (ícono ☀️ en la barra izquierda o **Raíz: Abrir la nota de hoy**). Tiene:

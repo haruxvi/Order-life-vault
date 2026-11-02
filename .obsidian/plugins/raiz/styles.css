@@ -511,3 +511,15 @@
 .raiz-agentes .raiz-ag-barra-in.is-tope { background: #ef4444; }
 .raiz-agentes .raiz-ag-log { font-family: var(--font-monospace); font-size: 0.8em; background: var(--background-secondary); border-radius: 8px; padding: 0.5em 0.7em; margin: 0.4em 0 1em; max-height: 14em; overflow: auto; }
 .raiz-agentes .raiz-ag-log > div { white-space: pre-wrap; word-break: break-word; padding: 0.1em 0; }
+
+/* A dónde van tus notas (ajustes) */
+.raiz-destinos { margin: 0.2em 0 1em; padding: 0.6em 0.8em; border: 1px solid var(--background-modifier-border); border-radius: 8px; font-size: 0.9em; }
+.raiz-destinos-t { font-weight: 600; margin-bottom: 0.35em; }
+.raiz-destino { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.6em; padding: 0.2em 0; }
+.raiz-destino-uso { min-width: 8.5em; color: var(--text-muted); }
+.raiz-destino-txt { flex: 1 1 16em; }
+
+/* IA en otro equipo (ajustes) */
+.raiz-remoto { margin: 0.2em 0 1em; padding: 0.6em 0.8em; border: 1px solid var(--background-modifier-border); border-radius: 8px; }
+.raiz-remoto > summary { cursor: pointer; font-weight: 600; }
+.raiz-remoto-ok { margin: 0.4em 0; padding: 0.4em 0.6em; border-radius: 6px; background: rgba(74, 222, 128, 0.12); color: #22c55e; }

@@ -33,6 +33,7 @@
 .obsidian/plugins/raiz/.boveda-cache.json
 .obsidian/plugins/raiz/.boveda-medicion.jsonl
 .obsidian/plugins/raiz/.boveda-respaldos/
+.obsidian/plugins/raiz/.boveda-local.json
 
 # Proyectos y agentes: tu trabajo y la memoria de tus agentes son personales (se suben solo los paneles)
 14 Proyectos/*

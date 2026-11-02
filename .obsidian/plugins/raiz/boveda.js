@@ -139,7 +139,7 @@ function listarNotas() {
       if (e.isDirectory()) {
         if (e.name.startsWith('.') || SIEMPRE_FUERA.includes(e.name) || ignorada(r + '/', reglas)) continue;
         visitar(path.join(dir, e.name), r);
-      } else if (e.isFile() && e.name.toLowerCase().endsWith('.md') && !ignorada(r, reglas)) out.push(r);
+      } else if (e.isFile() && e.name.toLowerCase().endsWith('.md') && !e.name.includes('.sync-conflict-') && !ignorada(r, reglas)) out.push(r); // una copia de conflicto de Syncthing repetiría lo mismo
     }
   };
   visitar(RAIZ, '');
@@ -385,6 +385,34 @@ async function conTiempo(promesa, ms) {
   let t;
   return Promise.race([promesa, new Promise((_, rej) => (t = setTimeout(() => rej(new Error('tiempo')), ms)))]).finally(() => clearTimeout(t));
 }
+/** Dónde está una dirección: la misma regla que usa Raíz (clasificarUrl en main.js). */
+function nivelUrl(url) {
+  let u;
+  try {
+    u = new URL(String(url));
+  } catch (e) {
+    return 'fuera';
+  }
+  if (!/^https?:$/.test(u.protocol)) return 'fuera';
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  const mapeada = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  const ip = mapeada ? [parseInt(mapeada[1], 16) >> 8, parseInt(mapeada[1], 16) & 255] : /^\d+\.\d+\.\d+\.\d+$/.test(host) ? host.split('.').map(Number) : null;
+  if (ip) {
+    const [a, b] = ip;
+    if (a === 127) return 'equipo';
+    if (a === 100 && b >= 64 && b <= 127) return 'vpn';
+    if (a === 0 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)) return 'lan';
+    return 'fuera';
+  }
+  if (host.includes(':')) {
+    if (host === '::1') return 'equipo';
+    if (host.startsWith('fd7a:115c:a1e0:')) return 'vpn';
+    return /^f[cd]/.test(host) || /^fe[89ab]/.test(host) ? 'lan' : 'fuera';
+  }
+  if (host === 'localhost' || host.endsWith('.localhost')) return 'equipo';
+  if (host.endsWith('.ts.net')) return 'vpn';
+  return !host.includes('.') || /\.(local|lan|internal|home|home\.arpa)$/.test(host) ? 'lan' : 'fuera';
+}
 let VEC = null;
 async function similitudes(consulta) {
   if (AUX !== __dirname || typeof fetch !== 'function') return null; // los vectores son de ESTE vault
@@ -392,10 +420,15 @@ async function similitudes(consulta) {
   const ajustes = leerJson(path.join(__dirname, 'data.json')) || {};
   const modelo = ajustes.embedModel || 'bge-m3';
   if (!vec || !vec.items || vec.model !== modelo) return null;
-  const url = String(process.env.RAIZ_OLLAMA || ajustes.ollamaUrl || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+  // Lo que se eligió en este dispositivo: Raíz lo deja en un archivo que no se sube a git
+  const local = leerJson(path.join(__dirname, '.boveda-local.json')) || {};
+  const url = String(process.env.RAIZ_OLLAMA || local.ollamaUrl || ajustes.ollamaUrl || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+  const nivel = nivelUrl(url);
+  // La consulta del agente también es texto: respeta el límite. Sin esa búsqueda, se sigue buscando por palabras.
+  if ((local.limite === 'equipo' && nivel !== 'equipo') || (local.limite === 'red' && nivel === 'fuera')) return null;
   try {
     const ramGB = require('os').totalmem() / 1024 ** 3;
-    if (ramGB < 12) {
+    if (ramGB < 12 && nivel === 'equipo') {
       const ps = await conTiempo(fetch(`${url}/api/ps`).then((r) => r.json()), 1500);
       const cargado = (ps.models || []).some((m) => String(m.name || m.model).replace(/:latest$/, '') === modelo.replace(/:latest$/, ''));
       if (!cargado) return null;
@@ -1598,4 +1631,4 @@ async function principal() {
   }
 }
 if (require.main === module) principal();
-module.exports = { buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
+module.exports = { nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
