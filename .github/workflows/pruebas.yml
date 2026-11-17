@@ -1,0 +1,32 @@
+name: Pruebas
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Plugin y boveda (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node .obsidian/plugins/raiz/pruebas/correr.js
+
+  mutaciones:
+    name: Errores puestos a propósito
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node .obsidian/plugins/raiz/pruebas/mutaciones.js

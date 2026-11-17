@@ -1,0 +1,60 @@
+// Errores puestos a propósito: se rompe una línea de main.js a la vez y las pruebas tienen que notarlo.
+// Si una mutación pasa sin que nada falle, a las pruebas les falta comprobar eso.
+// Cada entrada: [qué se rompe, el texto exacto de main.js, por qué se reemplaza].
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { MAIN, carpetaTemporal } = require('./lib/comun');
+const orig = fs.readFileSync(MAIN, 'utf8').replace(/\r\n/g, '\n');
+const muts = [
+  ['la VPN acepta 100.128', 'b >= 64 && b <= 127', 'b >= 64 && b <= 128'],
+  ['evil.com con localhost pasa', "host.endsWith('.localhost')", "host.includes('localhost')"],
+  ['172.32 cuenta como red local', 'b >= 16 && b <= 31', 'b >= 16 && b <= 32'],
+  ['modelo cloud cuenta como local', "if (esModeloNube(model)) return { nivel: 'fuera'", "if (false) return { nivel: 'fuera'"],
+  ['Ollama remoto se anuncia local', "return this.destinoUrl(this.ollamaUrl(), 'Ollama', true);\n    }", "return { nivel: 'equipo', host: '127.0.0.1', quien: 'Ollama' };\n    }"],
+  ['chat llama a otro host', '`${c.baseUrl}/chat/completions`', '`https://otro.example.com/chat/completions`'],
+  ['programa local cuenta como equipo', "if (d.nivel === 'equipo' && !motorLocal) d.nivel = 'puente';", ''],
+  ['barra sin marca', 'this.statusEl.setText(marca ? `${texto} · ${marca}` : texto);', 'this.statusEl.setText(texto);'],
+  ['encabezado promete local', "return d.nivel === 'equipo' ? c.label : `Ollama en ${d.host || 'otra dirección'}`;", 'return c.label;'],
+  ['chat sin revisar el límite', 'this.exigirDestino(destino);', ''],
+  ['índice sin revisar el límite', 'this.exigirDestino(this.destinoIndice());', ''],
+  ['solo este equipo admite excepciones', "if (limite === 'equipo') return d.nivel === 'equipo';", "if (limite === 'equipo') return d.nivel === 'equipo' || this.confiaEn(d);"],
+  ['ajuste dañado abre todo', "return { limite: 'equipo', confiables: [], indiceEn: [] }; // si no", "return { limite: 'todo', confiables: [], indiceEn: [] }; // si no"],
+  ['la nube recibe privadas', "return d.nivel === 'equipo' || this.confiaEn(d);", 'return true;'],
+  ['índice remoto sin permiso', "return d.nivel === 'equipo' || this.privacidad().indiceEn.includes(d.host);", 'return true;'],
+  ['indexar sin revisar permiso', '      this.exigirIndice(); // en cada tanda', ''],
+  ['revisar solo al empezar', '    for (let i = 0; i < files.length; i += batch) {\n      this.exigirIndice(); // en cada tanda', '    this.exigirIndice();\n    for (let i = 0; i < files.length; i += batch) {'],
+  ['preguntar sin revisar permiso', '  async askVault(question) {\n    this.exigirIndice();\n', '  async askVault(question) {\n'],
+  ['la RAM local elige en remoto', "if (s.modelMode === 'manual' || this.ollamaEnOtroEquipo()) return s.deepModel;", "if (s.modelMode === 'manual') return s.deepModel;"],
+  ['la IP remota va a data.json', "if (f.baseUrl && f.type !== 'red') own.baseUrl = f.baseUrl;", 'if (f.baseUrl) own.baseUrl = f.baseUrl;'],
+  ['la dirección del dispositivo no manda', "(id !== 'ollama' && this.urlEquipo(id)) || set.baseUrl", 'set.baseUrl'],
+  ['403 no se distingue', "if (v.status === 403) return res('host');", ''],
+  ['boveda sin limpiar el archivo', "if (!url && limite === 'todo') return a.exists(ruta).then((hay) => hay && a.remove(ruta)).catch(() => {});", ''],
+  ['chat ignora la IA de las privadas', "const privada = nota && this.isPrivate(nota) && this.rutaPrivadas();", 'const privada = null;'],
+  ['chat no revisa la nota privada', "if (nota && this.isPrivate(nota) && !this.recibePrivadas(destino)) throw", 'if (false) throw'],
+  ['los resúmenes usan la ruta de privadas', "const pr = ruta && para === 'chat' && this.rutaPrivadas();\n    if (pr) return this.recibePrivadas", "const pr = para === 'chat' && this.rutaPrivadas();\n    if (pr) return this.recibePrivadas"],
+  ['la ruta de privadas no revisa confianza', "if (pr) return this.recibePrivadas(this.destinoChat(pr.modelo || this.modeloDe(pr.id, 'fast'), pr.id));", 'if (pr) return true;'],
+  ['profundo ignora su ruta', "const r = privada || this.rutaDe(tier === 'deep' ? 'deep' : 'fast');", "const r = privada || this.rutaDe('fast');"],
+  ['Ollama pide todos los modelos', "if (r.id === 'ollama') m.push(r.modelo || this.modeloDe('ollama', tier));", "m.push(r.modelo || this.modeloDe('ollama', tier));"],
+  ['índice ignora su ruta', "if (r?.ia && AI_PROVIDERS[r.ia]) return r.ia;\n    const c = this.aiConf();", "const c = this.aiConf();"],
+  ['consumo anota la principal', "      proveedor: id,\n", "      proveedor: this.aiId(),\n"],
+  ['el bloque junta IAs distintas', 'textoDestino(a) === textoDestino(b) && a.quien === b.quien;', 'textoDestino(a) === textoDestino(b);'],
+  ['auto elige cloud', 'const propios = chat.filter((m) => !esModeloNube(m.name));', 'const propios = chat;'],
+];
+const copia = path.join(carpetaTemporal('mutaciones'), 'main.js');
+let vivos = 0;
+for (const [n, a, b] of muts) {
+  if (!orig.includes(a)) {
+    console.log(`NO APLICA    ${n} (esa línea ya no está en main.js: actualiza esta lista)`);
+    vivos++;
+    continue;
+  }
+  fs.writeFileSync(copia, orig.replace(a, () => b));
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'raiz.test.js')], { encoding: 'utf8', env: { ...process.env, RAIZ_MAIN: copia } });
+  const f = (String(r.stdout).match(/^FALLA/gm) || []).length;
+  console.log(`${r.status === 0 ? 'NO DETECTADO' : 'detectado   '} ${n} (${f} fallas)`);
+  if (r.status === 0) vivos++;
+}
+console.log(vivos ? `\n${vivos} de ${muts.length} sin detectar` : `\nlos ${muts.length} errores puestos a propósito se detectaron`);
+console.log(`${muts.length - vivos} OK, ${vivos} FALLA`);
+process.exit(vivos ? 1 : 0);

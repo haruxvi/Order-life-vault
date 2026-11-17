@@ -173,17 +173,17 @@ const DEFAULT_SETTINGS = {
   metaSesionesSemana: 4,
   // Metas diarias: cada quien pone las suyas (los números son solo un ejemplo hasta que el usuario los ajuste)
   goals: [
-    { key: 'kcal', label: 'Calorías', icon: 'utensils', unit: 'kcal', goal: 2000, step: 100, color: '#22c55e', group: 'Comida', tipo: 'meta', estilo: 'anillo' },
-    { key: 'proteina', label: 'Proteína', icon: 'beef', unit: 'g', goal: 120, step: 10, color: '#f472b6', group: 'Comida', tipo: 'meta', estilo: 'barra' },
-    { key: 'carbos', label: 'Carbohidratos', icon: 'wheat', unit: 'g', goal: 250, step: 10, color: '#fbbf24', group: 'Comida', tipo: 'meta', estilo: 'barra' },
-    { key: 'grasas', label: 'Grasas', icon: 'droplets', unit: 'g', goal: 70, step: 5, color: '#a78bfa', group: 'Comida', tipo: 'meta', estilo: 'barra' },
-    { key: 'agua', label: 'Agua', icon: 'droplet', unit: 'L', goal: 2.5, step: 0.25, color: '#38bdf8', group: 'Comida', tipo: 'meta', estilo: 'anillo' },
-    { key: 'ejercicio', label: 'Ejercicio', icon: 'flame', unit: 'min', goal: 45, step: 5, color: '#f97316', group: 'Actividad', tipo: 'meta', estilo: 'anillo' },
-    { key: 'pasos', label: 'Pasos', icon: 'footprints', unit: 'pasos', goal: 7000, step: 500, color: '#14b8a6', group: 'Actividad', tipo: 'meta', estilo: 'anillo' },
-    { key: 'sueno', label: 'Sueño', icon: 'moon', unit: 'h', goal: 8, step: 0.5, color: '#6366f1', group: 'Cuerpo', tipo: 'meta', estilo: 'anillo' },
-    { key: 'peso', label: 'Peso', icon: 'scale', unit: 'kg', goal: null, step: 0.1, color: '#ab47bc', group: 'Cuerpo', tipo: 'medida', estilo: 'anillo' },
-    { key: 'lectura', label: 'Lectura', icon: 'book-open', unit: 'min', goal: 20, step: 5, color: '#eab308', group: 'Mente', tipo: 'meta', estilo: 'anillo' },
-    { key: 'horasEstudio', label: 'Estudio', icon: 'graduation-cap', unit: 'h', goal: 2, step: 0.5, color: '#8b5cf6', group: 'Mente', tipo: 'meta', estilo: 'anillo' },
+    { key: 'kcal', label: 'Calorías', icon: 'utensils', unit: 'kcal', goal: 2000, step: 100, color: '#6fae86', group: 'Comida', tipo: 'meta', estilo: 'anillo' },
+    { key: 'proteina', label: 'Proteína', icon: 'beef', unit: 'g', goal: 120, step: 10, color: '#c28eaa', group: 'Comida', tipo: 'meta', estilo: 'barra' },
+    { key: 'carbos', label: 'Carbohidratos', icon: 'wheat', unit: 'g', goal: 250, step: 10, color: '#b19e6e', group: 'Comida', tipo: 'meta', estilo: 'barra' },
+    { key: 'grasas', label: 'Grasas', icon: 'droplets', unit: 'g', goal: 70, step: 5, color: '#9b8ec2', group: 'Comida', tipo: 'meta', estilo: 'barra' },
+    { key: 'agua', label: 'Agua', icon: 'droplet', unit: 'L', goal: 2.5, step: 0.25, color: '#79a4b7', group: 'Comida', tipo: 'meta', estilo: 'anillo' },
+    { key: 'ejercicio', label: 'Ejercicio', icon: 'flame', unit: 'min', goal: 45, step: 5, color: '#b0896d', group: 'Actividad', tipo: 'meta', estilo: 'anillo' },
+    { key: 'pasos', label: 'Pasos', icon: 'footprints', unit: 'pasos', goal: 7000, step: 500, color: '#6db0a9', group: 'Actividad', tipo: 'meta', estilo: 'anillo' },
+    { key: 'sueno', label: 'Sueño', icon: 'moon', unit: 'h', goal: 8, step: 0.5, color: '#8e8fc2', group: 'Cuerpo', tipo: 'meta', estilo: 'anillo' },
+    { key: 'peso', label: 'Peso', icon: 'scale', unit: 'kg', goal: null, step: 0.1, color: '#9e7aa4', group: 'Cuerpo', tipo: 'medida', estilo: 'anillo' },
+    { key: 'lectura', label: 'Lectura', icon: 'book-open', unit: 'min', goal: 20, step: 5, color: '#b0a06d', group: 'Mente', tipo: 'meta', estilo: 'anillo' },
+    { key: 'horasEstudio', label: 'Estudio', icon: 'graduation-cap', unit: 'h', goal: 2, step: 0.5, color: '#9e8ec2', group: 'Mente', tipo: 'meta', estilo: 'anillo' },
   ],
   goalsReviewed: false,
   sectionBanners: {},
@@ -195,24 +195,24 @@ const DEFAULT_SETTINGS = {
   autoSubpages: true,
   mediaStates: ['Pendiente', 'En curso', 'Terminado', 'Pausado', 'Abandonado'],
   mediaCategories: [
-    { key: 'juego', label: 'Juegos', emoji: '🎮', color: '#a78bfa', provider: 'steam', unidad: 'horas' },
-    { key: 'libro', label: 'Libros', emoji: '📚', color: '#f59e0b', provider: 'openlibrary', unidad: 'páginas' },
-    { key: 'anime', label: 'Anime', emoji: '🌸', color: '#fb7185', provider: 'anime', unidad: 'episodios' },
-    { key: 'manga', label: 'Manga', emoji: '📖', color: '#38bdf8', provider: 'manga', unidad: 'capítulos' },
-    { key: 'pelicula', label: 'Películas', emoji: '🎬', color: '#34d399', provider: 'wikipedia', unidad: 'min' },
-    { key: 'serie', label: 'Series', emoji: '📺', color: '#f472b6', provider: 'tvmaze', unidad: 'episodios' },
+    { key: 'juego', label: 'Juegos', emoji: '🎮', color: '#9b8ec2', provider: 'steam', unidad: 'horas' },
+    { key: 'libro', label: 'Libros', emoji: '📚', color: '#b0976d', provider: 'openlibrary', unidad: 'páginas' },
+    { key: 'anime', label: 'Anime', emoji: '🌸', color: '#c28e96', provider: 'anime', unidad: 'episodios' },
+    { key: 'manga', label: 'Manga', emoji: '📖', color: '#79a4b7', provider: 'manga', unidad: 'capítulos' },
+    { key: 'pelicula', label: 'Películas', emoji: '🎬', color: '#72ac97', provider: 'wikipedia', unidad: 'min' },
+    { key: 'serie', label: 'Series', emoji: '📺', color: '#c28eaa', provider: 'tvmaze', unidad: 'episodios' },
   ],
   trainingTypes: ['Empuje', 'Tirón', 'Pierna', 'Torso', 'Full body', 'Calistenia', 'Skills', 'Cardio', 'Deporte', 'Movilidad', 'Descanso'],
   wheelAreas: [
-    { key: 'salud', emoji: '😴', label: 'Salud y descanso', color: '#26a69a', desc: 'sueño, alimentación, energía, enfermedades, chequeos' },
-    { key: 'entrenamiento', emoji: '🏋️', label: 'Entrenamiento', color: '#ef5350', desc: 'gym, calistenia, deportes, constancia y progreso' },
-    { key: 'trabajo', emoji: '💼', label: 'Trabajo y carrera', color: '#42a5f5', desc: 'trabajo, proyectos, práctica, desarrollo profesional' },
-    { key: 'estudios', emoji: '🎓', label: 'Estudios y aprendizaje', color: '#7e57c2', desc: 'universidad, ramos, evaluaciones, cursos, lectura técnica' },
-    { key: 'relaciones', emoji: '❤️', label: 'Familia y pareja', color: '#ec407a', desc: 'familia, pareja, relaciones cercanas' },
-    { key: 'social', emoji: '👥', label: 'Amigos y vida social', color: '#ab47bc', desc: 'amigos, salidas, comunidad' },
-    { key: 'finanzas', emoji: '💰', label: 'Finanzas', color: '#66bb6a', desc: 'gastos, ahorro, ingresos, compras' },
-    { key: 'mente', emoji: '🧘', label: 'Mente y propósito', color: '#ffa726', desc: 'ánimo, estrés, reflexión, metas personales, crecimiento' },
-    { key: 'ocio', emoji: '🎮', label: 'Ocio y diversión', color: '#ffca28', desc: 'hobbies, juegos, series, descanso activo' },
+    { key: 'salud', emoji: '😴', label: 'Salud y descanso', color: '#73aba6', desc: 'sueño, alimentación, energía, enfermedades, chequeos' },
+    { key: 'entrenamiento', emoji: '🏋️', label: 'Entrenamiento', color: '#bc8483', desc: 'gym, calistenia, deportes, constancia y progreso' },
+    { key: 'trabajo', emoji: '💼', label: 'Trabajo y carrera', color: '#7e9fb9', desc: 'trabajo, proyectos, práctica, desarrollo profesional' },
+    { key: 'estudios', emoji: '🎓', label: 'Estudios y aprendizaje', color: '#897aa4', desc: 'universidad, ramos, evaluaciones, cursos, lectura técnica' },
+    { key: 'relaciones', emoji: '❤️', label: 'Familia y pareja', color: '#b6778c', desc: 'familia, pareja, relaciones cercanas' },
+    { key: 'social', emoji: '👥', label: 'Amigos y vida social', color: '#9e7aa4', desc: 'amigos, salidas, comunidad' },
+    { key: 'finanzas', emoji: '💰', label: 'Finanzas', color: '#80a281', desc: 'gastos, ahorro, ingresos, compras' },
+    { key: 'mente', emoji: '🧘', label: 'Mente y propósito', color: '#b39972', desc: 'ánimo, estrés, reflexión, metas personales, crecimiento' },
+    { key: 'ocio', emoji: '🎮', label: 'Ocio y diversión', color: '#b4a473', desc: 'hobbies, juegos, series, descanso activo' },
   ],
   habits: [
     { key: 'aprender', label: '🧠 Aprender algo nuevo' },
@@ -326,7 +326,7 @@ function hexToRgba(hex, a) {
 function ratingColor(r, alpha = 0.35) {
   if (r === null || r === undefined) return 'transparent';
   const hue = Math.round(((clamp(r, 1, 10) - 1) / 9) * 120); // rojo → verde
-  return `hsla(${hue}, 70%, 50%, ${alpha})`;
+  return `hsla(${hue}, 28%, 58%, ${alpha})`; // apagado: sin neón
 }
 
 /** Limpia la respuesta del modelo: quita <think>, cercos de código y espacios. */
@@ -1016,7 +1016,7 @@ class GoalsModal extends Modal {
       sel('tipo', [['meta', 'Meta'], ['medida', 'Medida']]);
       sel('estilo', [['anillo', 'Anillo'], ['barra', 'Barra']]);
       const color = row.createEl('input', { attr: { type: 'color', 'aria-label': 'Color' } });
-      color.value = /^#[0-9a-f]{6}$/i.test(g.color || '') ? g.color : '#22c55e';
+      color.value = /^#[0-9a-f]{6}$/i.test(g.color || '') ? g.color : '#6fae86';
       color.addEventListener('input', () => ((g.color = color.value), (ic.style.color = color.value)));
       const tools = row.createDiv({ cls: 'raiz-goal-edit-tools' });
       const tool = (icon, label, fn) => {
@@ -1029,7 +1029,7 @@ class GoalsModal extends Modal {
     });
     const bar = contentEl.createDiv({ cls: 'raiz-goal-edit-bar' });
     bar.createEl('button', { text: 'Agregar meta' }).addEventListener('click', () => {
-      this.goals.push({ key: '', label: '', icon: 'target', unit: '', goal: null, step: 1, color: '#22c55e', group: this.goals[this.goals.length - 1]?.group || 'Mis metas', tipo: 'meta', estilo: 'anillo', on: true });
+      this.goals.push({ key: '', label: '', icon: 'target', unit: '', goal: null, step: 1, color: '#6fae86', group: this.goals[this.goals.length - 1]?.group || 'Mis metas', tipo: 'meta', estilo: 'anillo', on: true });
       this.render();
     });
     bar.createEl('button', { cls: 'mod-cta', text: 'Guardar' }).addEventListener('click', () => this.save());
@@ -1483,7 +1483,7 @@ module.exports = class RaizPlugin extends Plugin {
     this.addCommand({ id: 'insert-page-card', name: 'Insertar: tarjeta de otra página', editorCallback: () => this.run(() => this.insertPageCard()) });
     this.addCommand({ id: 'insert-module', name: 'Insertar: módulo (agenda, biblioteca, repaso…)', editorCallback: () => this.run(() => this.insertModule()) });
     this.addCommand({ id: 'make-page', name: 'Convertir esta nota en página (ícono, portada, subpáginas)', callback: () => this.run(() => this.makePage()) });
-    this.addCommand({ id: 'new-class-note', name: 'Estudio: nueva nota de clase aquí', callback: () => { const f = this.app.workspace.getActiveFile(); this.newStudyPage(f && this.isStudyPage(f) ? { padre: f.basename, clase: 'apunte' } : { clase: 'apunte' }); } });
+    this.addCommand({ id: 'new-class-note', name: 'Estudio: nueva nota de clase aquí', callback: () => { const f = this.app.workspace.getActiveFile(); this.newStudyPage(f && this.isStudyPage(f) ? { padre: f, clase: 'apunte' } : { clase: 'apunte' }); } });
     this.addCommand({ id: 'change-cover', name: 'Cambiar imagen de fondo (de la nota o de todo su apartado)', callback: () => new BackgroundModal(this, this.activeFile()).open() });
     this.addCommand({ id: 'edit-goals', name: 'Editar mis metas (agua, comida, pasos, lectura…)', callback: () => this.editGoals() });
     this.addCommand({ id: 'change-icon', name: 'Cambiar ícono de la nota', callback: () => { const f = this.activeFile(); new IconModal(this, (v) => this.app.fileManager.processFrontMatter(f, (x) => { x.icono = v; })).open(); } });
@@ -1574,7 +1574,7 @@ module.exports = class RaizPlugin extends Plugin {
       const old = ['💧 2 L de agua', '🥩 Meta de proteína', '📖 Leer 20 min'];
       this.settings.habits = data.habits.filter((h) => !old.includes(h.label));
     }
-    for (const c of [{ key: 'video', label: 'Videos', emoji: '▶️', color: '#ef4444', provider: 'youtube', unidad: 'min' }, { key: 'curso', label: 'Cursos', emoji: '🧭', color: '#22d3ee', provider: 'youtube', unidad: 'lecciones' }])
+    for (const c of [{ key: 'video', label: 'Videos', emoji: '▶️', color: '#b87b7b', provider: 'youtube', unidad: 'min' }, { key: 'curso', label: 'Cursos', emoji: '🧭', color: '#6da8b0', provider: 'youtube', unidad: 'lecciones' }])
       if (!this.settings.mediaCategories.some((x) => x.key === c.key)) this.settings.mediaCategories.push(c);
   }
   async saveSettings() {
@@ -1919,8 +1919,10 @@ module.exports = class RaizPlugin extends Plugin {
     const indice = this.destinoIndice();
     const pr = this.rutaPrivadas();
     const privadas = pr ? [['Notas privadas', this.destinoChat(pr.modelo || this.modeloDe(pr.id, 'fast'), pr.id)]] : [];
-    const iguales = textoDestino(fast) === textoDestino(deep);
-    if (iguales && textoDestino(fast) === textoDestino(indice)) return [['Chat e índice', fast], ...privadas];
+    // Se juntan los usos que van al mismo lugar y con la misma IA (si combinas IAs, ves cuál hace qué)
+    const mismo = (a, b) => textoDestino(a) === textoDestino(b) && a.quien === b.quien;
+    const iguales = mismo(fast, deep);
+    if (iguales && mismo(fast, indice)) return [['Chat e índice', fast], ...privadas];
     return [...(iguales ? [['Chat', fast]] : [['Modelo rápido', fast], ['Modelo profundo', deep]]), ['Índice de notas', indice], ...privadas];
   }
   /** Con IA en este equipo la barra se ve igual que siempre; si el texto sale, lo dice. */
@@ -1935,9 +1937,11 @@ module.exports = class RaizPlugin extends Plugin {
   pintarDestinos(box) {
     box.empty();
     box.createDiv({ cls: 'raiz-destinos-t', text: 'A dónde van tus notas' });
-    for (const [uso, d] of this.destinosIA()) {
+    const filas = this.destinosIA();
+    const variasIAs = new Set(filas.map(([, d]) => d.quien)).size > 1;
+    for (const [uso, d] of filas) {
       const row = box.createDiv({ cls: 'raiz-destino' });
-      row.createSpan({ cls: 'raiz-destino-uso', text: uso });
+      row.createSpan({ cls: 'raiz-destino-uso', text: variasIAs && d.quien ? `${uso} · ${d.quien}` : uso });
       row.createSpan({ cls: `raiz-pill ${NIVELES_DESTINO[d.nivel].pill}`, text: NIVELES_DESTINO[d.nivel].titulo });
       if (!this.destinoPermitido(d)) row.createSpan({ cls: 'raiz-pill e-abandonado', text: 'Bloqueado por tu límite' });
       row.createSpan({ cls: 'raiz-muted raiz-destino-txt', text: textoDestino(d) });
@@ -3498,8 +3502,8 @@ module.exports = class RaizPlugin extends Plugin {
             data,
             spanGaps: true,
             tension: 0.3,
-            borderColor: '#8bc34a',
-            backgroundColor: type === 'bar' ? data.map((v) => ratingColor(v, 0.7)) : 'rgba(139,195,74,0.2)',
+            borderColor: '#90a578',
+            backgroundColor: type === 'bar' ? data.map((v) => ratingColor(v, 0.7)) : 'rgba(144, 165, 120, 0.2)',
             fill: type === 'line',
             borderRadius: 6,
           },
@@ -3530,14 +3534,14 @@ module.exports = class RaizPlugin extends Plugin {
         container.createEl('p', { cls: 'raiz-muted', text: 'Usa el botón de abajo para que la IA evalúe tu semana, o ponle nota tú mismo.' });
         return;
       }
-      this.renderChart(container, this.radarConfig([{ label: 'Esta semana', data, backgroundColor: 'rgba(126,87,194,0.25)', borderColor: '#7e57c2', pointBackgroundColor: areas.map((a) => a.color) }]));
+      this.renderChart(container, this.radarConfig([{ label: 'Esta semana', data, backgroundColor: 'rgba(137, 122, 164, 0.25)', borderColor: '#897aa4', pointBackgroundColor: areas.map((a) => a.color) }]));
       return;
     }
     const subs = level === 'monthly' ? this.subPeriods('monthly', start, end) : level === 'quarterly' ? this.subPeriods('quarterly', start, end) : [0, 1, 2, 3].map((q) => {
       const s = start.clone().add(q, 'quarter');
       return { label: `T${q + 1}`, start: s, end: s.clone().endOf('quarter') };
     });
-    const palette = ['#42a5f5', '#ef5350', '#66bb6a', '#ffa726', '#ab47bc', '#26a69a'];
+    const palette = ['#7e9fb9', '#bc8483', '#80a281', '#b39972', '#9e7aa4', '#73aba6'];
     const datasets = subs
       .map((s, i) => {
         const v = this.wheelValues(s.start, s.end);
@@ -3549,7 +3553,7 @@ module.exports = class RaizPlugin extends Plugin {
       container.createEl('p', { cls: 'raiz-muted', text: 'Aún no hay Ruedas de la Vida semanales en este periodo.' });
       return;
     }
-    datasets.push({ label: 'Promedio', data: areas.map((a) => r1(total[a.key])), borderColor: '#7e57c2', backgroundColor: 'rgba(126,87,194,0.25)', borderWidth: 3 });
+    datasets.push({ label: 'Promedio', data: areas.map((a) => r1(total[a.key])), borderColor: '#897aa4', backgroundColor: 'rgba(137, 122, 164, 0.25)', borderWidth: 3 });
     this.renderChart(container, this.radarConfig(datasets));
   }
   async wheelProgression(dv, container) {
@@ -3736,7 +3740,7 @@ module.exports = class RaizPlugin extends Plugin {
         data: {
           labels: conNota.map((x) => x.c.nombre || x.c.file.name),
           datasets: [
-            { type: 'line', label: 'Aprobación', data: conNota.map((x) => num(x.c.notaAprobacion) ?? s.notaAprobacion), borderColor: '#ef5350', borderDash: [6, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: 'Aprobación', data: conNota.map((x) => num(x.c.notaAprobacion) ?? s.notaAprobacion), borderColor: '#bc8483', borderDash: [6, 4], pointRadius: 0, fill: false },
             { label: 'Promedio', data: conNota.map((x) => r1(x.g.final ?? x.g.parcial)), backgroundColor: conNota.map((x) => ratingColor(((x.g.final ?? x.g.parcial) - s.notaMin) / (s.notaMax - s.notaMin) * 9 + 1, 0.7)), borderRadius: 6 },
           ],
         },
@@ -3947,8 +3951,8 @@ module.exports = class RaizPlugin extends Plugin {
         data: {
           labels: subs.map((s) => s.label),
           datasets: [
-            { label: 'Sesiones', data: subs.map((s) => sessions.filter((x) => x.date.isBetween(s.start, s.end, 'day', '[]')).length), backgroundColor: 'rgba(239,83,80,0.7)', borderRadius: 6, yAxisID: 'y' },
-            { type: 'line', label: 'Volumen (t)', data: subs.map((s) => r1(sum(sessions.filter((x) => x.date.isBetween(s.start, s.end, 'day', '[]')).map((x) => x.volume)) / 1000)), borderColor: '#42a5f5', yAxisID: 'y1', tension: 0.3 },
+            { label: 'Sesiones', data: subs.map((s) => sessions.filter((x) => x.date.isBetween(s.start, s.end, 'day', '[]')).length), backgroundColor: 'rgba(188, 132, 131, 0.7)', borderRadius: 6, yAxisID: 'y' },
+            { type: 'line', label: 'Volumen (t)', data: subs.map((s) => r1(sum(sessions.filter((x) => x.date.isBetween(s.start, s.end, 'day', '[]')).map((x) => x.volume)) / 1000)), borderColor: '#7e9fb9', yAxisID: 'y1', tension: 0.3 },
           ],
         },
         options: { scales: { y: { beginAtZero: true, position: 'left' }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } },
@@ -4014,8 +4018,8 @@ module.exports = class RaizPlugin extends Plugin {
       data: {
         labels: weekList.map((w) => w.label),
         datasets: [
-          { label: 'Sesiones', data: weekList.map((w) => w.count), backgroundColor: weekList.map((w) => (w.count >= meta ? 'rgba(102,187,106,0.75)' : 'rgba(239,83,80,0.6)')), borderRadius: 6, yAxisID: 'y' },
-          { type: 'line', label: 'Volumen (t)', data: weekList.map((w) => r1(w.volume / 1000)), borderColor: '#42a5f5', tension: 0.3, yAxisID: 'y1' },
+          { label: 'Sesiones', data: weekList.map((w) => w.count), backgroundColor: weekList.map((w) => (w.count >= meta ? 'rgba(128, 162, 129, 0.75)' : 'rgba(188, 132, 131, 0.6)')), borderRadius: 6, yAxisID: 'y' },
+          { type: 'line', label: 'Volumen (t)', data: weekList.map((w) => r1(w.volume / 1000)), borderColor: '#7e9fb9', tension: 0.3, yAxisID: 'y1' },
         ],
       },
       options: { scales: { y: { beginAtZero: true, suggestedMax: meta + 1 }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } },
@@ -4029,8 +4033,8 @@ module.exports = class RaizPlugin extends Plugin {
         data: {
           labels: days.map((d) => `${d.date.date()}/${d.date.month() + 1}`),
           datasets: [
-            { label: 'Peso (kg)', data: days.map((d) => num(d.fm.peso)), borderColor: '#ab47bc', spanGaps: true, yAxisID: 'y', tension: 0.3 },
-            { label: 'Sueño (h)', data: days.map((d) => num(d.fm.sueno)), borderColor: '#26a69a', spanGaps: true, yAxisID: 'y1', tension: 0.3 },
+            { label: 'Peso (kg)', data: days.map((d) => num(d.fm.peso)), borderColor: '#9e7aa4', spanGaps: true, yAxisID: 'y', tension: 0.3 },
+            { label: 'Sueño (h)', data: days.map((d) => num(d.fm.sueno)), borderColor: '#73aba6', spanGaps: true, yAxisID: 'y1', tension: 0.3 },
           ],
         },
         options: { scales: { y: { position: 'left' }, y1: { position: 'right', grid: { drawOnChartArea: false }, suggestedMin: 4, suggestedMax: 10 } } },
@@ -4052,7 +4056,7 @@ module.exports = class RaizPlugin extends Plugin {
         const pts = points.filter((p) => p.kind === kind);
         this.renderChart(container, {
           type: 'line',
-          data: { labels: pts.map((p) => `${p.date.date()}/${p.date.month() + 1}/${String(p.date.year()).slice(2)}`), datasets: [{ label: unit, data: pts.map((p) => p.value), borderColor: '#ef5350', backgroundColor: 'rgba(239,83,80,0.15)', fill: true, tension: 0.3 }] },
+          data: { labels: pts.map((p) => `${p.date.date()}/${p.date.month() + 1}/${String(p.date.year()).slice(2)}`), datasets: [{ label: unit, data: pts.map((p) => p.value), borderColor: '#bc8483', backgroundColor: 'rgba(188, 132, 131, 0.15)', fill: true, tension: 0.3 }] },
           options: { plugins: { legend: { display: true } } },
         });
       } else container.createEl('p', { cls: 'raiz-muted', text: 'No encontré registros de ese ejercicio.' });
@@ -6630,6 +6634,8 @@ module.exports = class RaizPlugin extends Plugin {
       window.clearTimeout(timer);
       if (box.isConnected && (enCurso || document.hidden)) timer = window.setTimeout(ciclo, 5000); // sin ejecuciones en curso no hay nada que refrescar
     };
+    // Minimizado no se dibuja (no gasta); al volver a Obsidian se dibuja al instante, sin esperar la próxima vuelta
+    child.registerDomEvent(document, 'visibilitychange', () => { if (!document.hidden && box.isConnected) ciclo(); });
     await ciclo();
   }
   async drawAgentes(box) {
@@ -7228,7 +7234,7 @@ module.exports = class RaizPlugin extends Plugin {
     const draw = () => {
       holder.empty();
       const g = withData.find((x) => x.key === sel.value) || withData[0];
-      const datasets = [{ label: `${g.label}${g.unit ? ` (${g.unit})` : ''}`, data: days.map((d) => num(d.fm[g.key])), borderColor: g.color || '#22c55e', backgroundColor: (g.color || '#22c55e') + '33', fill: true, spanGaps: true, tension: 0.3 }];
+      const datasets = [{ label: `${g.label}${g.unit ? ` (${g.unit})` : ''}`, data: days.map((d) => num(d.fm[g.key])), borderColor: g.color || '#6fae86', backgroundColor: (g.color || '#6fae86') + '33', fill: true, spanGaps: true, tension: 0.3 }];
       if (g.goal) datasets.push({ label: 'Objetivo', data: days.map(() => g.goal), borderColor: 'rgba(148,163,184,0.7)', borderDash: [6, 6], pointRadius: 0, fill: false });
       this.renderChart(holder, { type: 'line', data: { labels: days.map((d) => `${d.date.date()}/${d.date.month() + 1}`), datasets }, options: { scales: { y: { beginAtZero: g.tipo !== 'medida' } } } });
     };
@@ -7323,39 +7329,93 @@ module.exports = class RaizPlugin extends Plugin {
   studyPages() {
     return this.app.vault.getMarkdownFiles().filter((f) => this.isStudyPage(f));
   }
-  linkTarget(v) {
+  /** A qué nota apunta un enlace. "desde" es la nota que lo contiene: con nombres repetidos gana la de su misma carpeta. */
+  linkTarget(v, desde = '') {
     const s = String(toArr(v)[0] || '').replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
     if (!s) return null;
-    return this.app.metadataCache.getFirstLinkpathDest(s, '') || null;
+    return this.app.metadataCache.getFirstLinkpathDest(s, desde) || null;
+  }
+  /** Enlace a una nota que no se confunde con otra del mismo nombre: [[ruta|Nombre]] solo cuando hace falta. */
+  enlaceA(file, desde = '') {
+    const repetido = this.app.vault.getMarkdownFiles().some((f) => f !== file && f.basename === file.basename);
+    if (!repetido) return `[[${file.basename}]]`;
+    const lt = desde ? this.app.metadataCache.fileToLinktext(file, desde, true) : file.path.replace(/\.md$/, '');
+    return lt === file.basename ? `[[${lt}]]` : `[[${lt}|${file.basename}]]`;
   }
   breadcrumb(file) {
     const chain = [];
-    let cur = this.linkTarget(this.fm(file).padre);
+    let cur = this.linkTarget(this.fm(file).padre, file.path);
     const seen = new Set([file.path]);
-    while (cur && !seen.has(cur.path) && chain.length < 6) {
+    while (cur && !seen.has(cur.path) && chain.length < 12) {
       chain.unshift(cur);
       seen.add(cur.path);
-      cur = this.linkTarget(this.fm(cur).padre);
+      cur = this.linkTarget(this.fm(cur).padre, cur.path);
     }
     return chain;
   }
   childrenOf(file) {
-    return this.studyPages().filter((f) => this.linkTarget(this.fm(f).padre)?.path === file.path);
+    return this.studyPages().filter((f) => this.linkTarget(this.fm(f).padre, f.path)?.path === file.path);
+  }
+  /** La página madre: acepta la nota, su ruta o su nombre (si el nombre se repite, prefiere una página de estudio). */
+  studyParent(ref) {
+    if (!ref || ref === '(ninguna)') return null;
+    if (ref instanceof TFile) return ref;
+    const exacta = this.app.vault.getAbstractFileByPath(String(ref));
+    if (exacta instanceof TFile) return exacta;
+    const mismas = this.app.vault.getMarkdownFiles().filter((f) => f.basename === ref);
+    return mismas.find((f) => this.isStudyPage(f)) || mismas[0] || null;
+  }
+  /** Cómo se ve una página en la lista "Dentro de": si el nombre se repite, con el de su madre al lado. */
+  studyLabels() {
+    const pages = this.studyPages();
+    const veces = {};
+    for (const f of pages) veces[f.basename] = (veces[f.basename] || 0) + 1;
+    const usadas = new Set();
+    const out = [];
+    for (const f of pages) {
+      let label = f.basename;
+      if (veces[f.basename] > 1) label += ` · ${this.linkTarget(this.fm(f).padre, f.path)?.basename || f.parent.name}`;
+      while (usadas.has(label)) label += ' ·';
+      usadas.add(label);
+      out.push([label, f]);
+    }
+    return out.sort((a, b) => a[0].localeCompare(b[0], 'es'));
+  }
+  /** Carpeta de una página nueva: junto a su madre; si ahí ya hay una con ese nombre, en una subcarpeta con el nombre de la madre (así "Introducción" puede repetirse en cada asignatura, como en Notion). */
+  studyFolder(padre, titulo) {
+    const base = padre ? padre.parent.path : `${this.settings.folders.academic}/Estudio`;
+    if (!padre || !this.app.vault.getAbstractFileByPath(`${base}/${safeName(titulo)}.md`)) return base;
+    return `${base === '/' ? '' : `${base}/`}${safeName(padre.basename)}`;
+  }
+  /** Espera a que Obsidian lea las propiedades de una nota recién creada (para numerar bien la siguiente). */
+  async esperarIndice(file, ms = 2000) {
+    const mc = this.app.metadataCache;
+    if (mc.getFileCache(file)?.frontmatter) return;
+    await new Promise((ok) => {
+      let ref = null;
+      const fin = () => { clearTimeout(t); if (ref) mc.offref(ref); ok(); };
+      const t = setTimeout(fin, ms);
+      ref = mc.on('changed', (f) => { if (f.path === file.path) fin(); });
+    });
   }
   /** Crea una página de estudio (área, asignatura, habilidad, tema, apunte o concepto). */
   newStudyPage(preset = {}) {
     const kinds = this.studyKinds();
-    const parents = ['(ninguna)'].concat(this.studyPages().map((f) => f.basename).sort((a, b) => a.localeCompare(b, 'es')));
+    const etiquetas = this.studyLabels();
+    const porEtiqueta = new Map(etiquetas);
+    const madre = this.studyParent(preset.padre);
+    const elegida = madre ? etiquetas.find(([, f]) => f === madre)?.[0] : null;
+    const parents = ['(ninguna)'].concat(etiquetas.map(([l]) => l));
     new FormModal(
       this.app,
       'Nueva página de estudio',
       [
         { key: 'titulo', label: 'Título', required: true, value: preset.titulo || '', placeholder: 'Ej: Heap y Stack en C++' },
         { key: 'clase', label: 'Tipo', type: 'select', options: Object.values(kinds).map((k) => k.label), value: kinds[preset.clase]?.label || 'Apunte' },
-        { key: 'padre', label: 'Dentro de', type: 'select', options: preset.padre && !parents.includes(preset.padre) ? [preset.padre].concat(parents) : parents, value: preset.padre || '(ninguna)' },
+        { key: 'padre', label: 'Dentro de', type: 'select', options: parents, value: elegida || '(ninguna)' },
         { key: 'categoria', label: 'Categoría', value: preset.categoria || '', placeholder: 'Ej: Lenguaje, Matemáticas, Redes…' },
       ],
-      (v) => this.run(() => this.createStudyPage(v))
+      (v) => this.run(() => this.createStudyPage({ ...v, padre: porEtiqueta.get(v.padre) || null }))
     ).open();
   }
   /** Qué tipo de página se crea por defecto dentro de cada tipo. */
@@ -7365,12 +7425,12 @@ module.exports = class RaizPlugin extends Plugin {
   async studyPageContent(v) {
     const kinds = this.studyKinds();
     const key = Object.keys(kinds).find((k) => kinds[k].label === v.clase || k === v.clase) || 'apunte';
-    const padre = v.padre && v.padre !== '(ninguna)' ? this.app.vault.getMarkdownFiles().find((f) => f.basename === v.padre) : null;
+    const padre = this.studyParent(v.padre);
     let numero = '';
     if (padre && (key === 'apunte' || this.fm(padre).clase === 'coleccion')) numero = Math.max(0, ...this.childrenOf(padre).map((f) => num(this.fm(f).numero) || 0)) + 1;
     let content = await this.fromTemplate('Pagina', {
       clase: key,
-      padre: padre ? JSON.stringify(`[[${padre.basename}]]`) : '""',
+      padre: padre ? JSON.stringify(this.enlaceA(padre)) : '""',
       categoria: JSON.stringify(String(v.categoria || '').trim()),
       icono: kinds[key].icon,
       numero,
@@ -7390,8 +7450,9 @@ module.exports = class RaizPlugin extends Plugin {
   }
   async createStudyPage(v, opts = {}) {
     const { content, padre } = await this.studyPageContent(v);
-    const dir = padre ? padre.parent.path : `${this.settings.folders.academic}/Estudio`;
-    return this.createNote(dir, v.titulo, content, opts.open !== false);
+    const file = await this.createNote(this.studyFolder(padre, v.titulo), v.titulo, content, opts.open !== false);
+    await this.esperarIndice(file);
+    return file;
   }
   /** "Nueva entrada" de una base: crea la subpágina de la nota abierta y la abre. */
   newChild() {
@@ -7404,7 +7465,7 @@ module.exports = class RaizPlugin extends Plugin {
         { key: 'titulo', label: 'Título', required: true, placeholder: 'Ej: Spring orientado al desarrollo web' },
         { key: 'clase', label: 'Tipo', type: 'select', options: Object.values(kinds).map((k) => k.label), value: kinds[this.childKindOf(this.fm(host))].label },
       ],
-      (v) => this.run(() => this.createStudyPage({ titulo: v.titulo, clase: v.clase, padre: host.basename, categoria: '' }))
+      (v) => this.run(() => this.createStudyPage({ titulo: v.titulo, clase: v.clase, padre: host, categoria: '' }))
     ).open();
   }
   /** Tabla incrustada (Bases) con las subpáginas, con vistas como en Notion. */
@@ -7508,8 +7569,8 @@ module.exports = class RaizPlugin extends Plugin {
       ],
       (v) =>
         this.run(async () => {
-          const f = await this.createStudyPage({ titulo: v.titulo, clase: v.clase, padre: host.basename, categoria: '' }, { open: false });
-          await this.insertAtCursorOrEnd(host, `[[${f.basename}]]`);
+          const f = await this.createStudyPage({ titulo: v.titulo, clase: v.clase, padre: host, categoria: '' }, { open: false });
+          await this.insertAtCursorOrEnd(host, this.enlaceA(f, host.path));
           new Notice(`Página creada: ${f.basename}`);
         })
     ).open();
@@ -7651,11 +7712,15 @@ module.exports = class RaizPlugin extends Plugin {
     const unresolved = this.app.metadataCache.unresolvedLinks[host.path] || {};
     const resolved = this.app.metadataCache.resolvedLinks[host.path] || {};
     if (!(file.basename in unresolved) && !(file.path in resolved)) return;
-    const { content } = await this.studyPageContent({ titulo: file.basename, clase: this.childKindOf(this.fm(host)), padre: host.basename, categoria: '' });
+    const { content } = await this.studyPageContent({ titulo: file.basename, clase: this.childKindOf(this.fm(host)), padre: host, categoria: '' });
     await this.app.vault.modify(file, content);
-    // Se guarda junto a su página madre (los enlaces se actualizan solos)
-    const dest = `${host.parent.path}/${file.name}`;
-    if (file.parent.path !== host.parent.path && !this.app.vault.getAbstractFileByPath(dest)) await this.app.fileManager.renameFile(file, dest);
+    // Se guarda junto a su página madre (o en su subcarpeta si ahí ya hay una con ese nombre); los enlaces se actualizan solos
+    const dir = this.studyFolder(host, file.basename);
+    const dest = `${dir}/${file.name}`;
+    if (file.parent.path !== dir && !this.app.vault.getAbstractFileByPath(dest)) {
+      await this.ensureFolder(dir);
+      await this.app.fileManager.renameFile(file, dest);
+    }
   }
 
   /** Cabecera de una página de estudio: migas de pan, ícono, importancia y acciones. */
@@ -8060,7 +8125,7 @@ ${out.trim()}`);
   celebrate(anchor) {
     const host = document.body.createDiv({ cls: 'raiz-confetti' });
     const r = anchor?.getBoundingClientRect?.() || { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
-    const colors = ['#a3e635', '#34d399', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185'];
+    const colors = ['#97b06d', '#72ac97', '#79a4b7', '#9b8ec2', '#b19e6e', '#c28e96'];
     for (let i = 0; i < 28; i++) {
       const p = host.createDiv({ cls: 'raiz-confetti-bit' });
       p.style.left = `${r.left + r.width / 2}px`;

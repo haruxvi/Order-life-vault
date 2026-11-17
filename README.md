@@ -25,7 +25,7 @@ Un vault de Obsidian para ordenar la vida personal, académica y de entrenamient
 | **Privacidad que se comprueba** | Raíz muestra a dónde va el texto con cada IA. Las notas con `privado: true` no salen de tu equipo salvo que tú lo permitas, y puedes limitar todo a tu red o a tu equipo. |
 | **Homelab (opcional)** | Usa una IA de tu servidor, combina IAs por uso y sigue guías para llegar por VPN y sincronizar sin nube. Si no tienes servidor, nada cambia. |
 | **Bandeja, agenda y etiquetas** | Captura rápida, eventos y reuniones, tareas con fecha y etiquetas organizadas. |
-| **Personalización** | Imagen de fondo por nota o por apartado (también desde tu PC), tipografía para el texto, los títulos y la interfaz, y el tema "bosque nocturno". |
+| **Personalización** | Imagen de fondo por nota o por apartado (también desde tu PC), tipografía para el texto, los títulos y la interfaz, y un tema sobrio de colores apagados. |
 
 Todo lo hace el plugin propio **Raíz** (`.obsidian/plugins/raiz`), escrito en JavaScript plano y sin compilar.
 
@@ -149,6 +149,15 @@ Las reglas para los agentes están en [AGENTS.md](AGENTS.md).
 
 En el iPhone o Android todo funciona menos la IA local: usa un proveedor con API, o la IA de tu PC por VPN (ver la [Guía homelab](00%20Dashboard/Guía%20homelab.md); en el celular está sin probar).
 
+### Comprobar que todo funciona
+Las pruebas viven en [.obsidian/plugins/raiz/pruebas](.obsidian/plugins/raiz/pruebas/README.md) y solo necesitan Node.js:
+
+```bash
+node .obsidian/plugins/raiz/pruebas/correr.js
+```
+
+En unos 20 segundos comprueban el plugin y la herramienta para agentes sin abrir Obsidian. GitHub las corre solas en cada cambio, en Linux y Windows. Con Obsidian abierto con el puerto de depuración, `pruebas/obsidian/correr.js` prueba también lo que se ve: cada panel, los botones, las notas privadas, la red de verdad y una carrera completa al estilo Notion con unas 280 páginas. Al terminar deja tu vault como estaba.
+
 ### Carpetas
 | Carpeta | Contenido |
 |---|---|
@@ -194,7 +203,7 @@ An Obsidian vault for organizing personal, academic and training life, with the 
 | **Privacy you can verify** | Raíz shows where the text goes with each AI. Notes with `privado: true` stay on your computer unless you allow otherwise, and you can limit everything to your network or your computer. |
 | **Homelab (optional)** | Use an AI on your server, combine AIs by use, and follow guides to connect over VPN and sync without a cloud. Without a server, nothing changes. |
 | **Inbox, agenda and tags** | Quick capture, events and meetings, dated tasks and organized tags. |
-| **Customization** | A background image per note or per section (including images from your PC), typography for body text, headings and the interface, and the "night forest" theme. |
+| **Customization** | A background image per note or per section (including images from your PC), typography for body text, headings and the interface, and a calm theme with muted colors. |
 
 All of it is handled by my own plugin, **Raíz** (`.obsidian/plugins/raiz`), written in plain JavaScript with no build step.
 
@@ -317,6 +326,15 @@ The rules for agents are in [AGENTS.md](AGENTS.md).
 5. Open **00 Dashboard → Inicio**. The full guide, in Spanish, is in [00 Dashboard/Guía Raíz.md](00%20Dashboard/Guía%20Raíz.md).
 
 On iPhone or Android everything works except local AI: use an API provider, or your computer's AI over a VPN (see the [homelab guide](00%20Dashboard/Guía%20homelab.md); untested on mobile).
+
+### Checking that everything works
+The tests live in [.obsidian/plugins/raiz/pruebas](.obsidian/plugins/raiz/pruebas/README.md) (in Spanish) and only need Node.js:
+
+```bash
+node .obsidian/plugins/raiz/pruebas/correr.js
+```
+
+In about 20 seconds they check the plugin and the agent tool without opening Obsidian. GitHub runs them on every change, on Linux and Windows. With Obsidian open on the debugging port, `pruebas/obsidian/correr.js` also tests what you see: every panel, the buttons, private notes, the real network and a full Notion-style degree with about 280 pages. When it finishes, your vault is left as it was.
 
 ### Folders
 | Folder | Contents |

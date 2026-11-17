@@ -272,9 +272,9 @@ En **Ajustes → Raíz → Tipografía** eliges la fuente del **texto**, de los 
 Hay una vista previa para ver cómo queda.
 
 ### Estilo visual
-El tema está en `.obsidian/snippets/raiz-theme.css` y usa la paleta "bosque nocturno":
-- **Un color por día de la semana**: lunes celeste, martes menta, miércoles lima, jueves ámbar, viernes coral, sábado violeta y domingo turquesa.
-- **Un color por periodo**: semana violeta, mes ámbar, trimestre celeste y año rosa.
+El tema está en `.obsidian/snippets/raiz-theme.css` y usa una paleta sobria: fondo grafito, acento verde salvia y colores apagados, sin brillos ni degradados.
+- **Un color suave por día de la semana**: lunes azul acero, martes verde menta, miércoles oliva, jueves arena, viernes rosa viejo, sábado lavanda y domingo verde azulado.
+- **Un color suave por periodo**: semana lavanda, mes arena, trimestre azul acero y año rosa viejo.
 
 ### Imagen de fondo de cada apartado
 En cualquier nota usa el botón **Fondo** de la cabecera, la opción **Cambiar imagen de fondo** del menú de la nota (⋯ o clic derecho en la pestaña) o el comando **Raíz: Cambiar imagen de fondo**. Puedes:

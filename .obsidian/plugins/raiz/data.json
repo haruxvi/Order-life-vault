@@ -31,7 +31,7 @@
       "unit": "kcal",
       "goal": 2000,
       "step": 100,
-      "color": "#22c55e",
+      "color": "#6fae86",
       "group": "Comida",
       "tipo": "meta",
       "estilo": "anillo"
@@ -43,7 +43,7 @@
       "unit": "g",
       "goal": 120,
       "step": 10,
-      "color": "#f472b6",
+      "color": "#c28eaa",
       "group": "Comida",
       "tipo": "meta",
       "estilo": "barra"
@@ -55,7 +55,7 @@
       "unit": "g",
       "goal": 250,
       "step": 10,
-      "color": "#fbbf24",
+      "color": "#b19e6e",
       "group": "Comida",
       "tipo": "meta",
       "estilo": "barra"
@@ -67,7 +67,7 @@
       "unit": "g",
       "goal": 70,
       "step": 5,
-      "color": "#a78bfa",
+      "color": "#9b8ec2",
       "group": "Comida",
       "tipo": "meta",
       "estilo": "barra"
@@ -79,7 +79,7 @@
       "unit": "L",
       "goal": 2.5,
       "step": 0.25,
-      "color": "#38bdf8",
+      "color": "#79a4b7",
       "group": "Comida",
       "tipo": "meta",
       "estilo": "anillo"
@@ -91,7 +91,7 @@
       "unit": "min",
       "goal": 45,
       "step": 5,
-      "color": "#f97316",
+      "color": "#b0896d",
       "group": "Actividad",
       "tipo": "meta",
       "estilo": "anillo"
@@ -103,7 +103,7 @@
       "unit": "pasos",
       "goal": 7000,
       "step": 500,
-      "color": "#14b8a6",
+      "color": "#6db0a9",
       "group": "Actividad",
       "tipo": "meta",
       "estilo": "anillo"
@@ -115,7 +115,7 @@
       "unit": "h",
       "goal": 8,
       "step": 0.5,
-      "color": "#6366f1",
+      "color": "#8e8fc2",
       "group": "Cuerpo",
       "tipo": "meta",
       "estilo": "anillo"
@@ -127,7 +127,7 @@
       "unit": "kg",
       "goal": null,
       "step": 0.1,
-      "color": "#ab47bc",
+      "color": "#9e7aa4",
       "group": "Cuerpo",
       "tipo": "medida",
       "estilo": "anillo"
@@ -139,7 +139,7 @@
       "unit": "min",
       "goal": 20,
       "step": 5,
-      "color": "#eab308",
+      "color": "#b0a06d",
       "group": "Mente",
       "tipo": "meta",
       "estilo": "anillo"
@@ -151,7 +151,7 @@
       "unit": "h",
       "goal": 2,
       "step": 0.5,
-      "color": "#8b5cf6",
+      "color": "#9e8ec2",
       "group": "Mente",
       "tipo": "meta",
       "estilo": "anillo"
@@ -177,7 +177,7 @@
       "key": "juego",
       "label": "Juegos",
       "emoji": "🎮",
-      "color": "#a78bfa",
+      "color": "#9b8ec2",
       "provider": "steam",
       "unidad": "horas"
     },
@@ -185,7 +185,7 @@
       "key": "libro",
       "label": "Libros",
       "emoji": "📚",
-      "color": "#f59e0b",
+      "color": "#b0976d",
       "provider": "openlibrary",
       "unidad": "páginas"
     },
@@ -193,7 +193,7 @@
       "key": "anime",
       "label": "Anime",
       "emoji": "🌸",
-      "color": "#fb7185",
+      "color": "#c28e96",
       "provider": "anime",
       "unidad": "episodios"
     },
@@ -201,7 +201,7 @@
       "key": "manga",
       "label": "Manga",
       "emoji": "📖",
-      "color": "#38bdf8",
+      "color": "#79a4b7",
       "provider": "manga",
       "unidad": "capítulos"
     },
@@ -209,7 +209,7 @@
       "key": "pelicula",
       "label": "Películas",
       "emoji": "🎬",
-      "color": "#34d399",
+      "color": "#72ac97",
       "provider": "wikipedia",
       "unidad": "min"
     },
@@ -217,7 +217,7 @@
       "key": "serie",
       "label": "Series",
       "emoji": "📺",
-      "color": "#f472b6",
+      "color": "#c28eaa",
       "provider": "tvmaze",
       "unidad": "episodios"
     },
@@ -225,7 +225,7 @@
       "key": "video",
       "label": "Videos",
       "emoji": "▶️",
-      "color": "#ef4444",
+      "color": "#b87b7b",
       "provider": "youtube",
       "unidad": "min"
     },
@@ -233,7 +233,7 @@
       "key": "curso",
       "label": "Cursos",
       "emoji": "🧭",
-      "color": "#22d3ee",
+      "color": "#6da8b0",
       "provider": "youtube",
       "unidad": "lecciones"
     }
@@ -256,63 +256,63 @@
       "key": "salud",
       "emoji": "😴",
       "label": "Salud y descanso",
-      "color": "#26a69a",
+      "color": "#73aba6",
       "desc": "sueño, alimentación, energía, enfermedades, chequeos"
     },
     {
       "key": "entrenamiento",
       "emoji": "🏋️",
       "label": "Entrenamiento",
-      "color": "#ef5350",
+      "color": "#bc8483",
       "desc": "gym, calistenia, deportes, constancia y progreso"
     },
     {
       "key": "trabajo",
       "emoji": "💼",
       "label": "Trabajo y carrera",
-      "color": "#42a5f5",
+      "color": "#7e9fb9",
       "desc": "trabajo, proyectos, práctica, desarrollo profesional"
     },
     {
       "key": "estudios",
       "emoji": "🎓",
       "label": "Estudios y aprendizaje",
-      "color": "#7e57c2",
+      "color": "#897aa4",
       "desc": "universidad, ramos, evaluaciones, cursos, lectura técnica"
     },
     {
       "key": "relaciones",
       "emoji": "❤️",
       "label": "Familia y pareja",
-      "color": "#ec407a",
+      "color": "#b6778c",
       "desc": "familia, pareja, relaciones cercanas"
     },
     {
       "key": "social",
       "emoji": "👥",
       "label": "Amigos y vida social",
-      "color": "#ab47bc",
+      "color": "#9e7aa4",
       "desc": "amigos, salidas, comunidad"
     },
     {
       "key": "finanzas",
       "emoji": "💰",
       "label": "Finanzas",
-      "color": "#66bb6a",
+      "color": "#80a281",
       "desc": "gastos, ahorro, ingresos, compras"
     },
     {
       "key": "mente",
       "emoji": "🧘",
       "label": "Mente y propósito",
-      "color": "#ffa726",
+      "color": "#b39972",
       "desc": "ánimo, estrés, reflexión, metas personales, crecimiento"
     },
     {
       "key": "ocio",
       "emoji": "🎮",
       "label": "Ocio y diversión",
-      "color": "#ffca28",
+      "color": "#b4a473",
       "desc": "hobbies, juegos, series, descanso activo"
     }
   ],

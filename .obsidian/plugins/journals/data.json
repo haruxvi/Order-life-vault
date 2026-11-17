@@ -650,8 +650,8 @@
     "pickMode": "create",
     "todayStyle": {
       "color": {
-        "type": "custom",
-        "color": "#4ee951"
+        "type": "theme",
+        "name": "text-accent"
       },
       "background": {
         "type": "theme",
