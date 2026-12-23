@@ -9,7 +9,7 @@ const PLUGIN = path.join(__dirname, '..', '..');
 module.exports = {
   // RAIZ_MAIN deja probar una copia de main.js (así trabajan las mutaciones)
   MAIN: process.env.RAIZ_MAIN || path.join(PLUGIN, 'main.js'),
-  BOVEDA: path.join(PLUGIN, 'boveda.js'),
+  BOVEDA: process.env.RAIZ_BOVEDA || path.join(PLUGIN, 'boveda.js'),
   PLUGIN,
   // El vault es la carpeta que contiene .obsidian (o como se llame tu carpeta de configuración)
   VAULT: path.resolve(PLUGIN, '..', '..', '..'),

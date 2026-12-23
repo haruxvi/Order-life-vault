@@ -6646,7 +6646,9 @@ module.exports = class RaizPlugin extends Plugin {
       `La memoria de este proyecto vive en mi vault de Obsidian, en la nota "${nombre}". Úsala así, sin abrir notas enteras:`,
       `- Al empezar: \`node "${bov}" memoria contexto "<lo que vas a hacer>" --proyecto "${nombre}"\` (estado, pendientes, decisiones y lo aprendido, en ~600 tokens).`,
       `- Al terminar: \`node "${bov}" reemplazar "${nombre}" "Estado actual" "<qué funciona, qué falta, en qué quedó>"\`.`,
-      `- Cada decisión: \`node "${bov}" agregar "${nombre}" "Decisiones" "- AAAA-MM-DD: qué y por qué"\`.`,
+      `- Antes de editar un archivo que no conoces: \`node "${bov}" memoria archivo <ruta> --proyecto "${nombre}"\` (decisiones y errores anteriores sobre ese código, y si siguen vigentes).`,
+      `- Cada decisión o error sobre un código concreto: \`node "${bov}" memoria guardar decision "<qué y por qué>" --proyecto "${nombre}" --archivo <ruta>#<función>\` (queda también en la nota). Si es general: \`node "${bov}" agregar "${nombre}" "Decisiones" "- AAAA-MM-DD: qué y por qué"\`.`,
+      `- Si un recuerdo sale POR REVISAR, comprueba el código: \`node "${bov}" memoria confirmar <id>\` si sigue siendo cierto, \`memoria olvidar <id>\` si no.`,
       `- Lo que sirva la próxima vez (una o dos frases, nada de claves): \`node "${bov}" memoria guardar <hecho|decision|error|procedimiento> "<texto>" --proyecto "${nombre}"\`.`,
       `- Con MCP: \`node "${bov}" mcp --perfil proyectos\`.`,
     ].join('\n');
@@ -6719,7 +6721,8 @@ module.exports = class RaizPlugin extends Plugin {
         const m = mem.get(e.refuerza);
         m.refuerzos++;
         m.ultimo = e.ts;
-      } else if (e.olvida) mem.delete(e.olvida);
+      } else if (e.confirma && mem.has(e.confirma)) mem.get(e.confirma).ultimo = e.ts;
+      else if (e.olvida) mem.delete(e.olvida);
     }
     const proyectos = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(`${this.settings.folders.projects}/`) && fmOf(f).tipo === 'proyecto');
     const mes = moment().format('YYYY-MM');

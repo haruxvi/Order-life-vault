@@ -18,7 +18,7 @@ node .obsidian/plugins/raiz/boveda.js buscar "palabras de la persona y sinónimo
 | Tarea | Antes |
 |---|---|
 | Responder una pregunta | Nada más: busca y responde citando la nota. |
-| Trabajar en un proyecto | `memoria contexto "tarea" --proyecto "Nombre"`, una vez. Al terminar, reemplaza su `Estado actual` y anota decisiones y pendientes. |
+| Trabajar en un proyecto | `memoria contexto "tarea" --proyecto "Nombre"`, una vez. Al terminar, reemplaza su `Estado actual` y anota decisiones y pendientes. Si son de un código concreto: `memoria guardar decision "…" --archivo ruta#función`. |
 | Escribir en la wiki | `lecciones`, y lee `seccion "Reglas" "Páginas de la wiki"` y `seccion "Reglas" "Flujos de trabajo"`. |
 | Coordinar varios agentes | `seccion "Reglas" "Proyectos y memoria"`. Si una respuesta dice **DETENER**, no sigas. |
 | Ver todos los comandos | `seccion "Reglas" "Comandos"` |

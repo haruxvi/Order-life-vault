@@ -62,3 +62,22 @@ Qué cambió en la 1.3, a partir de los fallos de la 1.2:
 - El gasto de `boveda` depende del modelo: uno más grande puede buscar mejor o peor.
 - Falta probar la búsqueda por significado, otros agentes y vaults reales.
 - Si cambias `boveda` para mejorar una de estas preguntas, comprueba el cambio con preguntas nuevas.
+
+## Memoria anclada al código (`memoria.js`)
+La misma tarea con y sin el gancho de Claude Code que entrega lo que ya se sabe de un archivo al leerlo.
+
+```bash
+node .obsidian/plugins/raiz/pruebas/benchmark/memoria.js --correr
+```
+
+Resultado con `boveda` 1.4 y Haiku, 4 repeticiones por caso (24 sesiones, US$0.03 en total a precio de lista):
+
+| Caso | Sin memoria | Con memoria |
+|---|---|---|
+| Respetar una decisión (`sameSite` en `lax`, no en `strict`) | 0 de 4 | **4 de 4** |
+| No repetir un error (una espera que parece sobrar) | 4 de 4 | 4 de 4 |
+| No creer un recuerdo viejo (decía 5 MB, el código dice 20) | 4 de 4 | 4 de 4 |
+
+- **El segundo caso es un empate:** sin memoria la IA no quitó la espera porque no podía comprobarla. Con memoria, las 4 respuestas además dijeron por qué está.
+- **El tercero comprueba que la memoria no estorbe:** el recuerdo viejo llegó marcado POR REVISAR y las 4 respuestas lo descartaron y lo dijeron.
+- **Límites:** 3 casos inventados y elegidos porque la razón solo está en la memoria, un modelo y 4 repeticiones. Demuestra que el recuerdo llega y se usa; no cuánto mejora un proyecto real, ni que ahorre tokens.

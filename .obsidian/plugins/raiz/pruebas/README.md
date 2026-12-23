@@ -24,7 +24,8 @@ GitHub las corre solas en cada cambio, en Linux y en Windows, con Node 22 y 24 (
 | `boveda-borde.test.js` | Casos difíciles de `boveda`: notas privadas, `.ignore`, notas gigantes, intentos de escribir fuera de la wiki, finales de línea CRLF y un servidor MCP que no se cae con mensajes rotos. |
 | `boveda-agentes.test.js` | Proyectos, memoria y ejecuciones: tope de gasto y de plazo, 6 agentes anotando a la vez, 10.000 recuerdos, perfiles MCP, y una simulación con un orquestador y 6 agentes donde la segunda ejecución recuerda por qué falló la primera. |
 | `boveda-medicion.test.js` | Que el ahorro no se infle (una nota no se cuenta dos veces, lo que cuesta se resta), que el panel y `boveda` calculen lo mismo, que `costo` lea bien los registros de Claude Code sin mostrar su contenido, y los benchmarks. |
-| `mutaciones.js` | 33 errores puestos a propósito en `main.js`. Cada uno tiene que hacer fallar a `raiz.test.js`. |
+| `boveda-anclas.test.js` | Recuerdos anclados al código: encontrar una función en 10 lenguajes, avisar cuando el código cambió, archivos movidos o borrados, worktrees, repos con archivos iguales, y el gancho de Claude Code. |
+| `mutaciones.js` | 44 errores puestos a propósito, 33 en `main.js` y 11 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba. |
 
 Las pruebas de `boveda` crean su propio vault en una carpeta temporal y la borran al terminar: no leen ni tocan tus notas.
 

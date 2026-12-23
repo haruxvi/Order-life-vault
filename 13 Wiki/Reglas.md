@@ -42,6 +42,10 @@ Para trabajar en un proyecto de desarrollo, o dentro de un sistema de varios age
 | Dejar el estado al día | `reemplazar_seccion` | `… boveda.js reemplazar "Nombre" "Estado actual" "…"` |
 | Anotar una decisión o un pendiente | `agregar_a_seccion` | `… boveda.js agregar "Nombre" "Decisiones" "- AAAA-MM-DD: qué y por qué"` |
 | Guardar algo para la próxima vez | `memoria` guardar | `… boveda.js memoria guardar procedimiento "…" --proyecto "Nombre"` |
+| Guardar una decisión o un error sobre un código concreto | `memoria` guardar con `archivo` | `… boveda.js memoria guardar decision "qué y por qué" --proyecto "Nombre" --archivo src/auth.js#login` |
+| Saber qué se decidió sobre un archivo, antes de editarlo | `memoria` contexto con `archivo` | `… boveda.js memoria archivo src/auth.js` |
+| Decir que un recuerdo POR REVISAR sigue siendo cierto | `memoria` confirmar | `… boveda.js memoria confirmar m-xxxx` |
+| Ver todo lo que quedó por revisar | — | `… boveda.js memoria revisar --proyecto "Nombre"` |
 | Descartar un recuerdo equivocado | `memoria` olvidar | `… boveda.js memoria olvidar m-xxxx "motivo"` |
 | Una ejecución de varios agentes | `ejecucion` iniciar / evento / estado / cerrar | `… boveda.js ejecucion iniciar "meta" --tope 10 --plazo 07:40` |
 
@@ -51,6 +55,31 @@ Reglas:
 3. **Un recuerdo es una o dos frases que sirvan otra vez** (un procedimiento, un error y su arreglo, una preferencia de la persona), no un log de lo que hiciste. Si ya existía, la herramienta lo refuerza en vez de duplicarlo. Nunca guardes claves ni contraseñas: se rechazan.
 4. **En una ejecución de varios agentes:** el orquestador la inicia (recibe el id y el contexto previo), cada agente anota sus pasos con `ejecucion` evento y pide `memoria` contexto una vez por tarea, no en cada paso. Si una respuesta dice **DETENER** (se pasó el tope de gasto o el plazo), no sigas: cierra la ejecución.
 5. **Perfiles MCP:** cada herramienta que expones cuesta tokens en cada vuelta. Inicia el servidor con `--perfil proyectos` para trabajar en un proyecto, `--perfil agente` para un trabajador de un sistema de varios agentes y `--perfil orquestador` para quien coordina. Sin perfil quedan las herramientas de siempre.
+
+### Recuerdos anclados al código
+Un recuerdo con `--archivo ruta#función` queda unido a ese código. Se guarda una huella y hasta 8 palabras que comparten el recuerdo y el código, nunca el código. Al consultarlo se compara con el código de hoy:
+
+| Sale | Qué significa |
+|---|---|
+| Sin marca | El código es el mismo. |
+| `cambió, pero sigue mencionando …` | Cambió algo, y las palabras del recuerdo siguen ahí. |
+| **⚠ POR REVISAR** | Ya no están esas palabras, la función o el archivo. Comprueba el código y usa `confirmar` u `olvidar`. |
+| `no está en este equipo` | No se puede comprobar aquí. |
+
+- Es una señal, no una prueba: compara texto, no entiende el código. No nota un cambio en otro archivo, ni uno que conserva las mismas palabras.
+- Escribe en el recuerdo el valor o el nombre que importa ("va en `lax`", no "va como está"): así se nota si desaparece.
+- Una decisión anclada se copia sola a `Decisiones` de la nota del proyecto: no la anotes dos veces.
+
+**En Claude Code puede llegar sola.** Con esto en `.claude/settings.local.json` del repo de tu app, cada vez que la IA lee o va a editar un archivo recibe lo que ya se sabe de él, una vez por sesión. Si no se sabe nada, no agrega ni un token:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [{ "matcher": "Read", "hooks": [{ "type": "command", "command": "node \"C:/ruta/a/tu/vault/.obsidian/plugins/raiz/boveda.js\" gancho", "timeout": 10 }] }],
+    "PreToolUse": [{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "node \"C:/ruta/a/tu/vault/.obsidian/plugins/raiz/boveda.js\" gancho", "timeout": 10 }] }]
+  }
+}
+```
 
 ## Páginas de la wiki
 Cada página es un `.md` con este encabezado:

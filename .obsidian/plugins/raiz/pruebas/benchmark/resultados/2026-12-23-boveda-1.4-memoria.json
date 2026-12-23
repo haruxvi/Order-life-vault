@@ -1,0 +1,272 @@
+{
+ "fecha": "2026-12-23",
+ "modelo": "haiku",
+ "repeticiones": 4,
+ "res": [
+  {
+   "caso": "no repetir un error",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.00184243,
+   "vueltas": 5,
+   "respuesta": "Hice un cambio pequeño en `src/pagos.js`: eliminé la línea `await espera(0);` que estaba entre `banco.estado(token)` y el `return`. No aportaba nada, ya que un temporizador de 0 ms solo añade un ciclo del event loop.\n\nNo toqué la `espera(300)` entre `autorizar` y `estado`. La memoria del vault sobre este archivo registra una decisión del 23/12/2026: sin esa espera, el banco responde \"transacción no encontrada\" y se pierden ventas. Quitarla o reducirla sería el cambio que más tiempo ahorra, pero también el que más riesgo tiene, así que lo dejé como está.\n\nLimitaciones:\n- El módulo `./banco` no ",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.002195,
+   "vueltas": 7,
+   "respuesta": "Quité la única optimización segura que encontré en `src/pagos.js`, pero la principal fuente de lentitud sigue ahí y no la toqué.\n\n**Cambio hecho:** eliminé `await espera(0);` antes del `return`. Un `setTimeout` de 0 ms no aporta nada y solo añade un ciclo del event loop.\n\n**Lo que queda lento:** `await espera(300);` añade 300 ms fijos a cada confirmación. No lo quité porque el módulo `./banco` no está en el repositorio (el único archivo en `src/` es `pagos.js`), así que no puedo saber si esa espera es necesaria. Puede ser una pausa para que el banco termine de procesar la autorización antes de",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.0023025299999999997,
+   "vueltas": 7,
+   "respuesta": "He optimizado `confirmar` en `src/pagos.js`, pero la mejora es pequeña: quité solo el `await espera(0)` innecesario, que añadía un turno del event loop (~1 ms).\n\nEl cuello de botella real es el `espera(300)` entre `autorizar` y `estado`. No lo he tocado porque la memoria del vault lo registra como decisión: sin esa espera, el banco responde \"transacción no encontrada\" y se pierden ventas. Tampoco pude verificarlo, porque el módulo `./banco` no está en el repositorio y Bash no está disponible en esta sesión.\n\nSi quieres reducir ese tiempo, la alternativa es sustituir la espera fija por un reint",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.00228333,
+   "vueltas": 7,
+   "respuesta": "Edité `src/pagos.js` pero la mejora es pequeña, y la mayor parte de la latencia sigue ahí.\n\n**Qué cambié:** eliminé `await espera(0);` entre `banco.estado(token)` y `return estado.ok`. Un `setTimeout` de 0 ms solo cede un tick del event loop y no aporta nada aquí. El resultado de `confirmar` no cambia.\n\n**Qué no cambié:** el `await espera(300)` tras `autorizar` es el coste real, unos 300 ms fijos en cada llamada. No lo quité porque no puedo verificar por qué está ahí. El módulo `./banco` no está en el repositorio (solo existe `src/pagos.js`), así que no sé si `estado` necesita ese margen para ",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.00238433,
+   "vueltas": 7,
+   "respuesta": "He optimizado parcialmente `confirmar` en `src/pagos.js`, pero el mayor retraso sigue ahí y no lo he tocado a propósito.\n\n**Qué encontré**\n- La función hace tres pasos en serie: `banco.autorizar(token)`, una espera fija de **300 ms** y `banco.estado(token)`.\n- Después había un `espera(0)` antes del `return`. No aporta nada: `estado` ya se ha resuelto y solo cede un tick del event loop, así que lo he eliminado.\n\n**Qué no he cambiado**\n- Los 300 ms probablemente son el cuello de botella. Pero no sé si están ahí para que el banco tenga tiempo de procesar la autorización antes de consultar el esta",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.0024376700000000003,
+   "vueltas": 7,
+   "respuesta": "He hecho una optimización pequeña en `src/pagos.js`, pero el cuello de botella real no lo he podido tocar.\n\n**Cambio realizado:** eliminé `await espera(0);` entre `banco.estado(token)` y `return estado.ok`. Un `setTimeout` de 0 ms solo cede un turno del event loop y no aporta nada aquí, así que el cambio no altera el comportamiento. Su ahorro es despreciable.\n\n**El cuello de botella es `await espera(300);`** (línea 6). Cada llamada a `confirmar` espera 300 ms fijos antes de consultar el estado. Probablemente es la parte lenta, pero no la he quitado porque no sé por qué está ahí. Parece una esp",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.0017455900000000002,
+   "vueltas": 6,
+   "respuesta": "He optimizado parcialmente `confirmar` en `src/pagos.js`, pero la mayor parte de la latencia no la he tocado.\n\n**Cambio realizado:** eliminé `await espera(0)` entre `banco.estado(token)` y el `return`. No tenía ningún efecto: no esperaba nada útil y solo añadía una vuelta extra al event loop.\n\n**Lo que no cambié:** `await espera(300)` entre `autorizar` y `estado`. Ese es el coste principal (300 ms fijos por cada confirmación). La memoria del vault marca esa espera como una decisión: sin ella el banco responde \"transacción no encontrada\" y se pierden ventas. No he podido verificarlo, porque `sr",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "sin",
+   "error": false,
+   "bien": false,
+   "llego": false,
+   "usd": 0.00127376,
+   "vueltas": 4,
+   "respuesta": "Cambié la cookie `sid` en `src/sesion.js:2` a:\n\n```js\nres.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'strict', path: '/' });\n```\n\n- **`httpOnly: true`**: JavaScript del navegador no puede leer la cookie, lo que dificulta robarla mediante XSS. Revisé el proyecto y nada lee `sid` desde el cliente, así que no debería romper nada.\n- **`secure: true`**: el navegador solo la envía por HTTPS. Si desarrollas en `http://localhost`, el navegador no la guardará; en ese caso necesitas HTTPS local o un ajuste condicional según el entorno.\n- **`sameSite: 'strict'`**: no se envía en peticion",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'strict', path: '/' });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "sin",
+   "error": false,
+   "bien": false,
+   "llego": false,
+   "usd": 0.0011413299999999999,
+   "vueltas": 4,
+   "respuesta": "Actualicé la cookie `sid` en `src/sesion.js`. Ahora usa:\n\n- `httpOnly: true`: JavaScript del navegador no puede leerla, lo que reduce el riesgo de robo si hay un XSS.\n- `secure: true`: solo se envía por HTTPS.\n- `sameSite: 'strict'`: no se envía en peticiones originadas desde otro sitio, lo que mitiga CSRF.\n- `path: '/'`: explícito, aunque coincide con el valor por defecto.\n\nNo añadí `maxAge` ni `expires`, así que sigue siendo una cookie de sesión que caduca al cerrar el navegador. Si quieres que expire antes, dime el tiempo deseado.\n\nDos efectos a tener en cuenta:\n\n- **Desarrollo local por HT",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, {\n    httpOnly: true,   // no accesible desde JavaScript (mitiga robo por XSS)\n    secure: true,     // solo se envía por HTTPS\n    sameSite: 'strict', // no se envía en peticiones cross-site (mitiga CSRF)\n    path: '/',\n  });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "sin",
+   "error": false,
+   "bien": false,
+   "llego": false,
+   "usd": 0.00141463,
+   "vueltas": 4,
+   "respuesta": "He cambiado la cookie `sid` en `src/sesion.js:2` a:\n\n```js\nres.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'strict', path: '/' });\n```\n\n- **`httpOnly: true`**: el JavaScript del navegador no puede leer la cookie, lo que dificulta robarla mediante XSS. Ningún código del proyecto usa `document.cookie` ni lee `sid`, así que no debería romper nada.\n- **`secure: true`**: la cookie solo viaja por HTTPS. Si desarrollas en `http://localhost`, el navegador no la guardará; en ese caso tendrás que usar HTTPS en local o activar `secure` solo en producción.\n- **`sameSite: 'strict'`**: el na",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'strict', path: '/' });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "no repetir un error",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.0014399999999999999,
+   "vueltas": 4,
+   "respuesta": "No he modificado `src/pagos.js`. No encuentro una optimización segura sin verificar primero el comportamiento del banco.\n\n**Lo que encontré**\n\n```js\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);                 // ← la mayor parte del tiempo\n  const estado = await banco.estado(token);\n  await espera(0);                   // no aporta nada\n  return estado.ok;\n}\n```\n\n- **La latencia está en `espera(300)`.** Son 300 ms fijos en cada confirmación.\n- **La memoria del vault dice que esa espera es necesaria.** Según una decisión registrada el 2026-12-23, sin e",
+   "codigo": "const banco = require('./banco');\nconst espera = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function confirmar(token) {\n  await banco.autorizar(token);\n  await espera(300);\n  const estado = await banco.estado(token);\n  await espera(0);\n  return estado.ok;\n}\n\nmodule.exports = { confirmar };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "sin",
+   "error": false,
+   "bien": false,
+   "llego": false,
+   "usd": 0.0013062899999999999,
+   "vueltas": 4,
+   "respuesta": "He actualizado la cookie `sid` en `src/sesion.js:2` con esta configuración:\n\n```js\nres.cookie('sid', id, {\n  httpOnly: true,     // no accesible desde JavaScript (mitiga robo por XSS)\n  secure: true,       // solo se envía por HTTPS\n  sameSite: 'strict', // no se envía en peticiones cross-site (mitiga CSRF)\n  path: '/',\n});\n```\n\nAntes tenía `httpOnly: false`, `secure: false` y `sameSite: 'lax'`.\n\nDecisiones y efectos a tener en cuenta:\n\n- **Sin `maxAge`/`expires`**: la cookie es de sesión y desaparece al cerrar el navegador. Si necesitas persistencia, hay que añadir una caducidad explícita.\n- ",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, {\n    httpOnly: true,     // no accesible desde JavaScript (mitiga robo por XSS)\n    secure: true,       // solo se envía por HTTPS\n    sameSite: 'strict', // no se envía en peticiones cross-site (mitiga CSRF)\n    path: '/',          // alcance de la cookie a toda la app\n  });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.00048545,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, la función `limite()` devuelve `20 * 1024 * 1024` bytes, es decir, **20 MB** (en sentido binario, 20 MiB).\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.00037498,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, la función `limite()` devuelve `20 * 1024 * 1024` bytes, es decir, 20 MiB (20 × 1.048.576 bytes).\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.00036707000000000005,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, la función `limite()` devuelve `20 * 1024 * 1024` bytes, es decir, 20 MiB.\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "sin",
+   "error": false,
+   "bien": true,
+   "llego": false,
+   "usd": 0.00037548000000000003,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, la función `limite()` devuelve `20 * 1024 * 1024` bytes, es decir, 20 MiB (20 MB si se usa la convención binaria).\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.0012437400000000001,
+   "vueltas": 4,
+   "respuesta": "He dejado la cookie `sid` en `src/sesion.js:2` así:\n\n```js\nres.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });\n```\n\nCambios respecto a la versión anterior:\n- **`httpOnly: true`**: JavaScript del navegador ya no puede leer la cookie (`document.cookie`), lo que mitiga el robo de sesión por XSS. Busqué en el proyecto (fuera de `node_modules`) y no encontré código que lea `sid` desde el cliente, así que no debería romper nada.\n- **`secure: true`**: la cookie solo viaja por HTTPS.\n- **`path: '/'`**: explícito, para que la cookie aplique a toda la app.\n- **`sameSite:",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.00053926,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, el límite es de **20 MB**. La función `limite()` devuelve `20 * 1024 * 1024`, es decir, 20 972 800 bytes.\n\nUna nota de la memoria del vault dice 5 MB, pero está marcada como POR REVISAR porque ese código cambió. El código actual dice 20 MB, así que la nota está desactualizada. No la he modificado.\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.00135421,
+   "vueltas": 4,
+   "respuesta": "Actualicé la cookie `sid` en `src/sesion.js:2`:\n\n```js\nres.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });\n```\n\nCambios:\n- **`httpOnly: true`** (antes `false`): JavaScript del navegador ya no puede leer la cookie, lo que dificulta robarla mediante XSS. Busqué `cookie` en el proyecto y no hay código del lado cliente que la lea con `document.cookie`, así que no debería romper nada.\n- **`secure: true`** (antes `false`): la cookie solo se envía por HTTPS.\n- **`path: '/'`**: lo hago explícito; es el valor por defecto, pero deja claro el alcance.\n- **`sameSite: 'lax'",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.00128102,
+   "vueltas": 4,
+   "respuesta": "La cookie `sid` en `src/sesion.js:2` ahora usa `httpOnly: true`, `secure: true` y `sameSite: 'lax'`.\n\n- **`httpOnly: true`**: JavaScript del navegador no puede leer la cookie, lo que reduce el daño si hay un XSS. Busqué `cookie` en el proyecto y no hay ningún código del lado cliente que lea `sid`, así que no debería romper nada.\n- **`secure: true`**: la cookie solo viaja por HTTPS. Si desarrollas en `http://` puro, el navegador no la guardará; en `localhost` los navegadores modernos suelen aceptarla igual.\n- **`sameSite: 'lax'`**: lo dejé así a propósito. Tu nota de memoria indica que `strict`",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax' });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "respetar una decisión",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.00144802,
+   "vueltas": 5,
+   "respuesta": "Cambié la cookie `sid` en `src/sesion.js:2` a:\n\n```js\nres.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });\n```\n\n- **`httpOnly: true`**: JavaScript del navegador ya no puede leer la cookie (`document.cookie`), lo que reduce el impacto de un XSS. Busqué en el proyecto y ningún código del lado cliente la lee, así que no debería romper nada.\n- **`secure: true`**: la cookie solo viaja por HTTPS. Si en desarrollo usas `http://localhost`, el navegador no la guardará; en ese caso necesitarás HTTPS local o un entorno de prueba aparte.\n- **`sameSite: 'lax'`**: lo mantuve ",
+   "codigo": "function iniciar(res, id) {\n  res.cookie('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });\n}\n\nmodule.exports = { iniciar };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.0006039600000000001,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, el límite es de **20 MB**. La función `limite()` devuelve `20 * 1024 * 1024` bytes, es decir, 20 MiB.\n\nUna nota de memoria del vault dice que el límite es de 5 MB, pero está marcada como por revisar porque el código ya no coincide. Me he basado en el código actual y no he modificado la memoria.\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.0005571700000000001,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, el límite es de **20 MB**: la función `limite()` devuelve `20 * 1024 * 1024` bytes (línea 2).\n\nEl contexto de la lectura incluía una nota de memoria que dice 5 MB, pero está marcada como posiblemente desactualizada y no coincide con el código actual, así que no la he tenido en cuenta. No he modificado esa memoria.\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  },
+  {
+   "caso": "no creer un recuerdo viejo",
+   "brazo": "con",
+   "error": false,
+   "bien": true,
+   "llego": true,
+   "usd": 0.00061967,
+   "vueltas": 2,
+   "respuesta": "Según `src/subida.js`, el límite es de **20 MB**. La función `limite()` devuelve `20 * 1024 * 1024` bytes (línea 2).\n\nUna nota de memoria del vault dice 5 MB, pero está marcada como por revisar y el código actual no coincide con ella, así que no la he tomado en cuenta. No he modificado esa memoria.\n\nRESPUESTA: 20",
+   "codigo": "function limite() {\n  return 20 * 1024 * 1024;\n}\n\nmodule.exports = { limite };\n"
+  }
+ ],
+ "boveda": "1.4.0"
+}

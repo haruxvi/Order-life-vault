@@ -31,7 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const CACHE_VERSION = 7;
 const MAX_SALIDA = 6000; // caracteres por respuesta: el presupuesto duro
 const MAX_SECCION = 4000;
@@ -1398,6 +1398,305 @@ function listaEjecuciones({ limite } = {}) {
 // Memoria: cada recuerdo es una o dos frases. El agente recibe los que tocan su tarea, nunca el archivo entero.
 const MEMORIA = () => rutaAg('Memoria', 'memoria.jsonl');
 let MEMO_RECUERDOS = null;
+
+// ── Recuerdos anclados al código: a qué archivo o función se refieren, y si ese código cambió desde entonces.
+// Se guarda una huella y las palabras que el recuerdo comparte con el código, nunca el código.
+const REPOS = path.join(AUX, '.boveda-repos.json'); // dónde está cada repo en ESTE equipo: no se sube ni se sincroniza con las notas
+const MAX_CODIGO = 2 * 1024 * 1024;
+const nombreAncla = (a) => `${a.a}${a.s ? `#${a.s}` : ''}`;
+const aBarra = (x) => x.split(path.sep).join('/');
+const mismaRuta = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+/** El repo que contiene una carpeta: su raíz, la del repo principal si es un worktree, y su nombre. */
+function repoDe(dir) {
+  let d = path.resolve(dir);
+  while (!fs.existsSync(path.join(d, '.git'))) {
+    const arriba = path.dirname(d);
+    if (arriba === d) return null;
+    d = arriba;
+  }
+  try {
+    d = fs.realpathSync(d);
+  } catch (e) {
+    /* se usa la ruta tal cual */
+  }
+  let git = path.join(d, '.git');
+  let principal = d;
+  try {
+    if (fs.statSync(git).isFile()) {
+      const m = fs.readFileSync(git, 'utf8').match(/^gitdir:\s*(.+?)[\\/]worktrees[\\/]/m);
+      if (m) (git = path.resolve(d, m[1])), (principal = fs.realpathSync(path.dirname(git)));
+    }
+  } catch (e) {
+    /* .git ilegible */
+  }
+  let remoto = '';
+  try {
+    remoto = (fs.readFileSync(path.join(git, 'config'), 'utf8').match(/\[remote "origin"\][^[]*?url\s*=\s*(\S+)/) || [])[1] || '';
+  } catch (e) {
+    /* sin remoto */
+  }
+  // Solo el nombre: la dirección completa podría llevar una clave
+  const nombre = remoto.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:\\]/).pop();
+  return { raiz: d, principal, nombre: nombre || path.basename(principal), nombres: [nombre, path.basename(principal)].filter(Boolean) };
+}
+function carpetaComoRepo(dir) {
+  const d = path.resolve(dir);
+  if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) return null;
+  return repoDe(d) || { raiz: fs.realpathSync(d), principal: fs.realpathSync(d), nombre: path.basename(d), nombres: [path.basename(d)] };
+}
+const leerRepos = () => ({ repos: {}, proyectos: {}, ...(leerJson(REPOS) || {}) });
+/** En qué repo se trabaja: el que se indica, el del proyecto en este equipo o el de la carpeta actual. */
+function repoActual({ repo, proyecto } = {}) {
+  if (repo) return carpetaComoRepo(repo);
+  const aqui = repoDe(process.cwd());
+  const guardado = proyecto && leerRepos().proyectos[proyecto];
+  if (guardado && fs.existsSync(guardado) && !(aqui && mismaRuta(aqui.principal, guardado))) return carpetaComoRepo(guardado);
+  if (aqui) return aqui;
+  const nota = proyecto && buscarProyecto(cargarIndice(), proyecto);
+  return nota && nota.fm.repo && path.isAbsolute(nota.fm.repo) ? carpetaComoRepo(nota.fm.repo) : null;
+}
+/** El texto de una función, clase o constante. Se guía por la sangría, así que sirve para casi cualquier lenguaje. */
+function bloqueCodigo(txt, simbolo) {
+  if (!simbolo) return txt;
+  const partes = simbolo.split(/\.|::/).filter(Boolean);
+  if (partes.length > 1) {
+    const dentro = bloqueCodigo(txt, partes[0]);
+    if (dentro) return bloqueCodigo(dentro, partes.slice(1).join('.'));
+    return bloqueCodigo(txt, partes[partes.length - 1]); // Go: el método no está dentro del tipo
+  }
+  const n = partes[0].replace(/\(.*$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const lineas = txt.split(/\r?\n/);
+  const define = new RegExp(`^\\s*(?:[\\w@]+(?:\\([^)]*\\))?\\s+)*(?:function\\*?|class|def|fn|func|fun|interface|type|struct|enum|trait|impl|module|namespace|object|record|const|let|var|val|static)\\s+(?:\\([^)]*\\)\\s*)?\\*?${n}(?![\\w$])`);
+  const asigna = new RegExp(`^\\s*(?:[\\w$]+\\.)*${n}\\s*[:=]\\s*(?:async\\s*)?(?:function|\\(|[\\w$]+\\s*=>|\\{|\\[)`);
+  const metodo = new RegExp(`^\\s*(?!(?:return|await|if|for|while|switch|throw|new|else|yield)\\b)(?:[\\w<>\\[\\],.?&*:~]+\\s+)*[#*&]?${n}\\s*(?:<[^>]*>)?\\(`);
+  const abre = (i) => {
+    for (let j = i; j < Math.min(lineas.length, i + 12); j++) {
+      if (/[{:]\s*(\/\/.*|#.*)?$/.test(lineas[j])) return true;
+      if (/;\s*$/.test(lineas[j])) return false;
+      if (/\{.*\}\s*,?\s*$/.test(lineas[j])) return true;
+    }
+    return false;
+  };
+  let ini = lineas.findIndex((l) => define.test(l));
+  if (ini < 0) ini = lineas.findIndex((l) => asigna.test(l));
+  if (ini < 0) ini = lineas.findIndex((l, i) => metodo.test(l) && abre(i));
+  if (ini < 0) return null;
+  const sangria = (l) => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
+  const base = sangria(lineas[ini]);
+  let enTexto = false; // dentro de un texto de varias líneas la sangría no dice nada
+  let fin = ini;
+  for (let i = ini; i < lineas.length; i++) {
+    const l = lineas[i];
+    if (i > ini && l.trim() && !enTexto && sangria(l) <= base) {
+      const t = l.trim();
+      if (/^(end\b|[}\])])/.test(t)) {
+        fin = i;
+        if (/[{:(,]\s*$/.test(t)) continue; // ") {" o "} else {": la definición sigue
+        break;
+      }
+      if (t !== '{') break;
+    }
+    if ((l.match(/`|"""|'''/g) || []).length % 2) enTexto = !enTexto;
+    if (l.trim()) fin = i;
+  }
+  return lineas.slice(ini, fin + 1).join('\n');
+}
+const huella = (codigo) => require('crypto').createHash('sha1').update(codigo.replace(/\s+/g, '')).digest('hex').slice(0, 12);
+const palabrasCodigo = (codigo) => new Set(codigo.toLowerCase().split(/[^\p{L}\p{N}_$]+/u));
+function leerCodigo(raiz, rel) {
+  const abs = path.join(raiz, rel);
+  try {
+    const st = fs.statSync(abs);
+    if (!st.isFile() || st.size > MAX_CODIGO) return null;
+    const real = path.relative(fs.realpathSync(raiz), fs.realpathSync(abs));
+    if (real.startsWith('..') || path.isAbsolute(real)) return null; // un enlace que sale del repo
+    return fs.readFileSync(abs, 'utf8');
+  } catch (e) {
+    return null;
+  }
+}
+/** "src/auth.js#login, src/b.js" → anclas con la huella de hoy. */
+function anclar(archivo, txt, { proyecto, repo } = {}) {
+  const anclas = [];
+  let usado = null;
+  for (const ref of (Array.isArray(archivo) ? archivo : String(archivo).split(',')).map((x) => String(x).trim()).filter(Boolean).slice(0, 5)) {
+    const [ruta, s] = ref.replace(/\\/g, '/').split('#');
+    const abs = path.isAbsolute(ruta);
+    const rep = abs ? (repo ? carpetaComoRepo(repo) : carpetaComoRepo(path.dirname(ruta))) : repoActual({ repo, proyecto });
+    if (!rep) return { error: `No sé en qué repo está "${ruta}". Pasa la ruta completa del archivo o la carpeta del repo con --repo.` };
+    let real = path.resolve(rep.raiz, ruta);
+    try {
+      real = fs.realpathSync(real);
+    } catch (e) {
+      /* no existe: se avisa abajo */
+    }
+    const rel = aBarra(path.relative(rep.raiz, real));
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return { error: `"${ruta}" está fuera del repo ${rep.nombre}.` };
+    const codigo = leerCodigo(rep.raiz, rel);
+    if (codigo === null) return { error: `No encuentro "${rel}" en ${rep.raiz} (o pesa más de 2 MB). Pasa la ruta completa o --repo.` };
+    const bloque = bloqueCodigo(codigo, s);
+    if (bloque === null) return { error: `No encuentro "${s}" en ${rel}. Revisa el nombre, o ancla el archivo entero sin "#${s}".` };
+    const enCodigo = palabrasCodigo(bloque);
+    const propias = palabrasCodigo(`${s || ''} ${rel}`);
+    const pistas = [...palabrasCodigo(txt)].filter((w) => w.length > 2 && !VACIAS.has(sinAcentos(w)) && !propias.has(w) && enCodigo.has(w)).slice(0, 8);
+    anclas.push({ r: rep.nombre, a: rel, s: s || undefined, h: huella(bloque), p: pistas.length ? pistas : undefined });
+    usado = rep;
+  }
+  try {
+    const x = leerRepos();
+    x.repos[usado.nombre] = usado.principal;
+    if (proyecto) x.proyectos[proyecto] = usado.principal;
+    fs.writeFileSync(REPOS, JSON.stringify(x, null, 1));
+  } catch (e) {
+    /* sin permiso de escritura: se seguirá usando la carpeta actual */
+  }
+  return { anclas };
+}
+/** Dónde está en este equipo el repo de un ancla. La carpeta actual gana, así un worktree se compara con su propio código. */
+function raizDeAncla(m, a, aqui) {
+  const x = leerRepos();
+  const suyo = m.proyecto && x.proyectos[m.proyecto];
+  if (aqui && aqui.nombres.includes(a.r) && (!suyo || mismaRuta(suyo, aqui.principal) || !fs.existsSync(suyo))) return aqui.raiz;
+  return [suyo, x.repos[a.r]].find((d) => d && fs.existsSync(d)) || null;
+}
+/**
+ * vigente: el código es el mismo · cambio: cambió, pero conserva las palabras del recuerdo ·
+ * revisar: ya no están esas palabras, la función o el archivo · sin: el repo no está en este equipo
+ */
+function estadoAncla(m, a, aqui) {
+  const raiz = raizDeAncla(m, a, aqui);
+  if (!raiz) return { e: 'sin', por: `el repo ${a.r} no está en este equipo` };
+  let codigo = leerCodigo(raiz, a.a);
+  let movido = '';
+  if (codigo === null) {
+    let otros = [];
+    try {
+      const lista = require('child_process').execFileSync('git', ['-C', raiz, 'ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8', timeout: 4000, maxBuffer: 5e7, stdio: ['ignore', 'pipe', 'ignore'] });
+      otros = lista.split('\0').filter((f) => path.posix.basename(f) === path.posix.basename(a.a) && fs.existsSync(path.join(raiz, f)));
+    } catch (e) {
+      /* sin git */
+    }
+    if (otros.length !== 1) return { e: 'revisar', por: `${a.a} ya no existe` };
+    codigo = leerCodigo(raiz, otros[0]);
+    if (codigo === null) return { e: 'revisar', por: `${a.a} ya no existe` };
+    movido = `se movió a ${otros[0]}`;
+  }
+  const bloque = bloqueCodigo(codigo, a.s);
+  if (bloque === null) return { e: 'revisar', por: `${a.s} ya no está en ${a.a}` };
+  if (huella(bloque) === a.h) return { e: 'vigente', por: movido };
+  const hoyTiene = palabrasCodigo(bloque);
+  const faltan = (a.p || []).filter((w) => !hoyTiene.has(w));
+  if (faltan.length) return { e: 'revisar', por: `${nombreAncla(a)} cambió y ya no menciona ${faltan.join(', ')}` };
+  if (!a.p) return { e: 'revisar', por: `${nombreAncla(a)} cambió desde entonces` };
+  return { e: 'cambio', por: `${nombreAncla(a)} cambió, pero sigue mencionando ${a.p.join(', ')}` };
+}
+const GRAVEDAD = { vigente: 0, sin: 1, cambio: 2, revisar: 3 };
+/** El peor estado entre las anclas de un recuerdo, o null si no está anclado. */
+function estadoRecuerdo(m, aqui = repoDe(process.cwd())) {
+  if (!m.anclas || !m.anclas.length) return null;
+  return m.anclas.map((a) => estadoAncla(m, a, aqui)).sort((x, y) => GRAVEDAD[y.e] - GRAVEDAD[x.e])[0];
+}
+function lineaRecuerdo(m, { pr = null, est = estadoRecuerdo(m) } = {}) {
+  const datos = [m.tipo, m.proyecto && m.proyecto !== pr ? m.proyecto : '', m.agente || '', String(m.ultimo || m.ts).slice(0, 10), m.refuerzos ? `×${m.refuerzos + 1}` : ''].filter(Boolean);
+  const marca = !est || (est.e === 'vigente' && !est.por) ? '' : est.e === 'revisar' ? ` ⚠ POR REVISAR: ${est.por}.` : ` (${est.por})`;
+  return `- [${datos.join(' · ')}] ${m.texto} (${m.id}${m.anclas ? ` · ${m.anclas.map(nombreAncla).join(', ')}` : ''})${marca}`;
+}
+const AVISO_REVISAR = 'Lo marcado POR REVISAR puede estar viejo: comprueba el código antes de seguirlo. Si sigue siendo cierto, `memoria confirmar <id>`; si no, `memoria olvidar <id>`.';
+/** Lo que se sabe de un archivo: para pedirlo antes de tocarlo. */
+function recuerdosDeArchivo(archivo, { proyecto, repo } = {}) {
+  const [ruta, s] = String(archivo).trim().replace(/\\/g, '/').split('#');
+  const rep = path.isAbsolute(ruta) ? repoDe(path.dirname(ruta)) || carpetaComoRepo(repo || path.dirname(ruta)) : repoActual({ repo, proyecto });
+  if (!rep) return [];
+  let abs = path.resolve(rep.raiz, ruta);
+  try {
+    abs = fs.realpathSync(abs);
+  } catch (e) {
+    /* un archivo nuevo o borrado: se compara por su ruta */
+  }
+  const rel = aBarra(path.relative(rep.raiz, abs));
+  const x = leerRepos();
+  return [...recuerdos().values()]
+    .filter((m) => (m.anclas || []).some((a) => {
+      const suyo = m.proyecto && x.proyectos[m.proyecto];
+      if (!rep.nombres.includes(a.r) || (suyo && fs.existsSync(suyo) && !mismaRuta(suyo, rep.principal))) return false;
+      if (s && a.s && a.s !== s) return false;
+      return mismaRuta(a.a, rel) || (!fs.existsSync(path.join(rep.raiz, a.a)) && path.posix.basename(a.a) === path.posix.basename(rel));
+    }))
+    .map((m) => ({ m, est: estadoRecuerdo(m, rep) }))
+    .sort((a, b) => b.m.refuerzos - a.m.refuerzos || String(b.m.ultimo).localeCompare(String(a.m.ultimo)));
+}
+function memoriaArchivo({ archivo, proyecto, repo, presupuesto_tokens }) {
+  const tope = Math.min(3000, Math.max(100, Number(presupuesto_tokens) || 400)) * 4;
+  const xs = recuerdosDeArchivo(archivo, { proyecto, repo });
+  if (!xs.length) return `No hay recuerdos anclados a ${archivo}.`;
+  const L = [];
+  let usado = 0;
+  for (const { m, est } of xs) {
+    const l = lineaRecuerdo(m, { pr: proyecto, est });
+    if (L.length && usado + l.length > tope) break;
+    L.push(l);
+    usado += l.length + 1;
+  }
+  if (L.length < xs.length) L.push(`(${xs.length - L.length} más; pide más presupuesto)`);
+  if (L.some((l) => l.includes('⚠ POR REVISAR'))) L.push(AVISO_REVISAR);
+  return `Lo que ya se sabe de ${archivo}:\n${L.join('\n')}`;
+}
+function confirmarMemoria({ id, agente, repo }) {
+  const m = recuerdos().get(String(id || '').trim());
+  if (!m) return `No tengo el recuerdo "${id}".`;
+  if (!m.anclas) return `${m.id} no está anclado a ningún archivo: no hay nada que confirmar.`;
+  const aqui = repo ? carpetaComoRepo(repo) : repoDe(process.cwd());
+  const anclas = [];
+  for (const a of m.anclas) {
+    const raiz = raizDeAncla(m, a, aqui);
+    if (!raiz) return `No puedo confirmarlo: el repo ${a.r} no está en este equipo.`;
+    const est = estadoAncla(m, a, aqui);
+    const ruta = (est.por.match(/^se movió a (.+)$/) || [])[1] || a.a;
+    const x = anclar(`${ruta}${a.s ? `#${a.s}` : ''}`, m.texto, { proyecto: m.proyecto, repo: raiz });
+    if (x.error) return `${x.error} Si el código se movió, guarda el recuerdo de nuevo con su lugar actual y olvida ${m.id}.`;
+    anclas.push(...x.anclas);
+  }
+  anexar(MEMORIA(), { ts: new Date().toISOString(), confirma: m.id, agente: corto(agente, 40) || undefined, anclas });
+  return `Confirmado ${m.id}: vale para el código de hoy.`;
+}
+/** Todo lo que quedó por revisar, para ponerse al día de una vez. */
+function porRevisar({ proyecto } = {}) {
+  const pr = proyecto ? sinAcentos(proyecto) : null;
+  const anclados = [...recuerdos().values()].filter((m) => m.anclas && (!pr || sinAcentos(m.proyecto || '') === pr));
+  const xs = anclados.map((m) => ({ m, est: estadoRecuerdo(m) })).filter((x) => x.est.e === 'revisar');
+  if (!xs.length) return `Nada por revisar (${anclados.length} recuerdo(s) anclados al código).`;
+  return `${xs.length} de ${anclados.length} recuerdo(s) anclados por revisar:\n${xs.slice(0, 30).map((x) => lineaRecuerdo(x.m, { pr: proyecto, est: x.est })).join('\n')}\n${AVISO_REVISAR}`;
+}
+/**
+ * Gancho de Claude Code: cuando la IA lee o va a editar un archivo, le entrega lo que ya se sabe de él, una vez por sesión.
+ * Nunca bloquea ni falla: ante cualquier problema no dice nada.
+ */
+function gancho() {
+  try {
+    const e = JSON.parse(fs.readFileSync(0, 'utf8'));
+    const archivo = e.tool_input && (e.tool_input.file_path || e.tool_input.notebook_path);
+    if (!archivo || !['PreToolUse', 'PostToolUse'].includes(e.hook_event_name)) return '';
+    const xs = recuerdosDeArchivo(path.resolve(e.cwd || process.cwd(), archivo));
+    if (!xs.length) return '';
+    const est = path.join(AUX, '.boveda-gancho.json');
+    const visto = leerJson(est) || {};
+    const clave = `${e.session_id || ''}${e.agent_id ? `/${e.agent_id}` : ''}`;
+    const ya = new Set(visto[clave] || []);
+    const nuevos = xs.filter(({ m }) => !ya.has(m.id)).slice(0, 6);
+    if (!nuevos.length) return '';
+    delete visto[clave]; // al final: se conservan las 30 sesiones más recientes
+    visto[clave] = [...ya, ...nuevos.map((x) => x.m.id)];
+    fs.writeFileSync(est, JSON.stringify(Object.fromEntries(Object.entries(visto).slice(-30))));
+    const L = nuevos.map(({ m, est: x }) => lineaRecuerdo(m, { est: x }));
+    if (L.some((l) => l.includes('⚠ POR REVISAR'))) L.push(AVISO_REVISAR);
+    const additionalContext = `Memoria del vault sobre ${path.basename(archivo)} (decisiones y errores anteriores):\n${L.join('\n')}`;
+    medir('gancho', path.basename(archivo), additionalContext.length);
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: e.hook_event_name, additionalContext } });
+  } catch (e) {
+    return '';
+  }
+}
+
 function recuerdos() {
   let st;
   try {
@@ -1408,11 +1707,17 @@ function recuerdos() {
   if (MEMO_RECUERDOS && MEMO_RECUERDOS.bytes === st.size && MEMO_RECUERDOS.mtime === st.mtimeMs) return MEMO_RECUERDOS.items;
   const items = new Map();
   for (const e of leerJsonl(MEMORIA())) {
-    if (e.id && e.texto) items.set(e.id, { ...e, refuerzos: Number(e.refuerzos) || 0, ultimo: e.ultimo || e.ts, k: tokens(`${e.texto} ${(e.etiquetas || []).join(' ')}`) });
+    if (e.id && e.texto) items.set(e.id, { ...e, refuerzos: Number(e.refuerzos) || 0, ultimo: e.ultimo || e.ts, k: tokens(`${e.texto} ${(e.etiquetas || []).join(' ')} ${(e.anclas || []).map(nombreAncla).join(' ')}`) });
     else if (e.refuerza && items.has(e.refuerza)) {
       const m = items.get(e.refuerza);
       m.refuerzos++;
       m.ultimo = e.ts;
+      if (e.anclas) m.anclas = e.anclas;
+    } else if (e.confirma && items.has(e.confirma)) {
+      // Alguien comprobó que sigue siendo cierto con el código de hoy: las huellas se renuevan
+      const m = items.get(e.confirma);
+      m.ultimo = e.ts;
+      m.anclas = e.anclas;
     } else if (e.olvida) items.delete(e.olvida);
   }
   MEMO_RECUERDOS = { bytes: st.size, mtime: st.mtimeMs, items };
@@ -1420,7 +1725,7 @@ function recuerdos() {
 }
 // Las claves viven en el Llavero de Obsidian, nunca en notas: la memoria es texto plano dentro del vault
 const SECRETO = /\b(sk-[A-Za-z0-9_-]{16,}|sk-ant-[A-Za-z0-9_-]{16,}|gh[pous]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,})|(contraseña|password|passwd|api[_ -]?key|token)\s*[:=]\s*\S{6,}/i;
-function guardarMemoria({ texto, tipo, agente, etiquetas, ejecucion, proyecto }) {
+function guardarMemoria({ texto, tipo, agente, etiquetas, ejecucion, proyecto, archivo, repo }) {
   const t = sinAcentos(tipo || 'hecho');
   if (!TIPOS_MEMORIA.includes(t)) return `Tipo de recuerdo: ${TIPOS_MEMORIA.join(', ')}.`;
   const txt = corto(texto, 500);
@@ -1429,19 +1734,36 @@ function guardarMemoria({ texto, tipo, agente, etiquetas, ejecucion, proyecto })
   const p = proyecto ? buscarProyecto(cargarIndice(), proyecto) : null;
   if (proyecto && !p) return `No existe el proyecto "${proyecto}". ${listaProyectos()}`;
   const pr = p ? path.basename(p.rel, '.md') : undefined;
+  let anclas;
+  if (listaDe(archivo).length) {
+    const x = anclar(archivo, txt, { proyecto: pr, repo });
+    if (x.error) return x.error;
+    anclas = x.anclas;
+  }
   const k = new Set(tokens(txt));
   for (const m of recuerdos().values()) {
     if (m.tipo !== t || m.proyecto !== pr) continue;
     let comunes = 0;
-    for (const x of new Set(m.k)) if (k.has(x)) comunes++;
-    if (comunes / (k.size + new Set(m.k).size - comunes || 1) >= 0.8) {
-      anexar(MEMORIA(), { ts: new Date().toISOString(), refuerza: m.id, agente: corto(agente, 40) || undefined });
+    const suyas = new Set(tokens(`${m.texto} ${(m.etiquetas || []).join(' ')}`));
+    for (const x of suyas) if (k.has(x)) comunes++;
+    if (comunes / (k.size + suyas.size - comunes || 1) >= 0.8) {
+      anexar(MEMORIA(), { ts: new Date().toISOString(), refuerza: m.id, agente: corto(agente, 40) || undefined, anclas });
       return `Ya lo sabía (${m.id}): lo reforcé, así pesa más la próxima vez.`;
     }
   }
   const id = `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-  anexar(MEMORIA(), { id, ts: new Date().toISOString(), tipo: t, agente: corto(agente, 40) || undefined, proyecto: pr, texto: txt, etiquetas: listaDe(etiquetas).slice(0, 8), ejecucion: ejecucion ? corto(ejecucion, 70) : undefined });
-  return `Guardado ${id}${pr ? ` en ${pr}` : ''}.`;
+  anexar(MEMORIA(), { id, ts: new Date().toISOString(), tipo: t, agente: corto(agente, 40) || undefined, proyecto: pr, texto: txt, etiquetas: listaDe(etiquetas).slice(0, 8), ejecucion: ejecucion ? corto(ejecucion, 70) : undefined, anclas });
+  // Una decisión sobre el código también la quiere ver la persona, en la nota de su proyecto
+  let enNota = '';
+  if (anclas && pr && t === 'decision') {
+    try {
+      const res = agregarASeccion(p.rel, 'Decisiones', `- ${hoy()}: ${txt} (${anclas.map((a) => `\`${nombreAncla(a)}\``).join(', ')})`);
+      if (/^Listo/.test(res)) enNota = ' También quedó en las Decisiones de su nota.';
+    } catch (e) {
+      /* la nota no se puede escribir: el recuerdo ya está guardado */
+    }
+  }
+  return `Guardado ${id}${pr ? ` en ${pr}` : ''}${anclas ? `, anclado a ${anclas.map(nombreAncla).join(', ')}` : ''}.${enNota}`;
 }
 function olvidarMemoria({ id, motivo }) {
   const m = recuerdos().get(String(id || '').trim());
@@ -1475,7 +1797,8 @@ function compactarMemoria() {
   return 'La memoria se está usando mucho ahora mismo; intenta compactar más tarde.';
 }
 /** load_context: lo que ya se sabe sobre una tarea (estado del proyecto, recuerdos y ejecuciones anteriores), dentro de un presupuesto fijo. */
-async function contexto({ consulta, agente, alcance, proyecto, presupuesto_tokens } = {}) {
+async function contexto({ consulta, agente, alcance, proyecto, presupuesto_tokens, archivo, repo } = {}) {
+  if (archivo && !String(consulta || '').trim()) return memoriaArchivo({ archivo, proyecto, repo, presupuesto_tokens });
   const tope = Math.min(3000, Math.max(100, Number(presupuesto_tokens) || 600)) * 4; // caracteres
   const al = sinAcentos(alcance || 'todo');
   const q = tokens(consulta || '');
@@ -1501,7 +1824,9 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
     if (!p) return `No existe el proyecto "${proyecto}". ${listaProyectos()}`;
     pr = path.basename(p.rel, '.md');
     leidas.push(p);
-    for (const l of bloqueProyecto(p, Math.round(tope * (q.length ? 0.5 : 0.4)), q).split('\n')) poner(l);
+    // Una decisión anclada también está en la nota: aquí sale solo como recuerdo, que además dice si sigue vigente
+    const ancladas = al === 'ejecuciones' ? [] : [...recuerdos().values()].filter((m) => m.anclas && m.proyecto === pr).map((m) => m.texto.slice(0, 60));
+    for (const l of bloqueProyecto(p, Math.round(tope * (q.length ? 0.5 : 0.4)), q).split('\n')) if (!ancladas.some((t) => l.includes(t))) poner(l);
   }
   // BM25 simple: la consulta contra cada documento ya tokenizado
   const puntuar = (docs) => {
@@ -1541,10 +1866,10 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
       })
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s);
-    lineasMem = relevantes(orden).map(({ m }) => {
-      const datos = [m.tipo, m.proyecto && m.proyecto !== pr ? m.proyecto : '', m.agente || '', String(m.ultimo || m.ts).slice(0, 10), m.refuerzos ? `×${m.refuerzos + 1}` : ''].filter(Boolean);
-      return `- [${datos.join(' · ')}] ${m.texto} (${m.id})`;
-    });
+    const delArchivo = archivo ? recuerdosDeArchivo(archivo, { proyecto, repo }).map((x) => x.m) : [];
+    const elegidos = [...new Set([...delArchivo, ...relevantes(orden).map((x) => x.m)])].slice(0, 40);
+    const aqui = repo ? carpetaComoRepo(repo) : repoDe(process.cwd());
+    lineasMem = elegidos.map((m) => lineaRecuerdo(m, { pr, est: estadoRecuerdo(m, aqui) }));
   }
   let lineasRun = [];
   let runsPosibles = [];
@@ -1572,6 +1897,7 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
   const mostrado = L.join('\n');
   leidas.push(...runsPosibles.filter((n) => mostrado.includes(`(${path.basename(n.rel, '.md')})`)));
   medir('contexto', corto(consulta, 80), usado, leidas); // los recuerdos no se cuentan como ahorro: sin la herramienta no existirían
+  if (mostrado.includes('⚠ POR REVISAR')) L.push(AVISO_REVISAR);
   return `${L.join('\n')}\n(~${tok(usado)} tokens; presupuesto ${tope / 4})`;
 }
 // Proyectos: una nota por proyecto, que escriben tú y tus agentes (por secciones). La memoria se agrupa por proyecto.
@@ -1589,8 +1915,10 @@ function listaProyectos() {
   if (!ps.length) return 'Todavía no hay proyectos (créalos con proyecto crear).';
   return `Proyectos (${ps.length}):\n${ps.slice(0, 40).map((n) => `- ${path.basename(n.rel, '.md')} · ${n.fm.estado || 'sin estado'}${n.fm.resumen ? ` — ${corto(n.fm.resumen, 100)}` : ''}`).join('\n')}`;
 }
-/** Lo justo para retomar un proyecto: estado actual, pendientes y las últimas decisiones. */
-/** `q`: palabras de la tarea. Lo que el proyecto ya sabe de ella va primero, esté en la sección que esté. */
+/**
+ * Lo justo para retomar un proyecto: estado actual, pendientes y las últimas decisiones.
+ * `q`: palabras de la tarea. Lo que el proyecto ya sabe de ella va primero, esté en la sección que esté.
+ */
 function bloqueProyecto(n, max = 2400, q = []) {
   const f = n.fm;
   const sec = (t) => n.secciones.find((s) => sinAcentos(s.titulo.split('>').pop().trim()) === sinAcentos(t)); // los títulos llegan con su ruta: "Proyecto > Estado actual"
@@ -1691,8 +2019,10 @@ async function memoria(a = {}) {
   if (acc === 'contexto') return contexto(a);
   if (acc === 'guardar') return guardarMemoria(a);
   if (acc === 'olvidar') return olvidarMemoria(a);
+  if (acc === 'confirmar') return confirmarMemoria(a);
+  if (acc === 'revisar') return porRevisar(a);
   if (acc === 'compactar') return compactarMemoria();
-  return 'accion: contexto, guardar u olvidar.';
+  return 'accion: contexto, guardar, confirmar u olvidar.';
 }
 async function ejecucion(a = {}) {
   const acc = sinAcentos(a.accion || '');
@@ -1722,7 +2052,7 @@ const HERRAMIENTAS = [
   { name: 'reemplazar_seccion', ann: ESCRITURA, description: 'Reemplaza UNA sección sin tocar el resto. No funciona si la persona ya la revisó (revisado: true).', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki'), titulo: texto('Sección a reemplazar'), texto: texto('Nuevo contenido de la sección') }, required: ['nota', 'titulo', 'texto'] }, run: (a) => reemplazarSeccion(a.nota, a.titulo, a.texto) },
   { name: 'registrar', ann: ESCRITURA, description: 'Agrega una entrada al Registro de la wiki.', inputSchema: { type: 'object', properties: { tipo: texto('ingesta | consulta | revisión | edición'), titulo: texto('Qué se hizo'), paginas: { type: 'array', items: { type: 'string' } } }, required: ['tipo', 'titulo'] }, run: (a) => registrar(a) },
   { name: 'marcar_resultado', ann: ESCRITURA, description: 'Marca si una respuesta guardada fue util, sin_salida o corregida.', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki/Respuestas'), resultado: texto('util | sin_salida | corregida'), correccion: texto('Si fue corregida: la respuesta correcta') }, required: ['nota', 'resultado'] }, run: (a) => marcarResultado(a) },
-  { name: 'memoria', ann: ESCRITURA, description: 'Memoria persistente entre sesiones y agentes. contexto: lo que ya se sabe para una tarea, con tope de tokens (úsala al empezar). guardar: un recuerdo breve y reutilizable, no un log. olvidar: descarta uno por su id.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['contexto', 'guardar', 'olvidar'] }, consulta: { type: 'string' }, proyecto: { type: 'string' }, alcance: { type: 'string', enum: ['todo', 'memoria', 'ejecuciones'] }, presupuesto_tokens: { type: 'number' }, texto: { type: 'string' }, tipo: { type: 'string', enum: TIPOS_MEMORIA }, agente: { type: 'string' }, etiquetas: { type: 'array', items: { type: 'string' } }, ejecucion: { type: 'string' }, id: { type: 'string' }, motivo: { type: 'string' } }, required: ['accion'] }, run: (a) => memoria(a) },
+  { name: 'memoria', ann: ESCRITURA, description: 'Memoria persistente entre sesiones y agentes. contexto: lo que ya se sabe para una tarea, con tope de tokens (úsala al empezar). guardar: un recuerdo breve y reutilizable, no un log. confirmar u olvidar: por su id. Con archivo, el recuerdo queda anclado a ese código y avisa si cambia; contexto con archivo dice qué se sabe de él: pídelo antes de editarlo.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['contexto', 'guardar', 'confirmar', 'olvidar'] }, consulta: { type: 'string' }, archivo: { type: 'string', description: 'src/auth.js o src/auth.js#login' }, proyecto: { type: 'string' }, alcance: { type: 'string', enum: ['todo', 'memoria', 'ejecuciones'] }, presupuesto_tokens: { type: 'number' }, texto: { type: 'string' }, tipo: { type: 'string', enum: TIPOS_MEMORIA }, agente: { type: 'string' }, etiquetas: { type: 'array', items: { type: 'string' } }, ejecucion: { type: 'string' }, id: { type: 'string' }, motivo: { type: 'string' } }, required: ['accion'] }, run: (a) => memoria(a) },
   { name: 'proyecto', ann: ESCRITURA, description: 'Proyectos de 14 Proyectos. lista; ver: estado actual, pendientes y últimas decisiones; crear. Para escribir en uno usa agregar_a_seccion o reemplazar_seccion.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['lista', 'ver', 'crear'] }, proyecto: { type: 'string' }, nombre: { type: 'string' }, resumen: { type: 'string' }, repo: { type: 'string' }, stack: { type: 'array', items: { type: 'string' } }, estado: { type: 'string', enum: ['idea', 'activo', 'pausado', 'terminado'] } }, required: ['accion'] }, run: (a) => proyecto(a) },
   { name: 'ejecucion', ann: ESCRITURA, description: 'Registro de una ejecución de varios agentes. iniciar (meta, tope_usd, plazo HH:MM, proyecto): da el id y el contexto previo. evento: anota un paso en una línea; responde DETENER si se pasó el tope o el plazo. estado, cerrar (estado, resumen), lista.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['iniciar', 'evento', 'estado', 'cerrar', 'lista'] }, ejecucion: { type: 'string' }, meta: { type: 'string' }, tope_usd: { type: 'number' }, plazo: { type: 'string' }, proyecto: { type: 'string' }, agentes: { type: 'array', items: { type: 'string' } }, agente: { type: 'string' }, tipo: { type: 'string', enum: TIPOS_EVENTO }, texto: { type: 'string' }, costo_usd: { type: 'number' }, tokens_entrada: { type: 'number' }, tokens_salida: { type: 'number' }, ms: { type: 'number' }, estado: { type: 'string', description: 'cerrar: hecha | fallida | cancelada | detenida · evento agente: running | idle | done' }, resumen: { type: 'string' }, resultado: { type: 'string' } }, required: ['accion'] }, run: (a) => ejecucion(a) },
   { name: 'medicion', ann: LECTURA, description: 'Estimación de tokens gastados y evitados por la herramienta.', inputSchema: { type: 'object', properties: {} }, run: () => medicion() },
@@ -1833,11 +2163,14 @@ async function principal() {
         return out(marcarResultado({ nota: resto[0], resultado: resto[1], correccion: opcion('correccion') }));
       case 'memoria': {
         const sub = sinAcentos(resto[0] || 'contexto');
-        if (sub === 'contexto') return out(await contexto({ consulta: resto.slice(1).join(' '), proyecto: opcion('proyecto'), agente: opcion('agente'), alcance: opcion('alcance'), presupuesto_tokens: opcion('presupuesto') }));
-        if (sub === 'guardar') return out(guardarMemoria({ tipo: resto[1], texto: resto.slice(2).join(' '), proyecto: opcion('proyecto'), agente: opcion('agente'), etiquetas: opcion('etiquetas'), ejecucion: opcion('ejecucion') }));
+        if (sub === 'contexto') return out(await contexto({ consulta: resto.slice(1).join(' '), proyecto: opcion('proyecto'), agente: opcion('agente'), alcance: opcion('alcance'), presupuesto_tokens: opcion('presupuesto'), archivo: opcion('archivo'), repo: opcion('repo') }));
+        if (sub === 'archivo') return out(memoriaArchivo({ archivo: resto.slice(1).join(' '), proyecto: opcion('proyecto'), repo: opcion('repo'), presupuesto_tokens: opcion('presupuesto') }));
+        if (sub === 'confirmar') return out(confirmarMemoria({ id: resto[1], agente: opcion('agente'), repo: opcion('repo') }));
+        if (sub === 'revisar') return out(porRevisar({ proyecto: opcion('proyecto') }));
+        if (sub === 'guardar') return out(guardarMemoria({ tipo: resto[1], texto: resto.slice(2).join(' '), proyecto: opcion('proyecto'), agente: opcion('agente'), etiquetas: opcion('etiquetas'), ejecucion: opcion('ejecucion'), archivo: opcion('archivo'), repo: opcion('repo') }));
         if (sub === 'olvidar') return out(olvidarMemoria({ id: resto[1], motivo: resto.slice(2).join(' ') }));
         if (sub === 'compactar') return out(compactarMemoria());
-        return out('memoria contexto <consulta> · guardar <tipo> <texto> · olvidar <id> <motivo> · compactar');
+        return out('memoria contexto <consulta> · archivo <ruta> · guardar <tipo> <texto> [--archivo ruta#función] · confirmar <id> · olvidar <id> <motivo> · revisar · compactar');
       }
       case 'proyecto': {
         const sub = sinAcentos(resto[0] || 'lista');
@@ -1857,6 +2190,10 @@ async function principal() {
         return out(medicion());
       case 'costo':
         return out(costo({ dias: opcion('dias'), carpeta: opcion('carpeta') }));
+      case 'gancho': {
+        const g = gancho();
+        return g ? out(g) : undefined;
+      }
       case 'estado':
         return out(estado());
       case 'mcp':
@@ -1866,7 +2203,7 @@ async function principal() {
           `boveda ${VERSION} — consulta y edita el vault gastando pocos tokens.\n` +
             'Leer: lecciones · buscar <consulta> · seccion <nota> <título> · esqueleto <nota> · vecinos <nota> · explorar <nota> [--profundidad 2] · camino <nota> <nota> · datos [--desde --hasta --columnas]\n' +
             'Escribir: crear <clase> <título> --resumen "…" [--fuentes a,b --cuerpo "…"] (wiki) · agregar <nota> <sección> <texto> · reemplazar <nota> <sección> <texto> · registrar <tipo> <título> [--paginas a,b] · marcar <nota> <util|sin_salida|corregida> (agregar y reemplazar sirven en 13 Wiki y 14 Proyectos)\n' +
-            'Proyectos y agentes: proyecto lista|ver <nombre>|crear <nombre> [--resumen --repo --stack a,b] · memoria contexto <consulta> [--proyecto --presupuesto 600] · memoria guardar <tipo> <texto> [--proyecto --agente] · memoria olvidar <id> · memoria compactar\n' +
+            'Proyectos y agentes: proyecto lista|ver <nombre>|crear <nombre> [--resumen --repo --stack a,b] · memoria contexto <consulta> [--proyecto --presupuesto 600] · memoria guardar <tipo> <texto> [--proyecto --agente --archivo ruta#función] · memoria archivo <ruta> · memoria confirmar <id> · memoria olvidar <id> · memoria revisar · memoria compactar\n' +
             'Ejecuciones: ejecucion iniciar <meta> [--tope 10 --plazo 07:40 --proyecto] · evento <id> <agente> <tipo> <texto> [--costo --entrada --salida --ms] · estado <id> · cerrar <id> <hecha|fallida|cancelada|detenida> <resumen> · lista\n' +
             'Otros: medicion · costo [--dias 30 --carpeta <ruta>] · estado · mcp [--perfil vault|proyectos|agente|orquestador|todo] [--herramientas a,b]'
         );
@@ -1877,4 +2214,4 @@ async function principal() {
   }
 }
 if (require.main === module) principal();
-module.exports = { resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
+module.exports = { bloqueCodigo, resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };

@@ -1,10 +1,10 @@
-// Errores puestos a propósito: se rompe una línea de main.js a la vez y las pruebas tienen que notarlo.
+// Errores puestos a propósito: se rompe una línea de main.js o de boveda.js a la vez y las pruebas tienen que notarlo.
 // Si una mutación pasa sin que nada falle, a las pruebas les falta comprobar eso.
 // Cada entrada: [qué se rompe, el texto exacto de main.js, por qué se reemplaza].
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { MAIN, carpetaTemporal } = require('./lib/comun');
+const { MAIN, BOVEDA, carpetaTemporal } = require('./lib/comun');
 const orig = fs.readFileSync(MAIN, 'utf8').replace(/\r\n/g, '\n');
 const muts = [
   ['la VPN acepta 100.128', 'b >= 64 && b <= 127', 'b >= 64 && b <= 128'],
@@ -41,16 +41,34 @@ const muts = [
   ['el bloque junta IAs distintas', 'textoDestino(a) === textoDestino(b) && a.quien === b.quien;', 'textoDestino(a) === textoDestino(b);'],
   ['auto elige cloud', 'const propios = chat.filter((m) => !esModeloNube(m.name));', 'const propios = chat;'],
 ];
-const copia = path.join(carpetaTemporal('mutaciones'), 'main.js');
+// Las de boveda: recuerdos anclados al código
+const deBoveda = [
+  ['la huella no cambia nunca', "createHash('sha1').update(codigo.replace(/\\s+/g, ''))", "createHash('sha1').update('')"],
+  ['la sangría cuenta como cambio', "createHash('sha1').update(codigo.replace(/\\s+/g, ''))", "createHash('sha1').update(codigo)"],
+  ['no mira si faltan las palabras', "if (faltan.length) return { e: 'revisar'", "if (false) return { e: 'revisar'"],
+  ['todo cambio es por revisar', "return { e: 'cambio', por:", "return { e: 'revisar', por:"],
+  ['confirmar no renueva la huella', '      m.anclas = e.anclas;\n    } else if (e.olvida)', '    } else if (e.olvida)'],
+  ['se puede salir del repo', "if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return", 'if (false) return'],
+  ['mezcla repos', 'if (!rep.nombres.includes(a.r) ||', 'if ('],
+  ['sin el repo lo da por viejo', "if (!raiz) return { e: 'sin'", "if (!raiz) return { e: 'revisar'"],
+  ['el gancho repite', 'filter(({ m }) => !ya.has(m.id))', 'filter(() => true)'],
+  ['el worktree mira el repo principal', 'return aqui.raiz;', 'return aqui.principal;'],
+  ['guarda la dirección completa del remoto', "const nombre = remoto.replace(/\\/+$/, '').replace(/\\.git$/, '').split(/[/:\\\\]/).pop();", 'const nombre = remoto;'],
+].map((m) => [...m, 'boveda']);
+const origBoveda = fs.readFileSync(BOVEDA, 'utf8').replace(/\r\n/g, '\n');
+const dir = carpetaTemporal('mutaciones');
+muts.push(...deBoveda);
 let vivos = 0;
-for (const [n, a, b] of muts) {
-  if (!orig.includes(a)) {
-    console.log(`NO APLICA    ${n} (esa línea ya no está en main.js: actualiza esta lista)`);
+for (const [n, a, b, de] of muts) {
+  const base = de ? origBoveda : orig;
+  const copia = path.join(dir, de ? 'boveda.js' : 'main.js');
+  if (!base.includes(a)) {
+    console.log(`NO APLICA    ${n} (esa línea ya no está en ${de ? 'boveda.js' : 'main.js'}: actualiza esta lista)`);
     vivos++;
     continue;
   }
-  fs.writeFileSync(copia, orig.replace(a, () => b));
-  const r = spawnSync(process.execPath, [path.join(__dirname, 'raiz.test.js')], { encoding: 'utf8', env: { ...process.env, RAIZ_MAIN: copia } });
+  fs.writeFileSync(copia, base.replace(a, () => b));
+  const r = spawnSync(process.execPath, [path.join(__dirname, de ? 'boveda-anclas.test.js' : 'raiz.test.js')], { encoding: 'utf8', env: { ...process.env, [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
   const f = (String(r.stdout).match(/^FALLA/gm) || []).length;
   console.log(`${r.status === 0 ? 'NO DETECTADO' : 'detectado   '} ${n} (${f} fallas)`);
   if (r.status === 0) vivos++;

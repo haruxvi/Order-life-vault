@@ -147,12 +147,14 @@ Lo que se midió en las pruebas:
 | Memoria con 10.000 recuerdos | El contexto respeta el presupuesto y tarda ~200 ms |
 | 6 agentes anotando a la vez | 240 eventos, ninguna línea rota ni perdida |
 | Una segunda ejecución | Empezó sabiendo por qué falló la primera |
+| Respetar una decisión que el código no explica (Claude Code, Haiku) | Sin la memoria anclada: 0 de 4. Con ella: 4 de 4 |
 | Lo que recibe cada agente trabajador | Entre 9 y 80 tokens por ejecución, sin contar su contexto inicial |
 | Herramientas de un trabajador (`--perfil agente`) | 5 herramientas, ~900 tokens por vuelta, frente a ~1.700 del perfil completo |
 
 - **Sirve con cualquier agente:** Hermes, un bot de Grok, Claude Code, Codex, OpenCode o tu propio orquestador en Python. Se conecta por MCP o por terminal, y los datos son markdown y JSON por líneas.
 - **Tope de gasto y plazo:** cuando se pasan, la respuesta dice **DETENER**.
 - **Nada de esto quita lo que ya hay:** sin perfil, el servidor MCP expone las mismas herramientas de siempre y cuesta lo mismo por vuelta.
+- **Memoria anclada al código:** una decisión o un error se puede unir a un archivo o función (`--archivo src/auth.js#login`). Aparece cuando la IA va a tocar ese código y, si el código cambió y ya no coincide, sale **POR REVISAR** en vez de darse por cierta. Es una señal, no una prueba: compara texto. En otras dos tareas de la misma prueba no hubo diferencia, porque la IA acertaba igual sin ella. [Cómo se usa](<13 Wiki/Reglas.md>) y [cómo se midió](.obsidian/plugins/raiz/pruebas/benchmark/README.md).
 - **Privacidad:** tus proyectos y la memoria de tus agentes no se suben a GitHub, y los recuerdos que parecen claves o contraseñas se rechazan.
 - **Lo que pone el vault y lo que pones tú:** el vault aporta la memoria, el registro y el tope. La calidad de las respuestas depende del modelo y del orquestador que conectes, y `boveda` suma los costos que le informan los agentes, no ve la factura de tu proveedor.
 
@@ -343,12 +345,14 @@ What the tests measured:
 | Memory with 10,000 entries | The context stays within budget and takes ~200 ms |
 | 6 agents logging at the same time | 240 events, no broken or lost lines |
 | A second run | It started out knowing why the first one failed |
+| Respecting a decision the code doesn't explain (Claude Code, Haiku) | Without anchored memory: 0 of 4. With it: 4 of 4 |
 | What each worker agent receives | Between 9 and 80 tokens per run, not counting its initial context |
 | A worker's tools (`--perfil agente`) | 5 tools, ~900 tokens per turn, versus ~1,700 for the full profile |
 
 - **Works with any agent:** Hermes, a Grok bot, Claude Code, Codex, OpenCode or your own Python orchestrator. It connects over MCP or the command line, and the data is plain markdown and JSON lines.
 - **Spending cap and deadline:** once either is passed, the answer says **DETENER** (stop).
 - **Nothing existing is lost:** without a profile, the MCP server exposes the same tools as before and costs the same per turn.
+- **Memory anchored to code:** a decision or an error can be tied to a file or function (`--archivo src/auth.js#login`). It shows up when the AI is about to touch that code and, if the code changed and no longer matches, it's flagged **POR REVISAR** (needs review) instead of being taken as true. It's a hint, not proof: it compares text. In two other tasks of the same test it made no difference, because the AI got them right without it. [How to use it](<13 Wiki/Reglas.md>) and [how it was measured](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish).
 - **Privacy:** your projects and your agents' memory are not uploaded to GitHub, and memories that look like keys or passwords are rejected.
 - **What the vault provides and what you provide:** the vault brings the memory, the log and the cap. Answer quality depends on the model and the orchestrator you connect, and `boveda` adds up the costs your agents report; it can't see your provider's bill.
 
