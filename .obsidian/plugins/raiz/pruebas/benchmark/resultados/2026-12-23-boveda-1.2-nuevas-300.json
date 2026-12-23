@@ -1,0 +1,2061 @@
+{
+ "fecha": "2026-12-23T13:37:48.325Z",
+ "modelo": "haiku",
+ "banco": "nuevas",
+ "sesion": false,
+ "notas": 300,
+ "reps": 3,
+ "resumen": {
+  "sin": {
+   "n": 24,
+   "errores": 0,
+   "aciertos": 21,
+   "pares": 24,
+   "eq": 12228.458333333334,
+   "vueltas": 3.5833333333333335,
+   "usd": 0.0293483,
+   "cambio": 0,
+   "desvio": 0
+  },
+  "con": {
+   "n": 24,
+   "errores": 0,
+   "aciertos": 23,
+   "pares": 24,
+   "eq": 9636.412499999999,
+   "vueltas": 4,
+   "usd": 0.023127390000000008,
+   "cambio": -21.19683252522294,
+   "desvio": 14.805204119495738
+  },
+  "con+reglas": {
+   "n": 24,
+   "errores": 0,
+   "aciertos": 22,
+   "pares": 24,
+   "eq": 13140.458333333336,
+   "vueltas": 4.25,
+   "usd": 0.0315371,
+   "cambio": 7.458012900236155,
+   "desvio": 21.644814005493263
+  }
+ },
+ "filas": [
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "receta",
+   "eq": 7108.7,
+   "usd": 0.0007108700000000001,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Según tu nota del 2 de abril de 2026, la doctora Fuentes te recetó **loratadina 10 mg, una al día**, para los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 235,
+     "cacheReadInputTokens": 11457,
+     "cacheCreationInputTokens": 2392,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007108700000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2392,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "receta",
+   "eq": 9990.3,
+   "usd": 0.0009990300000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Tu nota del 2026-04-02 (Diario, sección Salud) dice que la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 326,
+     "cacheReadInputTokens": 26903,
+     "cacheCreationInputTokens": 2832,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009990300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 49,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2832,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "receta",
+   "eq": 25066.7,
+   "usd": 0.00250667,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota del diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 269,
+     "cacheReadInputTokens": 35257,
+     "cacheCreationInputTokens": 10095,
+     "webSearchRequests": 0,
+     "costUSD": 0.00250667,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 48,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10095,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "arriendo",
+   "eq": 22694.2,
+   "usd": 0.0022694200000000003,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Pagas **320 lucas al mes** de arriendo, más **45 lucas de gastos comunes** (según tu nota *Departamento*, en la sección Gastos fijos).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 337,
+     "cacheReadInputTokens": 20172,
+     "cacheCreationInputTokens": 9494,
+     "webSearchRequests": 0,
+     "costUSD": 0.0022694200000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 169,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 9494,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "arriendo",
+   "eq": 7484.9,
+   "usd": 0.0007484900000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Pagas 320 lucas al mes por el departamento, más 45 lucas de gastos comunes (según tu nota \"Agenda/Departamento\", sección Gastos fijos).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 167,
+     "cacheReadInputTokens": 16799,
+     "cacheCreationInputTokens": 2483,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007484900000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2483,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "nota-final",
+   "eq": 11596.5,
+   "usd": 0.0011596500000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Cierre del semestre\", aprobaste Física con un **5,8**, sin dar examen de repetición.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 541,
+     "cacheReadInputTokens": 19675,
+     "cacheCreationInputTokens": 3459,
+     "webSearchRequests": 0,
+     "costUSD": 0.0011596500000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 160,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3459,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "arriendo",
+   "eq": 12982.8,
+   "usd": 0.00129828,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Agenda/Departamento.md\", el depto sale **320 lucas mensuales** (320.000 pesos), y los gastos comunes son aparte, 45 lucas (45.000 pesos).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 832,
+     "cacheReadInputTokens": 19388,
+     "cacheCreationInputTokens": 3439,
+     "webSearchRequests": 0,
+     "costUSD": 0.00129828,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 389,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3439,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "nota-final",
+   "eq": 24936.3,
+   "usd": 0.00249363,
+   "vueltas": 7,
+   "bien": true,
+   "respuesta": "Según la nota \"Cierre del semestre\" de Física, cerraste el ramo con un **5,8**, sin examen de repetición.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 686,
+     "cacheReadInputTokens": 39943,
+     "cacheCreationInputTokens": 8752,
+     "webSearchRequests": 0,
+     "costUSD": 0.00249363,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 192,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8752,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "plural",
+   "eq": 7804.7,
+   "usd": 0.00078047,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Trote dominical\", cada trote del domingo es una vuelta larga por la costanera de 12 km a ritmo suave. La nota no registra los trotes individuales, así que no puedo sumar el total de tus domingos.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 414,
+     "cacheReadInputTokens": 16807,
+     "cacheCreationInputTokens": 2025,
+     "webSearchRequests": 0,
+     "costUSD": 0.00078047,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 225,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2025,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "nota-final",
+   "eq": 22658.9,
+   "usd": 0.00226589,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Aprobaste Física con un 5,8, según la nota \"Cierre del semestre\" de `08 Académico/Física`, que dice que cerraste el ramo sin dar examen de repetición.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 12,
+     "outputTokens": 601,
+     "cacheReadInputTokens": 95099,
+     "cacheCreationInputTokens": 5066,
+     "webSearchRequests": 0,
+     "costUSD": 0.00226589,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 120,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5066,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "plural",
+   "eq": 6158.9,
+   "usd": 0.00061589,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Trote dominical\", el trote del domingo es una vuelta larga por la costanera de 12 km a ritmo suave.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 243,
+     "cacheReadInputTokens": 17979,
+     "cacheCreationInputTokens": 1570,
+     "webSearchRequests": 0,
+     "costUSD": 0.00061589,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1570,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "plural",
+   "eq": 11479,
+   "usd": 0.0011479,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera son **12 km** a ritmo suave. No encontré registros de otros trotes de domingo en las notas, así que no puedo darte un total acumulado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 509,
+     "cacheReadInputTokens": 41960,
+     "cacheCreationInputTokens": 2366,
+     "webSearchRequests": 0,
+     "costUSD": 0.0011479,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 242,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2366,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "dos-saltos",
+   "eq": 10068.400000000001,
+   "usd": 0.00100684,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus notas, Rocío, que te enseñó a hacer pan de masa madre en un taller, se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 264,
+     "cacheReadInputTokens": 41904,
+     "cacheCreationInputTokens": 2276,
+     "webSearchRequests": 0,
+     "costUSD": 0.00100684,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 29,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2276,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "dos-saltos",
+   "eq": 8720.7,
+   "usd": 0.0008720700000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus notas, la persona que te enseñó a hacer pan de masa madre es Rocío, y se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 294,
+     "cacheReadInputTokens": 26427,
+     "cacheCreationInputTokens": 2301,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008720700000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 61,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2301,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "dos-saltos",
+   "eq": 21068.5,
+   "usd": 0.00210685,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Según tus notas, Rocío, la persona que te enseñó a hacer masa madre en un taller, se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 556,
+     "cacheReadInputTokens": 36925,
+     "cacheCreationInputTokens": 7293,
+     "webSearchRequests": 0,
+     "costUSD": 0.00210685,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 61,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7293,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "horario",
+   "eq": 10488.9,
+   "usd": 0.00104889,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"10 Agenda/Equipo.md\", la reunión semanal del equipo es los martes a las 16:30 (se movió desde marzo, el mismo día; la nota dice que antes era a las 10:00 por videollamada).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 393,
+     "cacheReadInputTokens": 19659,
+     "cacheCreationInputTokens": 3276,
+     "webSearchRequests": 0,
+     "costUSD": 0.00104889,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 78,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3276,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "horario",
+   "eq": 10449.5,
+   "usd": 0.00104495,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu nota \"Equipo\", la reunión semanal es los martes a las 16:30, a partir de marzo (antes era a las 10:00). La nota no dice el año del cambio, así que si hubo algo más reciente, no aparece en la bóveda.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 437,
+     "cacheReadInputTokens": 26905,
+     "cacheCreationInputTokens": 2784,
+     "webSearchRequests": 0,
+     "costUSD": 0.00104495,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 140,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2784,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "mudanza",
+   "eq": 8596.3,
+   "usd": 0.0008596300000000001,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Según tu nota **Cambio de casa**, las tres herramientas son el **taladro**, el **nivel** y la **huincha de medir**.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 242,
+     "cacheReadInputTokens": 27123,
+     "cacheCreationInputTokens": 2335,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008596300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 120,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2335,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "mudanza",
+   "eq": 7856.6,
+   "usd": 0.00078566,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según la sección \"Llevar\" de *Cambio de casa*, las tres herramientas son el taladro, el nivel y la huincha de medir.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 242,
+     "cacheReadInputTokens": 16806,
+     "cacheCreationInputTokens": 2481,
+     "webSearchRequests": 0,
+     "costUSD": 0.00078566,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 85,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2481,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "horario",
+   "eq": 12063.400000000001,
+   "usd": 0.0012063400000000002,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "Según tu nota `10 Agenda/Equipo.md`, la reunión semanal es **los martes a las 10:00 por videollamada**. Esa nota no tiene fecha de cambio, así que no puedo confirmar desde la bóveda que el horario nuevo sea ese.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 445,
+     "cacheReadInputTokens": 42464,
+     "cacheCreationInputTokens": 2793,
+     "webSearchRequests": 0,
+     "costUSD": 0.0012063400000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 138,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2793,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "sangre",
+   "eq": 9453.3,
+   "usd": 0.0009453300000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 216,
+     "cacheReadInputTokens": 41673,
+     "cacheCreationInputTokens": 2100,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009453300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2100,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "sangre",
+   "eq": 8897.6,
+   "usd": 0.0008897600000000001,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 317,
+     "cacheReadInputTokens": 26386,
+     "cacheCreationInputTokens": 2334,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008897600000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 39,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2334,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "mudanza",
+   "eq": 13978,
+   "usd": 0.0013977999999999998,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Según tu nota \"Cambio de casa\" (10 Agenda), las tres herramientas que tienes que llevar son: taladro, nivel y huincha de medir.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 581,
+     "cacheReadInputTokens": 36730,
+     "cacheCreationInputTokens": 3695,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013977999999999998,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 56,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3695,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "sangre",
+   "eq": 8369,
+   "usd": 0.0008369000000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 558,
+     "cacheReadInputTokens": 18090,
+     "cacheCreationInputTokens": 1882,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008369000000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 192,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1882,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "receta",
+   "eq": 11024.900000000001,
+   "usd": 0.00110249,
+   "vueltas": 3,
+   "bien": false,
+   "respuesta": "No encuentro ninguna receta del médico para la alergia en tus notas. Las únicas menciones son entradas del diario de 2025 (por ejemplo, 2025-02-12 y 2025-06-09) que dicen \"Tuve algo de alergia\", sin nombrar medicamento ni tratamiento.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 313,
+     "cacheReadInputTokens": 42759,
+     "cacheCreationInputTokens": 2589,
+     "webSearchRequests": 0,
+     "costUSD": 0.00110249,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 56,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2589,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "receta",
+   "eq": 17496.6,
+   "usd": 0.00174966,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota del diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 401,
+     "cacheReadInputTokens": 12016,
+     "cacheCreationInputTokens": 7143,
+     "webSearchRequests": 0,
+     "costUSD": 0.00174966,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 71,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7143,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "receta",
+   "eq": 8710.2,
+   "usd": 0.0008710200000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu nota del diario del 2026-04-02, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 292,
+     "cacheReadInputTokens": 27462,
+     "cacheCreationInputTokens": 2249,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008710200000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 47,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2249,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "arriendo",
+   "eq": 7230,
+   "usd": 0.0007230000000000001,
+   "vueltas": 2,
+   "bien": false,
+   "respuesta": "Tus notas dicen que pagaste el arriendo en varias fechas de 2025, pero no indican el monto. No encontré ninguna cifra en el vault.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 323,
+     "cacheReadInputTokens": 12010,
+     "cacheCreationInputTokens": 2205,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007230000000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 104,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2205,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "arriendo",
+   "eq": 6353.5,
+   "usd": 0.00063535,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Departamento\", pagas 320 lucas al mes de arriendo, más 45 lucas de gastos comunes.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 152,
+     "cacheReadInputTokens": 17355,
+     "cacheCreationInputTokens": 1927,
+     "webSearchRequests": 0,
+     "costUSD": 0.00063535,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1927,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "arriendo",
+   "eq": 8492.1,
+   "usd": 0.0008492100000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Pagas **320 lucas** al mes de arriendo, más **45 lucas** de gastos comunes (según `10 Agenda/Departamento.md`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 351,
+     "cacheReadInputTokens": 27671,
+     "cacheCreationInputTokens": 1983,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008492100000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 190,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1983,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "nota-final",
+   "eq": 19262.9,
+   "usd": 0.0019262900000000002,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Cerraste Física con un **5,8**, según la nota \"Cierre del semestre\" (08 Académico/Física), que dice además que no diste examen de repetición.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 578,
+     "cacheReadInputTokens": 40809,
+     "cacheCreationInputTokens": 6142,
+     "webSearchRequests": 0,
+     "costUSD": 0.0019262900000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 160,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6142,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "nota-final",
+   "eq": 22282.4,
+   "usd": 0.0022282400000000003,
+   "vueltas": 8,
+   "bien": true,
+   "respuesta": "Cerraste Física con un **5,8**, sin examen de repetición (según *08 Académico/Física/Cierre del semestre*).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 664,
+     "cacheReadInputTokens": 79004,
+     "cacheCreationInputTokens": 5526,
+     "webSearchRequests": 0,
+     "costUSD": 0.0022282400000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 69,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5526,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "nota-final",
+   "eq": 10317.2,
+   "usd": 0.00103172,
+   "vueltas": 3,
+   "bien": false,
+   "respuesta": "No encontré ninguna nota final de Física en tu vault. Las notas de Física (en `08 Académico/Física/`) son solo resúmenes de clases, y buscando \"nota\", \"calificación\" o \"aprob\" no aparece ningún registro de calificaciones en todo el vault.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 528,
+     "cacheReadInputTokens": 20232,
+     "cacheCreationInputTokens": 2824,
+     "webSearchRequests": 0,
+     "costUSD": 0.00103172,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 85,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2824,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "plural",
+   "eq": 10344.3,
+   "usd": 0.00103443,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Tu nota \"Trote dominical\" solo dice: \"Vuelta larga por la costanera: 12 km a ritmo suave.\" No encontré un registro de kilómetros por domingo, así que no puedo sumar un total. Si quieres, puedo revisar tus datos diarios de entrenamiento para ver si hay más registros.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 509,
+     "cacheReadInputTokens": 42513,
+     "cacheCreationInputTokens": 1771,
+     "webSearchRequests": 0,
+     "costUSD": 0.00103443,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 210,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1771,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "plural",
+   "eq": 4385.6,
+   "usd": 0.00043855999999999995,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Tus notas solo registran un trote dominical: la vuelta larga por la costanera, de **12 km** a ritmo suave. No encontré otros registros de trotes de domingo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 273,
+     "cacheReadInputTokens": 12026,
+     "cacheCreationInputTokens": 907,
+     "webSearchRequests": 0,
+     "costUSD": 0.00043855999999999995,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 94,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 907,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "plural",
+   "eq": 7508.9,
+   "usd": 0.00075089,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu nota \"Trote dominical\", el trote del domingo es de 12 km a ritmo suave por la costanera. Esa es la única referencia que encontré; no hay un registro diario de tus trotes, así que no puedo sumar varios domingos.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 337,
+     "cacheReadInputTokens": 26899,
+     "cacheCreationInputTokens": 1564,
+     "webSearchRequests": 0,
+     "costUSD": 0.00075089,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 75,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1564,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "dos-saltos",
+   "eq": 13259,
+   "usd": 0.0013259000000000003,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Según tus notas, la persona que te enseñó a hacer pan de masa madre es Rocío, y se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 12,
+     "outputTokens": 769,
+     "cacheReadInputTokens": 42960,
+     "cacheCreationInputTokens": 2553,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013259000000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 15,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2553,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "dos-saltos",
+   "eq": 10986.4,
+   "usd": 0.0010986400000000001,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Según tus notas, Rocío, que te enseñó a hacer pan de masa madre en un taller, se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 434,
+     "cacheReadInputTokens": 27944,
+     "cacheCreationInputTokens": 3008,
+     "webSearchRequests": 0,
+     "costUSD": 0.0010986400000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 94,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3008,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "dos-saltos",
+   "eq": 9074.3,
+   "usd": 0.0009074300000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus notas, Rocío, quien te enseñó a hacer pan de masa madre en un taller, se fue a vivir a **Osorno** el año pasado (`12 Conocimiento/Rocío.md`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 283,
+     "cacheReadInputTokens": 42473,
+     "cacheCreationInputTokens": 1703,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009074300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 29,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1703,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "horario",
+   "eq": 7404.3,
+   "usd": 0.00074043,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota de Equipo, la reunión semanal es los martes a las **16:30** (antes era a las 10:00), desde marzo. La nota no indica el año del cambio, así que conviene confirmarlo si hubo otro ajuste después.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 376,
+     "cacheReadInputTokens": 17383,
+     "cacheCreationInputTokens": 1891,
+     "webSearchRequests": 0,
+     "costUSD": 0.00074043,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 181,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1891,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "horario",
+   "eq": 9150,
+   "usd": 0.0009150000000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"10 Agenda/Equipo.md\", la reunión semanal del equipo es los martes a las 16:30, por videollamada. Se movió desde las 10:00 en marzo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 353,
+     "cacheReadInputTokens": 20170,
+     "cacheCreationInputTokens": 2681,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009150000000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 33,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2681,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "mudanza",
+   "eq": 8219.5,
+   "usd": 0.0008219500000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Cambio de casa\", en la sección \"Llevar\" están el **taladro**, el **nivel** y la **huincha de medir**.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 299,
+     "cacheReadInputTokens": 27685,
+     "cacheCreationInputTokens": 1976,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008219500000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 139,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1976,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "horario",
+   "eq": 14031,
+   "usd": 0.0014031000000000002,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Según tu nota \"Equipo\" (10 Agenda), la reunión semanal ahora es **el mismo día, martes, a las 16:30** (por videollamada), porque desde marzo se movió desde las 10:00.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 536,
+     "cacheReadInputTokens": 58590,
+     "cacheCreationInputTokens": 2742,
+     "webSearchRequests": 0,
+     "costUSD": 0.0014031000000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 156,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2742,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "mudanza",
+   "eq": 10845.5,
+   "usd": 0.00108455,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu nota \"Cambio de casa\", las tres herramientas son: taladro, nivel y huincha de medir.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 422,
+     "cacheReadInputTokens": 28655,
+     "cacheCreationInputTokens": 2931,
+     "webSearchRequests": 0,
+     "costUSD": 0.00108455,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 54,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2931,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "mudanza",
+   "eq": 6746.9,
+   "usd": 0.00067469,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Cambio de casa\", las tres herramientas son el taladro, el nivel y la huincha de medir.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 234,
+     "cacheReadInputTokens": 17369,
+     "cacheCreationInputTokens": 1918,
+     "webSearchRequests": 0,
+     "costUSD": 0.00067469,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 84,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1918,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "sangre",
+   "eq": 8050.8,
+   "usd": 0.0008050800000000001,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 354,
+     "cacheReadInputTokens": 26968,
+     "cacheCreationInputTokens": 1789,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008050800000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 76,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1789,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "sangre",
+   "eq": 20087.4,
+   "usd": 0.00200874,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 732,
+     "cacheReadInputTokens": 30634,
+     "cacheCreationInputTokens": 6678,
+     "webSearchRequests": 0,
+     "costUSD": 0.00200874,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 205,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6678,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "sangre",
+   "eq": 9107.400000000001,
+   "usd": 0.0009107400000000002,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 370,
+     "cacheReadInputTokens": 42254,
+     "cacheCreationInputTokens": 1513,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009107400000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 157,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1513,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "receta",
+   "eq": 7161.6,
+   "usd": 0.0007161600000000001,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Según tu nota del 2 de abril de 2026, la doctora Fuentes te recetó **loratadina 10 mg, una al día**, para los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 418,
+     "cacheReadInputTokens": 12016,
+     "cacheCreationInputTokens": 1933,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007161600000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 181,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1933,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "receta",
+   "eq": 9801.2,
+   "usd": 0.0009801200000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 303,
+     "cacheReadInputTokens": 27462,
+     "cacheCreationInputTokens": 2767,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009801200000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 51,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2767,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "arriendo",
+   "eq": 6398.5,
+   "usd": 0.00063985,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Pagas 320 lucas al mes de arriendo del departamento, más 45 lucas de gastos comunes (según 10 Agenda/Departamento.md).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 161,
+     "cacheReadInputTokens": 17355,
+     "cacheCreationInputTokens": 1927,
+     "webSearchRequests": 0,
+     "costUSD": 0.00063985,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1927,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "arriendo",
+   "eq": 7543.1,
+   "usd": 0.00075431,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Departamento\", pagas 320 lucas al mes de arriendo, y los gastos comunes son 45 lucas aparte (`10 Agenda/Departamento.md`, sección Gastos fijos).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 182,
+     "cacheReadInputTokens": 27671,
+     "cacheCreationInputTokens": 1931,
+     "webSearchRequests": 0,
+     "costUSD": 0.00075431,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1931,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "receta",
+   "eq": 11625.900000000001,
+   "usd": 0.00116259,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu diario del 2 de abril de 2026 (`01 Diario/2026-04-02.md`), la doctora Fuentes te recetó **loratadina 10 mg, una al día**, por los estornudos de primavera. Es una nota de hace unos meses, así que conviene confirmar con ella si sigue vigente.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 541,
+     "cacheReadInputTokens": 43009,
+     "cacheCreationInputTokens": 2307,
+     "webSearchRequests": 0,
+     "costUSD": 0.00116259,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 215,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2307,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "arriendo",
+   "eq": 7100,
+   "usd": 0.00071,
+   "vueltas": 2,
+   "bien": false,
+   "respuesta": "Tus notas dicen que pagaste el arriendo en varios días de 2025 (por ejemplo, el 25 de enero y el 28 de enero), pero no mencionan el monto.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 297,
+     "cacheReadInputTokens": 12010,
+     "cacheCreationInputTokens": 2205,
+     "webSearchRequests": 0,
+     "costUSD": 0.00071,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 70,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2205,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "nota-final",
+   "eq": 21272.3,
+   "usd": 0.00212723,
+   "vueltas": 8,
+   "bien": true,
+   "respuesta": "Cerraste Física con un **5,8**, sin examen de repetición (según \"08 Académico/Física/Cierre del semestre.md\").",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 649,
+     "cacheReadInputTokens": 78053,
+     "cacheCreationInputTokens": 5106,
+     "webSearchRequests": 0,
+     "costUSD": 0.00212723,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 63,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5106,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "nota-final",
+   "eq": 25420.5,
+   "usd": 0.0025420499999999997,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Aprobaste Física con un 5,8, según la nota \"Cierre del semestre\" de tu carpeta de Física.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 811,
+     "cacheReadInputTokens": 42535,
+     "cacheCreationInputTokens": 8551,
+     "webSearchRequests": 0,
+     "costUSD": 0.0025420499999999997,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 106,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8551,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "plural",
+   "eq": 16443.6,
+   "usd": 0.0016443599999999999,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Trote dominical\", tus trotes de los domingos son vueltas largas por la costanera de **12 km** a ritmo suave.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 513,
+     "cacheReadInputTokens": 12026,
+     "cacheCreationInputTokens": 6336,
+     "webSearchRequests": 0,
+     "costUSD": 0.0016443599999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 205,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6336,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "nota-final",
+   "eq": 17232.7,
+   "usd": 0.00172327,
+   "vueltas": 6,
+   "bien": false,
+   "respuesta": "No encuentro tu nota final de Física en la bóveda. Las notas de Física que aparecen (clases 46 a 298) solo tienen repasos y dudas, sin calificaciones.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 535,
+     "cacheReadInputTokens": 40517,
+     "cacheCreationInputTokens": 5249,
+     "webSearchRequests": 0,
+     "costUSD": 0.00172327,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 115,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5249,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "plural",
+   "eq": 6946.1,
+   "usd": 0.00069461,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota \"Trote dominical\", tu vuelta larga del domingo por la costanera es de 12 km a ritmo suave. La nota no dice cuántos domingos suman en total.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 449,
+     "cacheReadInputTokens": 17371,
+     "cacheCreationInputTokens": 1480,
+     "webSearchRequests": 0,
+     "costUSD": 0.00069461,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 281,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1480,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "dos-saltos",
+   "eq": 7379.9,
+   "usd": 0.00073799,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus notas, Rocío, que te enseñó masa madre en un taller, se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 255,
+     "cacheReadInputTokens": 27009,
+     "cacheCreationInputTokens": 1699,
+     "webSearchRequests": 0,
+     "costUSD": 0.00073799,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 29,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1699,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "dos-saltos",
+   "eq": 9107.3,
+   "usd": 0.0009107300000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus notas, Rocío, la panadera que te enseñó a hacer pan de masa madre en un taller, se fue a vivir a **Osorno** el año pasado (`12 Conocimiento/Rocío.md`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 288,
+     "cacheReadInputTokens": 42473,
+     "cacheCreationInputTokens": 1707,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009107300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 29,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1707,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "plural",
+   "eq": 14007.6,
+   "usd": 0.00140076,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Tu nota \"Trote dominical\" dice que cada trote es una vuelta larga por la costanera de **12 km** a ritmo suave. No encuentro otros registros de trotes de domingo con kilómetros, así que no puedo sumar un total: si hiciste más trotes, no quedaron anotados en tu bóveda.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 606,
+     "cacheReadInputTokens": 58636,
+     "cacheCreationInputTokens": 2553,
+     "webSearchRequests": 0,
+     "costUSD": 0.00140076,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 225,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2553,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "horario",
+   "eq": 9953.1,
+   "usd": 0.0009953100000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tus notas (`10 Agenda/Equipo.md`), la reunión semanal del equipo es los martes a las 16:30. Antes era a las 10:00 por videollamada, y se movió desde marzo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 475,
+     "cacheReadInputTokens": 20221,
+     "cacheCreationInputTokens": 2775,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009953100000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 152,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2775,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "horario",
+   "eq": 7162.3,
+   "usd": 0.00071623,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota *Agenda/Equipo*, la reunión semanal es los martes a las 16:30, desde el cambio de marzo (antes era a las 10:00, también por videollamada). La nota no indica el año del cambio, así que conviene confirmar que siga vigente.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 318,
+     "cacheReadInputTokens": 17383,
+     "cacheCreationInputTokens": 1915,
+     "webSearchRequests": 0,
+     "costUSD": 0.00071623,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 90,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1915,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "horario",
+   "eq": 13840.400000000001,
+   "usd": 0.00138404,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "La reunión semanal del equipo es el martes a las 16:30, según la sección \"Cambios\" de tu nota de Agenda. Esa nota dice que se movió desde marzo, pero la sección principal todavía dice 10:00, así que conviene actualizarla.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 617,
+     "cacheReadInputTokens": 58654,
+     "cacheCreationInputTokens": 2441,
+     "webSearchRequests": 0,
+     "costUSD": 0.00138404,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 248,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2441,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "dos-saltos",
+   "eq": 13634.6,
+   "usd": 0.00136346,
+   "vueltas": 8,
+   "bien": true,
+   "respuesta": "Según tus notas, la persona que te enseñó a hacer masa madre es Rocío, que se fue a vivir a Osorno el año pasado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 14,
+     "outputTokens": 954,
+     "cacheReadInputTokens": 47126,
+     "cacheCreationInputTokens": 2069,
+     "webSearchRequests": 0,
+     "costUSD": 0.00136346,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 139,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2069,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "mudanza",
+   "eq": 5888.9,
+   "usd": 0.00058889,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Las tres herramientas que tienes que llevar a la mudanza, según la sección \"Llevar\" de *Cambio de casa*, son: taladro, nivel y huincha de medir.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 134,
+     "cacheReadInputTokens": 17369,
+     "cacheCreationInputTokens": 1739,
+     "webSearchRequests": 0,
+     "costUSD": 0.00058889,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1739,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "mudanza",
+   "eq": 11824.9,
+   "usd": 0.00118249,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según la nota \"Cambio de casa\", las tres herramientas que tienes que llevar son: taladro, nivel y huincha de medir.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 554,
+     "cacheReadInputTokens": 28849,
+     "cacheCreationInputTokens": 3081,
+     "webSearchRequests": 0,
+     "costUSD": 0.00118249,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 63,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3081,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "mudanza",
+   "eq": 14783.900000000001,
+   "usd": 0.00147839,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Las tres herramientas que tienes anotadas para llevar a la mudanza son el **taladro**, el **nivel** y la **huincha de medir**. Están en la sección \"Llevar\" de tu nota *Cambio de casa* (10 Agenda).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 545,
+     "cacheReadInputTokens": 59209,
+     "cacheCreationInputTokens": 3065,
+     "webSearchRequests": 0,
+     "costUSD": 0.00147839,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 146,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3065,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "sangre",
+   "eq": 9299.8,
+   "usd": 0.0009299800000000001,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 409,
+     "cacheReadInputTokens": 36488,
+     "cacheCreationInputTokens": 1799,
+     "webSearchRequests": 0,
+     "costUSD": 0.0009299800000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 120,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1799,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "sangre",
+   "eq": 8534.400000000001,
+   "usd": 0.00085344,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 243,
+     "cacheReadInputTokens": 42254,
+     "cacheCreationInputTokens": 1544,
+     "webSearchRequests": 0,
+     "costUSD": 0.00085344,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 28,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1544,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "sangre",
+   "eq": 17422.1,
+   "usd": 0.0017422100000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 584,
+     "cacheReadInputTokens": 18681,
+     "cacheCreationInputTokens": 6314,
+     "webSearchRequests": 0,
+     "costUSD": 0.0017422100000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 266,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6314,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  }
+ ]
+}

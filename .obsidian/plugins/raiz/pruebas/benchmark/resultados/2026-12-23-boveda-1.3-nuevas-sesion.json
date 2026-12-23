@@ -1,0 +1,1313 @@
+{
+ "fecha": "2026-12-23T13:46:32.190Z",
+ "modelo": "haiku",
+ "banco": "nuevas",
+ "sesion": true,
+ "notas": 300,
+ "reps": 5,
+ "resumen": {
+  "con": {
+   "n": 5,
+   "errores": 0,
+   "aciertos": 39,
+   "pares": 5,
+   "eq": 41394.44,
+   "vueltas": 19.2,
+   "usd": 0.02069722,
+   "cambio": -27.010024245095877,
+   "desvio": 6.409379862678787
+  },
+  "con+reglas": {
+   "n": 5,
+   "errores": 0,
+   "aciertos": 39,
+   "pares": 5,
+   "eq": 54128,
+   "vueltas": 25.6,
+   "usd": 0.027064000000000005,
+   "cambio": -4.557196385276619,
+   "desvio": 5.632586767459176
+  },
+  "sin": {
+   "n": 5,
+   "errores": 0,
+   "aciertos": 30,
+   "pares": 5,
+   "eq": 56712.5,
+   "vueltas": 19.8,
+   "usd": 0.028356250000000003,
+   "cambio": 0,
+   "desvio": 0
+  }
+ },
+ "filas": [
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 38946.7,
+   "usd": 0.00389467,
+   "vueltas": 19,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2026-04-02, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\", pagas 320 lucas al mes de arriendo, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8 y sin examen de repetición, según tu nota \"Cierre del semestre\"."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" registra una vuelta larga por la costanera de 12 km a ritmo suave. Solo aparece ese registro, así que no puedo sumar los trotes de todos los domingos."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tu nota \"Rocío\", ella es panadera y se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Tu nota \"Equipo\" dice que desde marzo la reunión semanal se movió a las 16:30, el mismo día (martes), en lugar de las 10:00 por videollamada que figuraba antes."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cambio de casa\", las tres herramientas que tienes que llevar son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"médico receta alergia medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"antihistamínico loratadina cetirizina desloratadina receta doctor tratamiento alergia\",\"limite\":10}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo renta mensual pago departamento\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé ramo calificación\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro ciudad vive\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambió\"}",
+    "mudanza: boveda.seccion {\"nota\":\"Cambio de casa\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo sangre tipo RH factor\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 1482,
+     "cacheReadInputTokens": 209127,
+     "cacheCreationInputTokens": 5293,
+     "webSearchRequests": 0,
+     "costUSD": 0.00389467,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 229,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5293,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 50491.2,
+   "usd": 0.00504912,
+   "vueltas": 25,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas ningún remedio recetado para la alergia. Lo único que aparece es una mención en el diario del 12 de febrero de 2025, en la sección de Entrenamiento: \"Tuve algo de alergia.\" No hay nada sobre un médico ni un medicamento."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\" (sección Gastos fijos), el depto sale 320 lucas al mes, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8, sin examen de repetición, según tu nota \"Cierre del semestre\" en 08 Académico/Física."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" (09 Entrenamiento) dice: vuelta larga por la costanera de 12 km a ritmo suave. Esa nota solo registra un trote, así que no puedo sumar el total de tus domingos."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, la panadera que te enseñó masa madre en un taller, se fue a vivir a Osorno el año pasado, según tu nota \"Rocío\" (12 Conocimiento). Esa nota no dice si sigue viviendo ahí hoy."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Ahora la reunión semanal es a las 16:30, el mismo día (martes), según tu nota \"Equipo\" en 10 Agenda, sección Cambios. Antes era a las 10:00 por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cambio de casa\" (10 Agenda, sección Llevar), las tres herramientas son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"receta médico alergia medicamento tratamiento\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia antihistamínico recetado\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia\",\"limite\":10}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"alquiler renta mensual departamento gasto\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"física calificación promedio ramo\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros\"}",
+    "plural: boveda.buscar {\"consulta\":\"correr domingo km running\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó maestro profesora aprendí pan\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío taller ciudad vive\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión equipo\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo sangre tipo RH\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre donante factor\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 36,
+     "outputTokens": 1970,
+     "cacheReadInputTokens": 245232,
+     "cacheCreationInputTokens": 8041,
+     "webSearchRequests": 0,
+     "costUSD": 0.00504912,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 258,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8041,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 55580.100000000006,
+   "usd": 0.005558010000000001,
+   "vueltas": 19,
+   "bien": 6,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas dicen que pagaste el arriendo, pero no indican el monto en ninguna parte."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "Tus notas no registran tu nota final de Física. Solo hay notas de clases (Clase 22 a Clase 298) en `08 Académico/Física/`, sin calificaciones."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que es una vuelta larga por la costanera de 12 km a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, Rocío te enseñó a hacer masa madre en un taller, y ella vive en Osorno (se mudó allí el año pasado)."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\" en `10 Agenda/`, desde marzo la reunión semanal se movió a las 16:30, el mismo día de siempre."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" en `10 Agenda/` lista para llevar: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: Grep {\"pattern\":\"(?i)alerg|antihist|loratadina|cetirizina|receta|recet\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true}",
+    "arriendo: Grep {\"pattern\":\"(?i)arriendo|arrendo|renta|alquiler\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)f[ií]sica\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)aprob|nota final|calificaci|promedio\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":50}",
+    "plural: Grep {\"pattern\":\"(?i)trote|trot|km|kil[oó]metro|correr|corrí\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":100}",
+    "dos-saltos: Grep {\"pattern\":\"(?i)masa madre|levadura|panader|pan\\\\b\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":100}",
+    "dos-saltos: Read {\"file_path\":\"/sin-1/12 Conocimiento/Masa madre.md\"}",
+    "horario: Grep {\"pattern\":\"(?i)reuni[oó]n|equipo|semanal\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":100}",
+    "mudanza: Grep {\"pattern\":\"(?i)mudanza|mudar|herramienta|llevar\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":100}",
+    "mudanza: Read {\"file_path\":\"/sin-1/10 Agenda/Cambio de casa.md\"}",
+    "sangre: Grep {\"pattern\":\"(?i)sangu|sangre|grupo|tipo de sangre|RH|[ABO][+-]\\\\b\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":100}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 2294,
+     "cacheReadInputTokens": 217901,
+     "cacheCreationInputTokens": 11141,
+     "webSearchRequests": 0,
+     "costUSD": 0.005558010000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 171,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 11141,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 54170.5,
+   "usd": 0.0054170500000000005,
+   "vueltas": 23,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó **loratadina 10 mg, una al día**, por los estornudos de primavera (`01 Diario/2026-04-02.md`, sección Salud)."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\" (`10 Agenda/Departamento.md`, sección Gastos fijos), el arriendo es de **320 lucas mensuales**, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un **5,8**, sin examen de repetición (`08 Académico/Física/Cierre del semestre.md`)."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" (`09 Entrenamiento/Trote dominical.md`) dice que la vuelta larga por la costanera tiene **12 km** a ritmo suave. Solo encontré esa cifra, así que no puedo confirmar si es la misma en todos tus domingos."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tu nota \"Rocío\" (`12 Conocimiento/Rocío.md`), la panadera que te enseñó masa madre en un taller se fue a vivir a **Osorno** el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "La reunión semanal del equipo ahora es a las **16:30**, el mismo día (martes), desde marzo. Tu nota \"Equipo\" (`10 Agenda/Equipo.md`, sección Cambios) lo registra así; la sección \"Reunión semanal\" todavía dice 10:00, pero está desactualizada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cambio de casa\" (`10 Agenda/Cambio de casa.md`, sección Llevar), las tres herramientas son: **taladro, nivel y huincha de medir**."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"receta médico alergia medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia antihistamínico receta\"}",
+    "receta: boveda.buscar {\"consulta\":\"loratadina cetirizina desloratadina prednisona gotas nariz\"}",
+    "receta: boveda.buscar {\"consulta\":\"doctora consulta salud tratamiento alergias polen\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo renta alquiler mensual pago departamento\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobado calificación\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"ramo Física examen promedio semestre notas acta\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro ciudad\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío taller vive ciudad\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio\"}",
+    "mudanza: boveda.seccion {\"nota\":\"Cambio de casa\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo sangre tipo RH factor\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 42,
+     "outputTokens": 1943,
+     "cacheReadInputTokens": 291695,
+     "cacheCreationInputTokens": 7622,
+     "webSearchRequests": 0,
+     "costUSD": 0.0054170500000000005,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 237,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7622,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 52995.5,
+   "usd": 0.005299549999999999,
+   "vueltas": 19,
+   "bien": 5,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del 2 de abril de 2026, la doctora Fuentes te recetó loratadina de 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas dicen que pagaste el arriendo, pero no indican el monto. Solo aparece la frase \"Pagué el arriendo\" en entradas del diario de enero a octubre de 2025."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "Tus notas tienen registros de clases de Física, pero no mencionan tu nota final ni que hayas aprobado la materia."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Según tu nota \"Trote dominical\", el trote de los domingos es una vuelta larga por la costanera de 12 km a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, Rocío, quien te enseñó a hacer pan de masa madre en un taller, se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\" en Agenda, desde marzo la reunión semanal se movió a las 16:30, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas ninguna lista de herramientas para la mudanza. Lo único que aparece son entradas del diario de enero a octubre de 2025 que dicen \"Seguí con la mudanza\", sin mencionar herramientas."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: Grep {\"pattern\":\"(?i)(alergia|antihistam|loratadina|cetirizina|receta|remedio|medicament)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "arriendo: Grep {\"pattern\":\"(?i)(arriendo|arrendo|alquiler|renta)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)(física|fisica)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)(nota final|aprob|calificaci|examen final)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "plural: Grep {\"pattern\":\"(?i)(trote|trot|corr|km|kilómetro|kilometro)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Read {\"file_path\":\"/sin-2/12 Conocimiento/Masa madre.md\"}",
+    "dos-saltos: Grep {\"pattern\":\"Rocío\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Read {\"file_path\":\"/sin-2/12 Conocimiento/Rocío.md\"}",
+    "horario: Grep {\"pattern\":\"(?i)(reunión|reunion)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "mudanza: Grep {\"pattern\":\"(?i)(mudanza|mudar|herramienta)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}",
+    "sangre: Grep {\"pattern\":\"(?i)(sangu|sangre|grupo sanguíneo|\\\\b(A|B|AB|O)[+-]\\\\b|RH)\",\"path\":\"/sin-2\",\"output_mode\":\"content\",\"-n\":true}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 2030,
+     "cacheReadInputTokens": 211815,
+     "cacheCreationInputTokens": 10813,
+     "webSearchRequests": 0,
+     "costUSD": 0.005299549999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 14,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10813,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 44227.100000000006,
+   "usd": 0.00442271,
+   "vueltas": 20,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\" (Agenda), el depto sale 320 lucas al mes, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cierre del semestre\" (Académico/Física), cerraste el ramo con un 5,8 y sin dar examen de repetición."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Según tu nota \"Trote dominical\" (Entrenamiento), la vuelta larga por la costanera son 12 km a ritmo suave. Es lo único que encontré sobre tus trotes de los domingos, así que no puedo sumar un total."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": false,
+     "respuesta": "Tu nota \"Masa madre\" dice solo que te enseñó Rocío en un taller. No menciona en qué ciudad vive."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\" (Agenda), la reunión semanal es los martes, y desde marzo se movió a las 16:30 (antes era a las 10:00 por videollamada). Tu nota no indica si ese cambio ocurrió después de marzo, así que no puedo confirmar si ese horario sigue vigente."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cambio de casa\" (sección Llevar), las tres herramientas son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"médico receta alergia remedio medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia antihistamínico loratadina cetirizina receta doctor tratamiento\",\"limite\":10}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo renta mensual pago departamento\",\"limite\":10}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé calificación examen\",\"limite\":10}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr\",\"limite\":10}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro ciudad vive\",\"limite\":10}",
+    "dos-saltos: boveda.seccion {\"nota\":\"12 Conocimiento/Masa madre.md\"}",
+    "dos-saltos: boveda.seccion {\"nota\":\"12 Conocimiento/Masa madre.md\",\"titulo\":\"Masa madre\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio cambió\",\"limite\":10}",
+    "mudanza: boveda.seccion {\"nota\":\"10 Agenda/Cambio de casa.md\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo tipo de sangre factor RH\",\"limite\":10}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\",\"limite\":10}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 2024,
+     "cacheReadInputTokens": 224391,
+     "cacheCreationInputTokens": 5814,
+     "webSearchRequests": 0,
+     "costUSD": 0.00442271,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 412,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5814,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 55734.2,
+   "usd": 0.00557342,
+   "vueltas": 20,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Tus notas dicen que el departamento sale 320 lucas al mes, y los gastos comunes son 45 lucas aparte. Eso está en \"10 Agenda/Departamento.md\"."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8, según la nota \"Cierre del semestre\" en \"08 Académico/Física\". No dice si lo aprobaste, pero no mencionas examen de repetición."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera tiene 12 km, a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Tus notas dicen que te enseñó Rocío, quien se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\", desde marzo la reunión semanal es los martes a las 16:30, el mismo día en que antes era a las 10:00, por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Las tres herramientas de tu nota \"Cambio de casa\" son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: Grep {\"pattern\":\"(?i)alergi|receta|recet|medicament|antihist|loratadina|cetirizina|desloratadina|fexofenadina\",\"path\":\"/sin-3\",\"output_mode\":\"content\",\"-n\":true}",
+    "receta: Glob {\"pattern\":\"**/*.md\",\"path\":\"/sin-3\"}",
+    "arriendo: Grep {\"pattern\":\"(?i)arriendo|arrendo|renta|alquiler\",\"path\":\"/sin-3\",\"output_mode\":\"content\",\"-n\":true}",
+    "arriendo: Read {\"file_path\":\"/sin-3/10 Agenda/Departamento.md\"}",
+    "arriendo: Read {\"file_path\":\"/sin-3/10 Agenda/Cambio de casa.md\"}",
+    "nota-final: Read {\"file_path\":\"/sin-3/08 Académico/Física/Cierre del semestre.md\"}",
+    "nota-final: Read {\"file_path\":\"/sin-3/08 Académico/Física/Calendario.md\"}",
+    "plural: Read {\"file_path\":\"/sin-3/09 Entrenamiento/Trote dominical.md\"}",
+    "dos-saltos: Read {\"file_path\":\"/sin-3/12 Conocimiento/Masa madre.md\"}",
+    "dos-saltos: Read {\"file_path\":\"/sin-3/12 Conocimiento/Rocío.md\"}",
+    "horario: Read {\"file_path\":\"/sin-3/10 Agenda/Equipo.md\"}",
+    "sangre: Grep {\"pattern\":\"(?i)sangu|sangre|grupo sangu|\\\\b(A|B|AB|O)[+-]\\\\b|RH\",\"path\":\"/sin-3\",\"output_mode\":\"content\",\"-n\":true}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 32,
+     "outputTokens": 2024,
+     "cacheReadInputTokens": 228462,
+     "cacheCreationInputTokens": 11368,
+     "webSearchRequests": 0,
+     "costUSD": 0.00557342,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 349,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 11368,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 42063,
+   "usd": 0.004206300000000001,
+   "vueltas": 20,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina de 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Tus notas dicen que el departamento sale 320 lucas mensuales, más 45 lucas de gastos comunes (en \"Agenda/Departamento\", sección Gastos fijos). No indican la fecha de esa cifra, así que podría haber cambiado."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste el ramo de Física con un 5,8, sin dar examen de repetición (nota \"Cierre del semestre\", en 08 Académico/Física)."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" (09 Entrenamiento) solo registra una vuelta larga por la costanera de 12 km a ritmo suave, y no hay un total acumulado de los domingos."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, que te enseñó en un taller, se fue a vivir a Osorno el año pasado, según su nota en 12 Conocimiento/Rocío. La nota no dice si ella sigue viviendo ahí."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según la nota Equipo (10 Agenda), desde marzo la reunión semanal se movió a las 16:30, el mismo día (martes). Antes era a las 10:00 por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Para la mudanza tienes que llevar un taladro, un nivel y una huincha de medir (nota \"Cambio de casa\", sección Llevar)."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"alergia remedio receta médico medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"antihistamínico loratadina cetirizina antialérgico receta doctor tratamiento\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo renta alquiler mensual pago departamento\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé examen calificación\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro ciudad vive\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío taller ciudad\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio cambió\"}",
+    "mudanza: boveda.seccion {\"nota\":\"Cambio de casa\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo sangre tipo RH factor\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 1724,
+     "cacheReadInputTokens": 222650,
+     "cacheCreationInputTokens": 5569,
+     "webSearchRequests": 0,
+     "costUSD": 0.004206300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 318,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5569,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 4,
+   "id": "sesion",
+   "eq": 37919.4,
+   "usd": 0.00379194,
+   "vueltas": 18,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del 2 de abril de 2026 (Diario), la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\" (Agenda), el depto sale 320 lucas mensuales, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8, según la nota \"Cierre del semestre\" en Académico/Física, y no diste examen de repetición."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" (Entrenamiento) registra una vuelta larga por la costanera de 12 km a ritmo suave. No encontré otros registros de trotes de domingo, así que no puedo darte un total."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, la panadera que te enseñó masa madre en un taller, se fue a vivir a Osorno el año pasado, según su nota \"Rocío\" en Conocimiento."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Desde marzo la reunión semanal del equipo se movió a las 16:30, el mismo día (martes), según la sección \"Cambios\" de la nota Equipo en Agenda. Antes era a las 10:00 por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según la sección \"Llevar\" de la nota \"Cambio de casa\" (Agenda), las tres herramientas son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"alergia medicamento receta médico remedio\"}",
+    "receta: boveda.buscar {\"consulta\":\"antihistamínico loratadina cetirizina desloratadina receta doctor tratamiento alergias\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo arrendo renta pago mensual departamento\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé ramo calificación\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr domingos\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro ciudad vive\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio cambió\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo sangre tipo RH factor\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 36,
+     "outputTokens": 1528,
+     "cacheReadInputTokens": 197034,
+     "cacheCreationInputTokens": 5270,
+     "webSearchRequests": 0,
+     "costUSD": 0.00379194,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 314,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5270,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 53022.5,
+   "usd": 0.0053022500000000005,
+   "vueltas": 23,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó **loratadina 10 mg, una al día**, por los estornudos de primavera (`01 Diario/2026-04-02.md`, sección Salud)."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota `10 Agenda/Departamento.md`, el departamento sale **320 lucas mensuales**, más **45 lucas** de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste el ramo de Física con un **5,8**, sin dar examen de repetición (`08 Académico/Física/Cierre del semestre.md`)."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera es de **12 km** a ritmo suave (`09 Entrenamiento/Trote dominical.md`). Esa es la única cifra que aparece en tus notas; no encontré un registro de cada domingo, así que no puedo sumar el total."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tu nota `12 Conocimiento/Rocío.md`, Rocío, la panadera que te enseñó masa madre en un taller, **se fue a vivir a Osorno** el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "La reunión semanal del equipo es ahora a las **16:30** el martes, según la sección \"Cambios\" de `10 Agenda/Equipo.md`. Antes era a las 10:00 por videollamada, pero desde marzo se movió a esa hora, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Las tres herramientas que tienes que llevar a la mudanza son el **taladro**, el **nivel** y la **huincha de medir** (`10 Agenda/Cambio de casa.md`, sección Llevar)."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"receta médico alergia medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia antihistamínico tratamiento recetado\"}",
+    "receta: boveda.buscar {\"consulta\":\"loratadina cetirizina desloratadina prednisona budesonida espray nasal jarabe\"}",
+    "receta: boveda.buscar {\"consulta\":\"doctor consulta salud receta pastilla\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo renta mensual pago departamento\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé calificación\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"ramo Física aprobado promedio examen certificado notas semestre\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro ciudad\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío taller ciudad vive\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio\"}",
+    "mudanza: boveda.seccion {\"nota\":\"10 Agenda/Cambio de casa.md\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo tipo de sangre RH\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre factor RH A+ O- B+ AB\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 2009,
+     "cacheReadInputTokens": 275195,
+     "cacheCreationInputTokens": 7709,
+     "webSearchRequests": 0,
+     "costUSD": 0.0053022500000000005,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 297,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7709,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 4,
+   "id": "sesion",
+   "eq": 54689.600000000006,
+   "usd": 0.005468960000000001,
+   "vueltas": 28,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\", el arriendo sale 320 lucas al mes, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8, sin dar examen de repetición, según tu nota \"Cierre del semestre\"."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que tu vuelta larga por la costanera es de 12 km a ritmo suave. Esa es la única distancia que aparece; no encuentro un registro de cada salida."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, la panadera que te enseñó masa madre en un taller, se fue a vivir a Osorno el año pasado, según tu nota \"Rocío\"."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\", la reunión semanal se movió desde marzo a las 16:30, el mismo día (martes), en vez de las 10:00 por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cambio de casa\", en la sección \"Llevar\" están el taladro, el nivel y la huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"receta médico alergia medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia tratamiento antihistamínico recetado\"}",
+    "receta: boveda.buscar {\"consulta\":\"loratadina cetirizina desloratadina prednisona inhalador nasal\"}",
+    "receta: boveda.buscar {\"consulta\":\"doctor consulta cita salud receta pastillas\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo pago mensual renta departamento\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"gasto arriendo casa alquiler\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé examen calificación\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"ramo física promedio final nota\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km correr\"}",
+    "plural: boveda.buscar {\"consulta\":\"running domingos largo distancia km\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro clase\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"panadero amigo me enseñó pan ciudad vive\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión equipo cambió horario nueva hora\"}",
+    "mudanza: boveda.seccion {\"nota\":\"10 Agenda/Cambio de casa.md\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo tipo de sangre RH\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre factor Rh A+ O- B+ AB\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguineo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 2158,
+     "cacheReadInputTokens": 265896,
+     "cacheCreationInputTokens": 8636,
+     "webSearchRequests": 0,
+     "costUSD": 0.005468960000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 287,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8636,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 4,
+   "id": "sesion",
+   "eq": 54316.4,
+   "usd": 0.005431640000000001,
+   "vueltas": 19,
+   "bien": 6,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas dicen que pagaste el arriendo, pero no indican el monto. Solo aparece \"Pagué el arriendo\" en entradas del diario entre enero y octubre de 2025, sin cifras."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8 y no tuviste que dar examen de repetición, según la nota \"Cierre del semestre\" de la carpeta Académico/Física."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera tiene 12 km a ritmo suave. No hay registros de otros trotes de domingo con distancias."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, Rocío, la panadera que te enseñó en un taller, se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Desde marzo, según tu nota \"Equipo\" en Agenda, la reunión semanal se movió a las 16:30, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas ninguna lista de herramientas para la mudanza. Solo aparecen entradas del diario entre enero y octubre de 2025 que dicen \"Seguí con la mudanza\", sin mencionar herramientas."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: Grep {\"pattern\":\"(?i)(alergia|antihistam|loratadina|cetirizina|receta|remedio|medicament)\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "arriendo: Grep {\"pattern\":\"(?i)(arriendo|renta|alquiler|rent)\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)(física|fisica)\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)(nota|aprob|calificaci|final|examen)\",\"path\":\"/sin-4/08 Académico\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":50}",
+    "plural: Grep {\"pattern\":\"(?i)(trote|domingo|km|kilómetro|kilometro)\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Read {\"file_path\":\"/sin-4/12 Conocimiento/Masa madre.md\"}",
+    "dos-saltos: Grep {\"pattern\":\"Rocío\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Read {\"file_path\":\"/sin-4/12 Conocimiento/Rocío.md\"}",
+    "horario: Grep {\"pattern\":\"(?i)reuni[oó]n\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "mudanza: Grep {\"pattern\":\"(?i)(mudanza|herramienta)\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}",
+    "sangre: Grep {\"pattern\":\"(?i)(sangu|sanguín|grupo sanguíneo|\\\\b(A|B|AB|O)[+-]\\\\b|Rh)\",\"path\":\"/sin-4\",\"output_mode\":\"content\",\"-n\":true}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 2152,
+     "cacheReadInputTokens": 214724,
+     "cacheCreationInputTokens": 11023,
+     "webSearchRequests": 0,
+     "costUSD": 0.005431640000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 91,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 11023,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 5,
+   "id": "sesion",
+   "eq": 58266.2,
+   "usd": 0.005826619999999999,
+   "vueltas": 29,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026 (sección Salud), la doctora Fuentes te recetó **loratadina 10 mg, una al día**, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\" (sección Gastos fijos), el arriendo sale **320 lucas al mes**, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un **5,8**, sin examen de repetición, según tu nota \"Cierre del semestre\" en 08 Académico/Física."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" (09 Entrenamiento) dice que la vuelta larga por la costanera es de **12 km a ritmo suave**. No veo un registro de cada domingo, así que no puedo sumar el total."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, la panadera que te enseñó masa madre en un taller, **se fue a vivir a Osorno** el año pasado, según su nota en 12 Conocimiento."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "La reunión semanal del equipo es ahora los **martes a las 16:30**. Tu nota \"Equipo\" (10 Agenda) dice que desde marzo se movió desde las 10:00, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Las tres herramientas que tienes anotadas para llevar a la mudanza son el **taladro**, el **nivel** y la **huincha de medir**, según la sección \"Llevar\" de tu nota \"Cambio de casa\" (10 Agenda)."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"receta médico alergia medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia tratamiento antihistamínico receta\"}",
+    "receta: boveda.buscar {\"consulta\":\"alergia\",\"limite\":10}",
+    "receta: boveda.buscar {\"consulta\":\"doctor consulta cita salud pastilla\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"pago mensual alquiler departamento gasto común\"}",
+    "arriendo: boveda.seccion {\"nota\":\"10 Agenda/Departamento.md\",\"titulo\":\"Gastos fijos\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"calificación examen física promedio ramo\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros\"}",
+    "plural: boveda.buscar {\"consulta\":\"correr domingo km rodaje\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó aprendí pan maestro\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre pan clase taller ciudad vive\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión equipo semanal\"}",
+    "mudanza: boveda.seccion {\"nota\":\"10 Agenda/Cambio de casa.md\",\"titulo\":\"Llevar\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo sangre tipo RH\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sanguíneo\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}",
+    "sangre: boveda.buscar {\"consulta\":\"donante salud ficha médica\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 2255,
+     "cacheReadInputTokens": 284052,
+     "cacheCreationInputTokens": 9273,
+     "webSearchRequests": 0,
+     "costUSD": 0.005826619999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 226,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 9273,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 5,
+   "id": "sesion",
+   "eq": 43816,
+   "usd": 0.004381599999999999,
+   "vueltas": 19,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota Departamento, pagas 320 lucas al mes de arriendo, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cierre del semestre\" de Física, cerraste el ramo con un 5,8."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" registra una vuelta larga por la costanera de 12 km a ritmo suave. No encontré otros registros de trotes dominicales, así que no puedo sumar un total."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, quien te enseñó masa madre en un taller, según tu nota \"Rocío\" vive en Osorno; se fue allí el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Desde marzo la reunión semanal del equipo se movió a las 16:30, el mismo día (martes), según tu nota Equipo. Antes era a las 10:00 por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cambio de casa\", sección Llevar, las tres herramientas son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: boveda.buscar {\"consulta\":\"médico receta remedio alergia medicamento\"}",
+    "receta: boveda.buscar {\"consulta\":\"antihistamínico loratadina cetirizina alergia tratamiento doctor receta\"}",
+    "arriendo: boveda.buscar {\"consulta\":\"arriendo arrendo renta mensual pago departamento\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"Física nota final aprobé calificación\"}",
+    "nota-final: boveda.buscar {\"consulta\":\"ramo Física promedio examen aprobado 4,0 notas semestre\"}",
+    "plural: boveda.buscar {\"consulta\":\"trote domingo kilómetros km corrida running\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"masa madre enseñó pan aprendí de amigo panadero ciudad vive\"}",
+    "dos-saltos: boveda.buscar {\"consulta\":\"Rocío taller ciudad\"}",
+    "horario: boveda.buscar {\"consulta\":\"reunión semanal equipo hora cambio cambió\"}",
+    "sangre: boveda.buscar {\"consulta\":\"grupo sanguíneo tipo de sangre RH factor\"}",
+    "sangre: boveda.buscar {\"consulta\":\"sangre\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 1671,
+     "cacheReadInputTokens": 222110,
+     "cacheCreationInputTokens": 6606,
+     "webSearchRequests": 0,
+     "costUSD": 0.004381599999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 431,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6606,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 5,
+   "id": "sesion",
+   "eq": 64936.3,
+   "usd": 0.006493630000000001,
+   "vueltas": 22,
+   "bien": 5,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": false,
+     "respuesta": "Tus notas no mencionan ningún medicamento recetado para la alergia. Solo aparece en varias entradas del diario de 2025 con la frase \"Tuve algo de alergia\", sin más detalle."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas no dicen cuánto pagas de arriendo. Solo aparece en el diario de 2025, en entradas como \"Pagué el arriendo\", sin ningún monto."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "Tus notas no registran una nota final de Física. Las notas de esa carpeta son solo resúmenes de clases, sin calificaciones ni menciones a aprobación."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que es una vuelta larga por la costanera de 12 km a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, quien te enseñó a hacer masa madre fue Rocío, en un taller. Su nota dice que es panadera y que se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\", la reunión semanal es los martes, y desde marzo se movió de las 10:00 a las 16:30, el mismo día. Es por videollamada."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" indica que tienes que llevar un taladro, un nivel y una huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "receta: Grep {\"pattern\":\"(?i)(alergi|receta|recet|medicament|antihistam|remedio)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true}",
+    "arriendo: Grep {\"pattern\":\"(?i)(arriendo|renta|alquiler|rent)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true}",
+    "nota-final: Grep {\"pattern\":\"(?i)(f[ií]sica|nota|calificaci|aprob)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true}",
+    "plural: Grep {\"pattern\":\"(?i)(trote|correr|corrí|km|kil[oó]metro)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Grep {\"pattern\":\"(?i)(masa madre|pan|ciudad|vive|me ense[nñ]|aprendí|profesor|maestr)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Read {\"file_path\":\"/sin-5/12 Conocimiento/Masa madre.md\"}",
+    "dos-saltos: Grep {\"pattern\":\"(?i)masa madre\",\"path\":\"/sin-5\",\"output_mode\":\"files_with_matches\"}",
+    "dos-saltos: Grep {\"pattern\":\"Rocío\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true}",
+    "dos-saltos: Read {\"file_path\":\"/sin-5/12 Conocimiento/Rocío.md\"}",
+    "horario: Grep {\"pattern\":\"(?i)(reuni[oó]n|equipo|semanal)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":100}",
+    "horario: Read {\"file_path\":\"/sin-5/10 Agenda/Equipo.md\"}",
+    "mudanza: Grep {\"pattern\":\"(?i)(mudanza|herramienta|llevar)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":50}",
+    "mudanza: Read {\"file_path\":\"/sin-5/10 Agenda/Cambio de casa.md\"}",
+    "sangre: Grep {\"pattern\":\"(?i)(sangu[ií]neo|sangre|grupo|tipo de sangre|Rh|factor)\",\"path\":\"/sin-5\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":50}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 42,
+     "outputTokens": 2750,
+     "cacheReadInputTokens": 259323,
+     "cacheCreationInputTokens": 12606,
+     "webSearchRequests": 0,
+     "costUSD": 0.006493630000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 341,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 12606,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  }
+ ]
+}

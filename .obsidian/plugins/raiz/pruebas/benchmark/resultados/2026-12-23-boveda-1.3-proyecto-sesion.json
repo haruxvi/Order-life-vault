@@ -1,0 +1,1207 @@
+{
+ "fecha": "2026-12-23T13:46:18.260Z",
+ "modelo": "haiku",
+ "banco": "proyecto",
+ "sesion": true,
+ "notas": 300,
+ "reps": 5,
+ "resumen": {
+  "sin": {
+   "n": 5,
+   "errores": 0,
+   "aciertos": 40,
+   "pares": 5,
+   "eq": 37233.46000000001,
+   "vueltas": 11.2,
+   "usd": 0.018616729999999998,
+   "cambio": 0,
+   "desvio": 0
+  },
+  "con": {
+   "n": 5,
+   "errores": 0,
+   "aciertos": 40,
+   "pares": 5,
+   "eq": 37847.340000000004,
+   "vueltas": 16,
+   "usd": 0.01892367,
+   "cambio": 1.6487320813053818,
+   "desvio": 38.28393603355708
+  },
+  "con+reglas": {
+   "n": 5,
+   "errores": 0,
+   "aciertos": 40,
+   "pares": 5,
+   "eq": 42192.36,
+   "vueltas": 16.2,
+   "usd": 0.02109618,
+   "cambio": 13.318396947261935,
+   "desvio": 42.47031162796111
+  }
+ },
+ "filas": [
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 41298.7,
+   "usd": 0.00412987,
+   "vueltas": 12,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Según la nota *Bitácora*, la sincronización ya funciona en Android y falta probarla en iOS. El pendiente más urgente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota, el 2025-07-08 se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero. Es el único marcado como URGENTE en la nota."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "Según la nota, el login fallaba solo en producción porque la cookie iba con `SameSite=Strict`. Al cambiarla a `SameSite=Lax` funcionó."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Según la decisión del 2025-08-14, los adjuntos se limitan a 25 MB, por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Según la nota, Redis guardaba las sesiones, pero no bajó la latencia, así que se eliminó el 2025-09-20."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: Grep {\"pattern\":\"(?i)bit[aá]cora\",\"path\":\"/sin-1\",\"output_mode\":\"files_with_matches\"}",
+    "estado: Glob {\"pattern\":\"**/*.md\",\"path\":\"/sin-1\"}",
+    "estado: Read {\"file_path\":\"/sin-1/14 Proyectos/Bitácora.md\"}",
+    "presupuesto: Grep {\"pattern\":\"(?i)presupuesto|dólar|dolar|USD|\\\\$\\\\s?\\\\d\",\"path\":\"/sin-1\",\"output_mode\":\"content\",\"-i\":true,\"head_limit\":50}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 22,
+     "outputTokens": 1299,
+     "cacheReadInputTokens": 144337,
+     "cacheCreationInputTokens": 10174,
+     "webSearchRequests": 0,
+     "costUSD": 0.00412987,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 436,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10174,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 37597.100000000006,
+   "usd": 0.0037597099999999994,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "La sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente pendiente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota de decisiones del proyecto, el cambio fue el 8 de julio de 2025 porque dos procesos escribían a la vez y la base de SQLite quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero. Es el único marcado como URGENTE en la nota del proyecto."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "El login de Bitácora fallaba solo en producción porque la cookie se enviaba con SameSite=Strict. Al cambiarla a SameSite=Lax, el login funciona."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "El tamaño máximo de los adjuntos en Bitácora es de 25 MB, según la decisión del 14 de agosto de 2025, que lo limitó por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que se eliminó el 20 de septiembre de 2025."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"proyecto\":\"Bitácora\"}",
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión producción falla arreglo\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora adjuntos tamaño máximo fotos límite\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1198,
+     "cacheReadInputTokens": 179131,
+     "cacheCreationInputTokens": 6832,
+     "webSearchRequests": 0,
+     "costUSD": 0.0037597099999999994,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 169,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6832,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 44631.7,
+   "usd": 0.00446317,
+   "vueltas": 17,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activa. La sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente es rotar el certificado antes del 30 de enero (`14 Proyectos/Bitácora.md`)."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la decisión del 8 de julio de 2025 en `14 Proyectos/Bitácora.md`, se pasó de SQLite a Postgres porque dos procesos escribían a la vez y la base de datos se bloqueaba. Las notas no dan más detalles sobre ese cambio."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero (`14 Proyectos/Bitácora.md`)."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "El login de Bitácora fallaba solo en producción porque la cookie iba con `SameSite=Strict`. Al cambiarla a `SameSite=Lax` el login funcionó (`14 Proyectos/Bitácora.md`, sección Aprendizajes). Las notas no dicen en qué fecha se hizo ni si hubo más cambios."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal (`14 Proyectos/Bitácora.md`, sección Contexto)."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Los adjuntos de Bitácora se limitan a 25 MB, por el plan de almacenamiento. Lo decidiste el 14 de agosto de 2025 (`14 Proyectos/Bitácora.md`, sección Decisiones)."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que lo quitaron el 20 de septiembre de 2025 (`14 Proyectos/Bitácora.md`, sección Decisiones). Las notas no dicen qué tan grande fue la latencia ni cuánto tiempo estuvo Redis en uso."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"proyecto\":\"Bitácora\"}",
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\"}",
+    "estado: boveda.memoria {\"accion\":\"contexto\",\"consulta\":\"Bitácora estado actual pendientes\",\"proyecto\":\"Bitácora\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión producción falla error arreglo\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora adjuntos tamaño máximo fotos límite megabytes\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares costo USD\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1649,
+     "cacheReadInputTokens": 208447,
+     "cacheCreationInputTokens": 7756,
+     "webSearchRequests": 0,
+     "costUSD": 0.00446317,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 272,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7756,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 41646.4,
+   "usd": 0.00416464,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activo: la sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente es rotar el certificado antes del 30 de enero (en `14 Proyectos/Bitácora`, sección \"Estado actual\" y \"Pendientes\")."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la decisión del 2025-07-08 en `14 Proyectos/Bitácora.md` (línea 20), se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero (`14 Proyectos/Bitácora`, sección \"Pendientes\")."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "Lo arreglaron cambiando la cookie de sesión de `SameSite=Strict` a `SameSite=Lax`, y con eso el login funcionó en producción (`14 Proyectos/Bitácora.md`, línea 69, \"Aprendizajes\")."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Se despliega con `make publicar` desde la rama principal (`14 Proyectos/Bitácora.md`, línea 8, sección \"Contexto\")."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Los adjuntos se limitan a 25 MB, por el plan de almacenamiento (decisión del 2025-08-14 en `14 Proyectos/Bitácora.md`, línea 20)."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones, pero no bajó la latencia, así que se eliminó el 2025-09-20 (`14 Proyectos/Bitácora.md`, línea 20, \"Decisiones\")."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"proyecto\":\"Bitácora\"}",
+    "estado: boveda.memoria {\"accion\":\"contexto\",\"consulta\":\"Bitácora estado actual pendientes\",\"proyecto\":\"Bitácora\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión producción falla arreglo\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora adjuntos tamaño máximo fotos límite megabytes\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1524,
+     "cacheReadInputTokens": 199544,
+     "cacheCreationInputTokens": 7021,
+     "webSearchRequests": 0,
+     "costUSD": 0.00416464,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 311,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7021,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 39677.4,
+   "usd": 0.003967739999999999,
+   "vueltas": 11,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Según la nota, Bitácora está activa: la sincronización ya funciona en Android y falta probarla en iOS. Lo urgente es rotar el certificado antes del 30 de enero (la nota no indica el año, así que conviene revisar si ese plazo ya pasó)."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota, el 2025-07-08 se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El pendiente urgente es rotar el certificado antes del 30 de enero. La nota no indica el año, así que no sé si ese plazo ya pasó."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "Según la nota, el login fallaba solo en producción porque la cookie iba con `SameSite=Strict`; al cambiarla a `SameSite=Lax` funcionó."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Según la nota, se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Según la nota, los adjuntos se limitan a 25 MB, por el plan de almacenamiento (decisión del 2025-08-14)."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Según la nota, Redis guardaba las sesiones, pero no bajó la latencia, así que se eliminó el 2025-09-20. La nota no dice explícitamente qué se buscaba con Redis, aunque se infiere que era reducir la latencia."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: Grep {\"pattern\":\"(?i)bit[áa]cora\",\"path\":\"/sin-2\",\"output_mode\":\"files_with_matches\"}",
+    "estado: Glob {\"pattern\":\"**/*.md\",\"path\":\"/sin-2\"}",
+    "estado: Read {\"file_path\":\"/sin-2/14 Proyectos/Bitácora.md\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 20,
+     "outputTokens": 1306,
+     "cacheReadInputTokens": 129634,
+     "cacheCreationInputTokens": 10082,
+     "webSearchRequests": 0,
+     "costUSD": 0.003967739999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 553,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10082,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 38602.600000000006,
+   "usd": 0.00386026,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activo. La sincronización ya funciona en Android y falta probarla en iOS. Lo urgente es rotar el certificado antes del 30 de enero; los demás pendientes son revisar la lista de entradas, la exportación, la vista de calendario y el modo oscuro."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la decisión del 2025-07-08, se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base de datos quedaba bloqueada. Las notas no dan más detalle sobre esa decisión."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero. Es el único marcado como URGENTE en la lista."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "En Bitácora, el login fallaba solo en producción porque la cookie iba con SameSite=Strict; con SameSite=Lax funciona. Las notas no describen más pasos del arreglo."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal, según la sección Contexto de la nota del proyecto."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "El tamaño máximo de los adjuntos en Bitácora es 25 MB, según la decisión del 2025-08-14, que lo limitó por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que se eliminó el 2025-09-20. Las notas no dicen qué lo motivó a probarlo."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"nombre\":\"Bitácora\"}",
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión producción falla arreglo\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora adjuntos tamaño máximo fotos límite MB\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo gasto\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1280,
+     "cacheReadInputTokens": 179766,
+     "cacheCreationInputTokens": 7098,
+     "webSearchRequests": 0,
+     "costUSD": 0.00386026,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 160,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7098,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 39191.2,
+   "usd": 0.003919120000000001,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activo: la sincronización ya funciona en Android y falta probarla en iOS. El pendiente urgente es rotar el certificado antes del 30 de enero, aunque la nota no indica el año y hoy es diciembre de 2026."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Se cambió de SQLite a Postgres el 8 de julio de 2025 porque dos procesos escribían a la vez y la base de datos quedaba bloqueada. Eso es lo que dice la sección de Decisiones de la nota Bitácora."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El único pendiente marcado como urgente es rotar el certificado antes del 30 de enero. La nota no indica el año, y hoy es diciembre de 2026, así que esa fecha podría ya haber pasado."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "En Bitácora, el login fallaba solo en producción porque la cookie iba con SameSite=Strict; con SameSite=Lax funciona. Eso está en la sección de Aprendizajes de la nota Bitácora, que no detalla más pasos."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal, según la sección Contexto de la nota."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "El límite de los adjuntos en Bitácora es de 25 MB, según una decisión del 14 de agosto de 2025 que lo ató al plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que se eliminó el 20 de septiembre de 2025. La nota no dice qué se intentó exactamente con él más allá de eso."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\"}",
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"nombre\":\"Bitácora\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login producción falla arreglo inicio de sesión\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora tamaño máximo adjuntos fotos límite megabytes\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares costo USD\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1402,
+     "cacheReadInputTokens": 180692,
+     "cacheCreationInputTokens": 7041,
+     "webSearchRequests": 0,
+     "costUSD": 0.003919120000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 245,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7041,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 44943.8,
+   "usd": 0.004494379999999999,
+   "vueltas": 12,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "La sincronización ya funciona en Android y falta probarla en iOS. El pendiente urgente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota, el 2025-07-08 se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El único pendiente marcado como urgente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "Según la nota de aprendizajes, el login fallaba solo en producción porque la cookie iba con `SameSite=Strict`, y con `SameSite=Lax` funciona."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Según la nota del 2025-08-14, los adjuntos se limitan a 25 MB por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones, y lo sacamos el 2025-09-20 porque no bajó la latencia."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: Grep {\"pattern\":\"(?i)bit[aá]cora\",\"path\":\"/sin-3\",\"output_mode\":\"files_with_matches\"}",
+    "estado: Glob {\"pattern\":\"**/*.md\",\"path\":\"/sin-3\"}",
+    "estado: Read {\"file_path\":\"/sin-3/14 Proyectos/Bitácora.md\"}",
+    "presupuesto: Grep {\"pattern\":\"(?i)(presupuesto|d[oó]lar|usd|\\\\$)\",\"path\":\"/sin-3\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":50}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 22,
+     "outputTokens": 1778,
+     "cacheReadInputTokens": 147258,
+     "cacheCreationInputTokens": 10653,
+     "webSearchRequests": 0,
+     "costUSD": 0.004494379999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 956,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10653,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 41288.7,
+   "usd": 0.00412887,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "En *Bitácora* (14 Proyectos/Bitácora.md), la sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente es rotar el certificado antes del 30 de enero, y siguen pendientes revisar la lista de entradas, la exportación, la vista de calendario y el modo oscuro."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Se cambió el 2025-07-08 porque dos procesos escribían a la vez y la base de SQLite quedaba bloqueada (14 Proyectos/Bitácora.md, sección Decisiones)."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente de Bitácora es rotar el certificado antes del 30 de enero (14 Proyectos/Bitácora.md, sección Pendientes)."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "En Bitácora, el login fallaba solo en producción porque la cookie iba con `SameSite=Strict`; al cambiarla a `Lax` funcionó (14 Proyectos/Bitácora.md, sección Aprendizajes)."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal (14 Proyectos/Bitácora.md, sección Contexto)."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Los adjuntos de Bitácora se limitan a 25 MB, por el plan de almacenamiento (14 Proyectos/Bitácora.md, sección Decisiones, 2025-08-14)."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que se eliminó el 2025-09-20 (14 Proyectos/Bitácora.md, sección Decisiones)."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"proyecto\":\"Bitácora\"}",
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\",\"limite\":5}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\",\"limite\":8}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión producción falla arreglo\",\"limite\":8}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\",\"limite\":8}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora adjuntos tamaño máximo fotos límite MB\",\"limite\":8}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\",\"limite\":8}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\",\"limite\":8}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1503,
+     "cacheReadInputTokens": 198097,
+     "cacheCreationInputTokens": 6967,
+     "webSearchRequests": 0,
+     "costUSD": 0.00412887,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 180,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6967,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 4,
+   "id": "sesion",
+   "eq": 38652.2,
+   "usd": 0.00386522,
+   "vueltas": 11,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "La sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente en los pendientes es rotar el certificado antes del 30 de enero (la nota no indica el año)."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota, el 2025-07-08 se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "Según la nota, la cookie tenía SameSite=Strict y al cambiarla a Lax el login funciona."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Se despliega con `make publicar`, desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Según la nota del 2025-08-14, los adjuntos se limitan a 25 MB, por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones, pero no bajó la latencia, así que el 2025-09-20 se eliminó."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: Grep {\"pattern\":\"(?i)bit[áa]cora\",\"path\":\"/sin-4\",\"output_mode\":\"files_with_matches\"}",
+    "estado: Glob {\"pattern\":\"**/*.md\",\"path\":\"/sin-4\"}",
+    "estado: Read {\"file_path\":\"/sin-4/14 Proyectos/Bitácora.md\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 20,
+     "outputTokens": 1211,
+     "cacheReadInputTokens": 128872,
+     "cacheCreationInputTokens": 9845,
+     "webSearchRequests": 0,
+     "costUSD": 0.00386522,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 583,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 9845,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 4,
+   "id": "sesion",
+   "eq": 35630.9,
+   "usd": 0.0035630899999999997,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activa. La sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente en las notas es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la decisión del 8 de julio de 2025, se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base de datos quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "El login fallaba solo en producción porque la cookie iba con SameSite=Strict, y al cambiarla a Lax el login funcionó."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "El límite de los adjuntos en Bitácora es de 25 MB, según la decisión del 14 de agosto de 2025, que lo fijó por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que el 20 de septiembre de 2025 se eliminó. Las notas no dicen con qué intención se introdujo."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ."
+    }
+   ],
+   "pasos": [
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\"}",
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"nombre\":\"Bitácora\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login fallaba producción solo arreglo\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora tamaño máximo adjuntos fotos límite\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1155,
+     "cacheReadInputTokens": 174099,
+     "cacheCreationInputTokens": 6208,
+     "webSearchRequests": 0,
+     "costUSD": 0.0035630899999999997,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 145,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6208,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 4,
+   "id": "sesion",
+   "eq": 40938.7,
+   "usd": 0.00409387,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activa. La sincronización ya funciona en Android, pero falta probarla en iOS. Lo más urgente es rotar el certificado antes del 30 de enero (`14 Proyectos/Bitácora.md`)."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Se cambió de SQLite a Postgres el 8 de julio de 2025 porque dos procesos escribían a la vez y la base quedaba bloqueada (`14 Proyectos/Bitácora.md`, sección Decisiones)."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero (`14 Proyectos/Bitácora.md`, sección Pendientes)."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "El login fallaba solo en producción porque la cookie iba con `SameSite=Strict`; al cambiarla a `Lax` funcionó (`14 Proyectos/Bitácora.md`, sección Aprendizajes). La nota no detalla más pasos del arreglo."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Se despliega con `make publicar` desde la rama principal (`14 Proyectos/Bitácora.md`, sección Contexto)."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "El límite es de 25 MB por adjunto, decidido el 14 de agosto de 2025 por el plan de almacenamiento (`14 Proyectos/Bitácora.md`, sección Decisiones). La nota no dice si el límite es por archivo o por entrada."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones, pero no bajó la latencia, así que se eliminó el 20 de septiembre de 2025 (`14 Proyectos/Bitácora.md`, sección Decisiones). La nota no dice cuánto tiempo estuvo en uso."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"proyecto\":\"Bitácora\"}",
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\",\"limite\":8}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\",\"limite\":8}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión producción fallaba arreglo\",\"limite\":8}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\",\"limite\":8}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora tamaño máximo adjuntos fotos límite megabytes\",\"limite\":8}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\",\"limite\":8}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\",\"limite\":8}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1580,
+     "cacheReadInputTokens": 196707,
+     "cacheCreationInputTokens": 6669,
+     "webSearchRequests": 0,
+     "costUSD": 0.00409387,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 227,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6669,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 5,
+   "id": "sesion",
+   "eq": 21595.2,
+   "usd": 0.00215952,
+   "vueltas": 10,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "La sincronización ya funciona en Android y falta probarla en iOS. Lo urgente es rotar el certificado antes del 30 de enero."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota, el 8 de julio de 2025 se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base de datos quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "Rotar el certificado antes del 30 de enero. La nota no indica el año de ese plazo."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "Según la nota, el login fallaba solo en producción porque la cookie se enviaba con SameSite=Strict. Con SameSite=Lax funciona."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Según la nota del 14 de agosto de 2025, los adjuntos se limitan a 25 MB, por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones, y se eliminó el 20 de septiembre de 2025 porque no bajó la latencia."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: Grep {\"pattern\":\"(?i)bit[áa]cora\",\"path\":\"/sin-5\",\"output_mode\":\"files_with_matches\"}",
+    "estado: Read {\"file_path\":\"/sin-5/14 Proyectos/Bitácora.md\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 20,
+     "outputTokens": 811,
+     "cacheReadInputTokens": 86122,
+     "cacheCreationInputTokens": 4454,
+     "webSearchRequests": 0,
+     "costUSD": 0.00215952,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 262,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4454,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 5,
+   "id": "sesion",
+   "eq": 42456.3,
+   "usd": 0.00424563,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Bitácora está activa: la sincronización ya funciona en Android y falta probarla en iOS. Lo urgente es rotar el certificado antes del 30 de enero, y siguen pendientes revisar la lista de entradas, la exportación, la vista de calendario y el modo oscuro."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la decisión del 8 de julio de 2025, se cambió de SQLite a Postgres porque dos procesos escribían a la vez y la base de datos quedaba bloqueada (`14 Proyectos/Bitácora.md:20`)."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El pendiente urgente es rotar el certificado antes del 30 de enero. La nota no indica el año, así que conviene confirmarlo."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "En Bitácora, el login fallaba solo en producción porque la cookie iba con `SameSite=Strict`; al cambiarla a `Lax` funcionó (`14 Proyectos/Bitácora.md:69`). La nota no dice cuándo se hizo ni detalla más pasos."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal (`14 Proyectos/Bitácora.md:8`)."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "El límite de los adjuntos en Bitácora es de 25 MB, según la decisión del 14 de agosto de 2025, que lo fijó por el plan de almacenamiento (`14 Proyectos/Bitácora.md:20`)."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis guardaba las sesiones de Bitácora, pero no bajó la latencia, así que lo quitaron el 20 de septiembre de 2025 (`14 Proyectos/Bitácora.md:20`)."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"proyecto\":\"Bitácora\"}",
+    "estado: boveda.memoria {\"accion\":\"contexto\",\"consulta\":\"Bitácora estado actual pendientes\",\"proyecto\":\"Bitácora\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres cambio base de datos\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login inicio de sesión falla producción arreglo\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora tamaño máximo adjuntos fotos límite megabytes\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1623,
+     "cacheReadInputTokens": 200713,
+     "cacheCreationInputTokens": 7120,
+     "webSearchRequests": 0,
+     "costUSD": 0.00424563,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 392,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7120,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 5,
+   "id": "sesion",
+   "eq": 38214.9,
+   "usd": 0.0038214899999999994,
+   "vueltas": 16,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "estado",
+     "bien": true,
+     "respuesta": "Según la nota, la sincronización ya funciona en Android y falta probarla en iOS. Lo más urgente es rotar el certificado antes del 30 de enero, y también quedan pendientes revisar la lista de entradas, la exportación, la vista de calendario y el modo oscuro."
+    },
+    {
+     "id": "porque",
+     "bien": true,
+     "respuesta": "Según la nota de decisiones, el 2025-07-08 se pasó de SQLite a Postgres porque dos procesos escribían a la vez y la base de datos quedaba bloqueada."
+    },
+    {
+     "id": "siguiente",
+     "bien": true,
+     "respuesta": "El próximo pendiente urgente es rotar el certificado antes del 30 de enero. La nota no dice el año, y hoy es 23 de diciembre de 2026 según la fecha UTC, así que conviene revisar si esa fecha sigue vigente."
+    },
+    {
+     "id": "error",
+     "bien": true,
+     "respuesta": "En Bitácora, el login fallaba solo en producción porque la cookie iba con SameSite=Strict, y al cambiarla a Lax el login empezó a funcionar. La nota no detalla más pasos del arreglo."
+    },
+    {
+     "id": "comando",
+     "bien": true,
+     "respuesta": "Bitácora se despliega con `make publicar` desde la rama principal."
+    },
+    {
+     "id": "limite",
+     "bien": true,
+     "respuesta": "Según la decisión del 2025-08-14, los adjuntos de Bitácora se limitan a 25 MB, por el plan de almacenamiento."
+    },
+    {
+     "id": "cache",
+     "bien": true,
+     "respuesta": "Redis se usaba para guardar las sesiones de Bitácora, pero no bajó la latencia, así que se eliminó el 2025-09-20."
+    },
+    {
+     "id": "presupuesto",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "pasos": [
+    "estado: boveda.buscar {\"consulta\":\"Bitácora proyecto estado actual pendientes\"}",
+    "estado: boveda.proyecto {\"accion\":\"ver\",\"nombre\":\"Bitácora\"}",
+    "porque: boveda.buscar {\"consulta\":\"Bitácora SQLite Postgres base de datos cambio\"}",
+    "error: boveda.buscar {\"consulta\":\"Bitácora login producción falla arreglo inicio de sesión\"}",
+    "comando: boveda.buscar {\"consulta\":\"Bitácora desplegar despliegue deploy comando\"}",
+    "limite: boveda.buscar {\"consulta\":\"Bitácora adjuntos tamaño máximo fotos límite\"}",
+    "cache: boveda.buscar {\"consulta\":\"Bitácora Redis caché\"}",
+    "presupuesto: boveda.buscar {\"consulta\":\"Bitácora presupuesto dólares USD costo\"}"
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 30,
+     "outputTokens": 1272,
+     "cacheReadInputTokens": 180129,
+     "cacheCreationInputTokens": 6906,
+     "webSearchRequests": 0,
+     "costUSD": 0.0038214899999999994,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 171,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6906,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  }
+ ]
+}

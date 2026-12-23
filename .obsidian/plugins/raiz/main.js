@@ -1421,6 +1421,56 @@ function migrarBotones(texto) {
 
 // ───────────────────────────── Plugin principal ─────────────────────────────
 
+// ───────────── Ahorro de la herramienta de agentes: las mismas reglas que boveda.js ─────────────
+const NOTAS_POR_CONSULTA = 3;
+const PAUSA_SESION = 30 * 60000;
+/**
+ * Cuánto se ahorró, contra dos agentes sin la herramienta:
+ *  - realista: por cada consulta abre hasta 3 de las notas mostradas;
+ *  - techo: abre todas las mostradas.
+ * En los dos, una nota ya abierta en la misma sesión no se vuelve a contar (ya está en su contexto). Una sesión termina
+ * tras 30 minutos sin consultas. Lo que cuestan las definiciones MCP y las búsquedas sin resultados se resta del ahorro.
+ */
+function resumirMedicion(filas) {
+  const r = { consultas: 0, antiguas: 0, devueltos: 0, fijo: 0, realista: 0, techo: 0, escritos: 0, reescribir: 0, por: {} };
+  let ultima = 0;
+  let abiertas = new Set();
+  let vistas = new Set();
+  for (const f of filas) {
+    if (f.reescribir !== undefined) {
+      r.escritos += f.devueltos;
+      r.reescribir += f.reescribir;
+      continue;
+    }
+    if (!Array.isArray(f.notas)) {
+      r.antiguas++; // de una versión anterior: no dice qué notas mostró, así que no se puede evitar contarlas dos veces
+      continue;
+    }
+    const t = Date.parse(f.ts) || 0;
+    if (t - ultima > PAUSA_SESION) (abiertas = new Set()), (vistas = new Set());
+    ultima = t;
+    if (f.herramienta === 'definiciones') {
+      r.fijo += f.devueltos;
+      continue;
+    }
+    let realista = 0;
+    let techo = 0;
+    f.notas.forEach(([rel, bytes], i) => {
+      if (!vistas.has(rel)) vistas.add(rel), (techo += bytes);
+      if (i < NOTAS_POR_CONSULTA && !abiertas.has(rel)) abiertas.add(rel), (realista += bytes);
+    });
+    r.consultas++;
+    r.devueltos += f.devueltos;
+    r.realista += realista;
+    r.techo += techo;
+    const p = (r.por[f.herramienta] = r.por[f.herramienta] || { n: 0, devueltos: 0, realista: 0 });
+    p.n++;
+    p.devueltos += f.devueltos;
+    p.realista += realista;
+  }
+  return r;
+}
+
 module.exports = class RaizPlugin extends Plugin {
   async onload() {
     this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -5452,9 +5502,8 @@ module.exports = class RaizPlugin extends Plugin {
       if (r.estimado) by[k].estimadas++;
     }
     const agent = await this.readJsonl(`${this.manifest.dir}/.boveda-medicion.jsonl`);
-    const dev = agent.reduce((a, r) => a + r.devueltos, 0);
-    const comp = agent.reduce((a, r) => a + r.completos, 0);
-    return { rows, by, agent: { llamadas: agent.length, devueltos: Math.round(dev / 4), completos: Math.round(comp / 4) } };
+    const a = resumirMedicion(agent);
+    return { rows, by, agent: { llamadas: a.consultas, antiguas: a.antiguas, gastado: Math.round((a.devueltos + a.fijo) / 4), realista: Math.round(a.realista / 4) } };
   }
   /** Ventana con el consumo de los últimos 30 días: lo de Raíz y lo que ahorró la herramienta de agentes. */
   async showUsage() {
@@ -5483,7 +5532,9 @@ module.exports = class RaizPlugin extends Plugin {
     c.createDiv({
       cls: 'raiz-muted',
       text: u.agent.llamadas
-        ? `${u.agent.llamadas} consultas. Devolvió ~${u.agent.devueltos.toLocaleString('es-CL')} tokens, frente a ~${u.agent.completos.toLocaleString('es-CL')} si el agente hubiera abierto esas notas completas (${Math.max(0, Math.round((1 - u.agent.devueltos / (u.agent.completos || 1)) * 100))} % menos).`
+        ? `${u.agent.llamadas} consultas. Gastó ~${u.agent.gastado.toLocaleString('es-CL')} tokens. Un agente sin ella, que abre hasta 3 notas por consulta sin repetirlas, habría gastado ~${u.agent.realista.toLocaleString('es-CL')} (${u.agent.realista >= u.agent.gastado ? `${Math.round((1 - u.agent.gastado / (u.agent.realista || 1)) * 100)} % menos` : 'todavía no compensa'}).`
+        : u.agent.antiguas
+        ? 'Las consultas anteriores no cuentan: su ahorro salía inflado. Desde ahora se mide mejor.'
         : 'Ningún agente la ha usado todavía. Copia su configuración con "Agentes: copiar la configuración MCP de la bóveda".',
     });
     m.open();
@@ -5517,7 +5568,7 @@ module.exports = class RaizPlugin extends Plugin {
     return `${this.wikiDir()}/${name}`;
   }
   wikiSystemPaths() {
-    return new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md'].map((n) => this.wikiSub(n)));
+    return new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Reglas.md'].map((n) => this.wikiSub(n)));
   }
   isWikiPage(f) {
     return f instanceof TFile && f.extension === 'md' && f.path.startsWith(this.wikiDir() + '/') && !f.path.startsWith(this.wikiSub('Fuentes/')) && !f.path.startsWith(this.wikiSub('Datos/')) && !f.path.startsWith(this.wikiSub('Índices/')) && !this.wikiSystemPaths().has(f.path);

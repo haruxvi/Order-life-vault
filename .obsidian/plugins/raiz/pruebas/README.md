@@ -23,6 +23,7 @@ GitHub las corre solas en cada cambio, en Linux y en Windows, con Node 22 y 24 (
 | `raiz.test.js` | El plugin, cargando el `main.js` de verdad con un Obsidian simulado: a dónde va el texto con cada proveedor (y que la llamada real va a la dirección anunciada), la regla de privacidad, la IA en otro equipo, la prueba de conexión y la combinación de IAs. |
 | `boveda-borde.test.js` | Casos difíciles de `boveda`: notas privadas, `.ignore`, notas gigantes, intentos de escribir fuera de la wiki, finales de línea CRLF y un servidor MCP que no se cae con mensajes rotos. |
 | `boveda-agentes.test.js` | Proyectos, memoria y ejecuciones: tope de gasto y de plazo, 6 agentes anotando a la vez, 10.000 recuerdos, perfiles MCP, y una simulación con un orquestador y 6 agentes donde la segunda ejecución recuerda por qué falló la primera. |
+| `boveda-medicion.test.js` | Que el ahorro no se infle (una nota no se cuenta dos veces, lo que cuesta se resta), que el panel y `boveda` calculen lo mismo, que `costo` lea bien los registros de Claude Code sin mostrar su contenido, y los benchmarks. |
 | `mutaciones.js` | 33 errores puestos a propósito en `main.js`. Cada uno tiene que hacer fallar a `raiz.test.js`. |
 
 Las pruebas de `boveda` crean su propio vault en una carpeta temporal y la borran al terminar: no leen ni tocan tus notas.
@@ -61,7 +62,7 @@ Tardan entre 15 y 30 minutos y manejan Obsidian solas: no lo uses mientras tanto
 - Al final comprueban que ninguna nota tuya, ni tus ajustes, ni tu índice, ni tus registros quedaron distintos.
 
 ## Qué no cubren
-- **La calidad de las respuestas de una IA:** se comprueba a dónde va el texto y que llegue una respuesta, no si es buena.
+- **La calidad de las respuestas de una IA:** se comprueba a dónde va el texto y que llegue una respuesta, no si es buena. Para los agentes que usan `boveda`, eso lo mide el [benchmark](benchmark/README.md).
 - **Una red de verdad entre equipos:** un segundo equipo, una VPN o el celular.
 
 ## Al cambiar el plugin

@@ -1,0 +1,2059 @@
+{
+ "fecha": "2026-12-23T13:24:54.391Z",
+ "modelo": "haiku",
+ "notas": 300,
+ "reps": 3,
+ "resumen": {
+  "con": {
+   "n": 24,
+   "errores": 0,
+   "aciertos": 21,
+   "pares": 24,
+   "eq": 9936.824999999999,
+   "vueltas": 3.875,
+   "usd": 0.023848380000000002,
+   "cambio": 2.2232604791317723,
+   "desvio": 10.52165872677788
+  },
+  "sin": {
+   "n": 24,
+   "errores": 0,
+   "aciertos": 23,
+   "pares": 24,
+   "eq": 9720.70833333333,
+   "vueltas": 3.2916666666666665,
+   "usd": 0.023329700000000002,
+   "cambio": 0,
+   "desvio": 0
+  },
+  "con+reglas": {
+   "n": 24,
+   "errores": 0,
+   "aciertos": 20,
+   "pares": 24,
+   "eq": 11948.362500000001,
+   "vueltas": 3.7916666666666665,
+   "usd": 0.02867607000000001,
+   "cambio": 22.91658272502437,
+   "desvio": 10.395331853044551
+  }
+ },
+ "filas": [
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "dato",
+   "eq": 6341.9,
+   "usd": 0.00063419,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el 14 de mayo, según la nota `08 Académico/Física/Calendario.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 152,
+     "cacheReadInputTokens": 16799,
+     "cacheCreationInputTokens": 1949,
+     "webSearchRequests": 0,
+     "costUSD": 0.00063419,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1949,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "dato",
+   "eq": 6257.4,
+   "usd": 0.0006257400000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el 14 de mayo, según la nota en `08 Académico/Física/Calendario.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 342,
+     "cacheReadInputTokens": 11454,
+     "cacheCreationInputTokens": 1699,
+     "webSearchRequests": 0,
+     "costUSD": 0.0006257400000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1699,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "dato",
+   "eq": 7793.200000000001,
+   "usd": 0.0007793200000000001,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el **14 de mayo**, según el calendario de Física (`08 Académico/Física/Calendario.md`). La nota no indica el año.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 290,
+     "cacheReadInputTokens": 27092,
+     "cacheCreationInputTokens": 1815,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007793200000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 161,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1815,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "comun",
+   "eq": 15054.7,
+   "usd": 0.00150547,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Decidieron usar el **puerto 8443** para el servidor del proyecto. Lo dice la sección Decisiones de *08 Académico/Redes/Proyecto semestral*, que también registra que descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 496,
+     "cacheReadInputTokens": 43707,
+     "cacheCreationInputTokens": 4099,
+     "webSearchRequests": 0,
+     "costUSD": 0.00150547,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 194,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4099,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "comun",
+   "eq": 11925.3,
+   "usd": 0.00119253,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "En tus apuntes de Redes, en \"Proyecto semestral > Decisiones\", dice que el servidor del proyecto usará el **puerto 8443**. También se descartó el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 391,
+     "cacheReadInputTokens": 28203,
+     "cacheCreationInputTokens": 3572,
+     "webSearchRequests": 0,
+     "costUSD": 0.00119253,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 104,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3572,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "comun",
+   "eq": 14058.8,
+   "usd": 0.00140588,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Según tus apuntes de Redes (`08 Académico/Redes/Proyecto semestral.md`), el servidor del proyecto usará el **puerto 8443**. Descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 981,
+     "cacheReadInputTokens": 35698,
+     "cacheCreationInputTokens": 2787,
+     "webSearchRequests": 0,
+     "costUSD": 0.00140588,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 105,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2787,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "cambio",
+   "eq": 13883.3,
+   "usd": 0.0013883300000000001,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Según tu rutina de empuje, tu peso actual de press banca es **72,5 kg** (4x6), subido desde 70 kg el 3 de marzo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 351,
+     "cacheReadInputTokens": 12043,
+     "cacheCreationInputTokens": 5460,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013883300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 143,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5460,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "cambio",
+   "eq": 11431.1,
+   "usd": 0.0011431100000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu rutina de Empuje, tu peso de trabajo en press banca es **72,5 kg** (4x6), subido desde 70 kg el 3 de marzo. No encontré ninguna nota posterior con un cambio, así que si lo cambiaste después, ese cambio no está registrado en la bóveda.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 614,
+     "cacheReadInputTokens": 27531,
+     "cacheCreationInputTokens": 2801,
+     "webSearchRequests": 0,
+     "costUSD": 0.0011431100000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 284,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2801,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "suma",
+   "eq": 8805.4,
+   "usd": 0.00088054,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "El total de los tres gastos del viaje a Valdivia es **183.000 pesos** (pasajes 48.000 + hostal 90.000 + comida 45.000). La comida figura como cálculo estimado, no como gasto cerrado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 328,
+     "cacheReadInputTokens": 26494,
+     "cacheCreationInputTokens": 2255,
+     "webSearchRequests": 0,
+     "costUSD": 0.00088054,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 25,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2255,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "cambio",
+   "eq": 13845.2,
+   "usd": 0.00138452,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus notas, tu peso de trabajo en press banca es **72,5 kg** (4x6), según la rutina Empuje: lo subiste de 70 kg el 3 de marzo. No encuentro ningún registro posterior, así que si lo cambiaste después, la bóveda no lo tiene todavía.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 718,
+     "cacheReadInputTokens": 42992,
+     "cacheCreationInputTokens": 2975,
+     "webSearchRequests": 0,
+     "costUSD": 0.00138452,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 411,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2975,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "suma",
+   "eq": 10133.8,
+   "usd": 0.0010133800000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El viaje a Valdivia suma **183.000 pesos**: pasajes 48.000 (ida y vuelta), hostal 90.000 (dos noches) y comida 45.000 (cálculo). Fuente: *10 Agenda/Viaje a Valdivia*.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 308,
+     "cacheReadInputTokens": 41778,
+     "cacheCreationInputTokens": 2205,
+     "webSearchRequests": 0,
+     "costUSD": 0.0010133800000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 12,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2205,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "suma",
+   "eq": 7012.5,
+   "usd": 0.00070125,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El total del viaje a Valdivia es de **183.000 pesos** (pasajes 48.000 + hostal 90.000 + comida 45.000).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 341,
+     "cacheReadInputTokens": 18115,
+     "cacheCreationInputTokens": 1745,
+     "webSearchRequests": 0,
+     "costUSD": 0.00070125,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 34,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1745,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "relacion",
+   "eq": 13645.7,
+   "usd": 0.0013645700000000003,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura, según tu nota de *La ciudadela interior* (11 Biblioteca). Esa nota es la fuente principal de tu página *Estoicismo*.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 476,
+     "cacheReadInputTokens": 42757,
+     "cacheCreationInputTokens": 3492,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013645700000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 118,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3492,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "relacion",
+   "eq": 8969.9,
+   "usd": 0.0008969900000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura, según tu nota \"La ciudadela interior\" (Biblioteca).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 496,
+     "cacheReadInputTokens": 24859,
+     "cacheCreationInputTokens": 1998,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008969900000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 84,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1998,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "relacion",
+   "eq": 12839.3,
+   "usd": 0.00128393,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura, según tu nota de *La ciudadela interior* (sección \"Cómo llegué a él\").",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 391,
+     "cacheReadInputTokens": 38243,
+     "cacheCreationInputTokens": 3526,
+     "webSearchRequests": 0,
+     "costUSD": 0.00128393,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 69,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3526,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "lista",
+   "eq": 7815.9,
+   "usd": 0.0007815900000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son: integrales impropias, series de Taylor y coordenadas polares.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 450,
+     "cacheReadInputTokens": 18259,
+     "cacheCreationInputTokens": 1867,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007815900000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 47,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1867,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "lista",
+   "eq": 14342.7,
+   "usd": 0.00143427,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "No encuentro en tus notas los temas del certamen 2 de Cálculo. Las búsquedas solo devuelven apuntes de clases (113, 65, 257, 265, 289, 49 y 137) con frases sueltas que mencionan derivadas, integrales, series, límites y teoremas, pero ninguna dice qué entra en el certamen.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 449,
+     "cacheReadInputTokens": 27597,
+     "cacheCreationInputTokens": 4666,
+     "webSearchRequests": 0,
+     "costUSD": 0.00143427,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 118,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4666,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "lista",
+   "eq": 15962.8,
+   "usd": 0.0015962800000000003,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "Tus notas no dicen qué tres temas entran en el certamen 2 de Cálculo. Las búsquedas solo devolvieron notas de clases sueltas (49, 65, 113, 137, 257, 265, 289) con frases repetidas que no nombran temas concretos.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 453,
+     "cacheReadInputTokens": 43038,
+     "cacheCreationInputTokens": 4694,
+     "webSearchRequests": 0,
+     "costUSD": 0.0015962800000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 146,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4694,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "sinonimo",
+   "eq": 12802,
+   "usd": 0.0012802,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "No encuentro en tus notas ninguna visita al especialista ni lo que te dijo sobre el hombro. Lo único que aparece son entradas del diario de entrenamiento (enero a abril de 2025) donde anotaste \"Sentí el hombro cargado\" después de press banca.\n\nSi la consulta está en otra nota, dime el nombre o la fe",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 395,
+     "cacheReadInputTokens": 42330,
+     "cacheCreationInputTokens": 3294,
+     "webSearchRequests": 0,
+     "costUSD": 0.0012802,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 58,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3294,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "sinonimo",
+   "eq": 13333.7,
+   "usd": 0.0013333700000000002,
+   "vueltas": 5,
+   "bien": false,
+   "respuesta": "No encuentro en tus notas nada sobre lo que te dijo un especialista de la lesión del hombro. Lo único que aparece son entradas del diario de enero a abril de 2025 que dicen \"Sentí el hombro cargado\" después de press banca. Si fuiste a consulta, quizá no quedó anotada; puedes escribirla en la wiki y ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 511,
+     "cacheReadInputTokens": 37827,
+     "cacheCreationInputTokens": 3494,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013333700000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 65,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3494,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "no-existe",
+   "eq": 4842.8,
+   "usd": 0.00048428,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 159,
+     "cacheReadInputTokens": 11478,
+     "cacheCreationInputTokens": 1448,
+     "webSearchRequests": 0,
+     "costUSD": 0.00048428,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1448,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "sinonimo",
+   "eq": 11659.9,
+   "usd": 0.00116599,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Según tu nota del 20 de marzo de 2026, fuiste al kinesiólogo por una molestia en la parte de arriba del brazo derecho, que es el supraespinoso, y te recomendaron dejar el press militar durante dos semanas.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 708,
+     "cacheReadInputTokens": 19219,
+     "cacheCreationInputTokens": 3096,
+     "webSearchRequests": 0,
+     "costUSD": 0.00116599,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 265,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3096,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "no-existe",
+   "eq": 9832.1,
+   "usd": 0.00098321,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 273,
+     "cacheReadInputTokens": 41811,
+     "cacheCreationInputTokens": 2140,
+     "webSearchRequests": 0,
+     "costUSD": 0.00098321,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 71,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2140,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "no-existe",
+   "eq": 6217.3,
+   "usd": 0.00062173,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 139,
+     "cacheReadInputTokens": 16823,
+     "cacheCreationInputTokens": 1918,
+     "webSearchRequests": 0,
+     "costUSD": 0.00062173,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1918,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "dato",
+   "eq": 5812.8,
+   "usd": 0.00058128,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el **14 de mayo**, según el calendario de Física (`08 Académico/Física/Calendario.md`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 122,
+     "cacheReadInputTokens": 27648,
+     "cacheCreationInputTokens": 1217,
+     "webSearchRequests": 0,
+     "costUSD": 0.00058128,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1217,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "dato",
+   "eq": 3953.1000000000004,
+   "usd": 0.00039531,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el 14 de mayo, según tu nota \"08 Académico/Física/Calendario.md\".",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 190,
+     "cacheReadInputTokens": 12011,
+     "cacheCreationInputTokens": 899,
+     "webSearchRequests": 0,
+     "costUSD": 0.00039531,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 899,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "dato",
+   "eq": 5318.6,
+   "usd": 0.00053186,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el 14 de mayo, según la sección \"Fechas\" de `08 Académico/Física/Calendario.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 159,
+     "cacheReadInputTokens": 17356,
+     "cacheCreationInputTokens": 1392,
+     "webSearchRequests": 0,
+     "costUSD": 0.00053186,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1392,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "comun",
+   "eq": 12710.3,
+   "usd": 0.0012710300000000002,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tus apuntes de Redes (*Proyecto semestral*, sección Decisiones), el servidor del proyecto usará el **puerto 8443**. Descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 366,
+     "cacheReadInputTokens": 28203,
+     "cacheCreationInputTokens": 4027,
+     "webSearchRequests": 0,
+     "costUSD": 0.0012710300000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 79,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4027,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "comun",
+   "eq": 10682.3,
+   "usd": 0.00106823,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "En tus apuntes de Redes (`08 Académico/Redes/Proyecto semestral.md`) dice que el servidor del proyecto usará el **puerto 8443**. También anotaste que descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 659,
+     "cacheReadInputTokens": 27233,
+     "cacheCreationInputTokens": 2328,
+     "webSearchRequests": 0,
+     "costUSD": 0.00106823,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 95,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2328,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "comun",
+   "eq": 13120.400000000001,
+   "usd": 0.0013120400000000002,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Decidieron usar el **puerto 8443** para el servidor del proyecto. Lo dice la sección Decisiones de `08 Académico/Redes/Proyecto semestral.md`, que también descarta el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 390,
+     "cacheReadInputTokens": 43464,
+     "cacheCreationInputTokens": 3409,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013120400000000002,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 130,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3409,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "cambio",
+   "eq": 10311.3,
+   "usd": 0.00103113,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Tu peso de trabajo actual en press banca es de **72,5 kg** (4x6), según la rutina Empuje. Ahí consta que lo subiste desde 70 kg el 3 de marzo. No encontré en las notas un cambio posterior a ese.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 422,
+     "cacheReadInputTokens": 27473,
+     "cacheCreationInputTokens": 2724,
+     "webSearchRequests": 0,
+     "costUSD": 0.00103113,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 114,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2724,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "cambio",
+   "eq": 14017.3,
+   "usd": 0.00140173,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "Tu peso actual de press banca es **72,5 kg**, según la rutina de Empuje (4x6), que dice que lo subiste el 3 de marzo desde 70 kg.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 365,
+     "cacheReadInputTokens": 12043,
+     "cacheCreationInputTokens": 5492,
+     "webSearchRequests": 0,
+     "costUSD": 0.00140173,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 149,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 5492,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "cambio",
+   "eq": 13663.2,
+   "usd": 0.0013663199999999999,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu rutina de Empuje, tu press banca de trabajo es **4x6 @ 72,5 kg**, subido desde 70 kg el 3 de marzo. Si lo cambiaste después de eso, la nota no lo refleja, así que no puedo confirmar el peso nuevo desde la bóveda.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 676,
+     "cacheReadInputTokens": 42812,
+     "cacheCreationInputTokens": 2998,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013663199999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 274,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2998,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "suma",
+   "eq": 8635.8,
+   "usd": 0.0008635800000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El viaje a Valdivia suma **183.000 pesos**: pasajes ida y vuelta 48.000, hostal (dos noches) 90.000 y comida 45.000 (según *10 Agenda/Viaje a Valdivia*).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 250,
+     "cacheReadInputTokens": 42338,
+     "cacheCreationInputTokens": 1573,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008635800000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 12,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1573,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "suma",
+   "eq": 5496.4,
+   "usd": 0.00054964,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Los tres gastos suman **183.000 pesos** (pasajes 48.000 + hostal 90.000 + comida 45.000).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 282,
+     "cacheReadInputTokens": 18644,
+     "cacheCreationInputTokens": 1108,
+     "webSearchRequests": 0,
+     "costUSD": 0.00054964,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1108,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "suma",
+   "eq": 7266,
+   "usd": 0.0007266,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El viaje a Valdivia suma **183.000 pesos**: pasajes 48.000 (ida y vuelta), hostal 90.000 (dos noches) y comida 45.000 (cálculo).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 306,
+     "cacheReadInputTokens": 26920,
+     "cacheCreationInputTokens": 1519,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007266,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 29,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1519,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "relacion",
+   "eq": 8916.3,
+   "usd": 0.00089163,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura, según la nota de *La ciudadela interior* (Pierre Hadot).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 527,
+     "cacheReadInputTokens": 32313,
+     "cacheCreationInputTokens": 1520,
+     "webSearchRequests": 0,
+     "costUSD": 0.00089163,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 28,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1520,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "relacion",
+   "eq": 10567.7,
+   "usd": 0.00105677,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura, según tu nota de la biblioteca sobre *La ciudadela interior* (la fuente principal de tu nota de Estoicismo).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 389,
+     "cacheReadInputTokens": 27947,
+     "cacheCreationInputTokens": 2911,
+     "webSearchRequests": 0,
+     "costUSD": 0.00105677,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 64,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2911,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "relacion",
+   "eq": 13189.6,
+   "usd": 0.0013189600000000003,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo, en el club de lectura. Lo anota tu nota *La ciudadela interior* en su sección «Cómo llegué a él» (`11 Biblioteca/La ciudadela interior.md`), y tu nota *Estoicismo* lo usa como fuente principal.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 523,
+     "cacheReadInputTokens": 43486,
+     "cacheCreationInputTokens": 3110,
+     "webSearchRequests": 0,
+     "costUSD": 0.0013189600000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 69,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3110,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "lista",
+   "eq": 10847.7,
+   "usd": 0.00108477,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son integrales impropias, series de Taylor y coordenadas polares.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 272,
+     "cacheReadInputTokens": 27537,
+     "cacheCreationInputTokens": 3364,
+     "webSearchRequests": 0,
+     "costUSD": 0.00108477,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 34,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3364,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "lista",
+   "eq": 17363.1,
+   "usd": 0.00173631,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son: integrales impropias, series de Taylor y coordenadas polares.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 420,
+     "cacheReadInputTokens": 23951,
+     "cacheCreationInputTokens": 6431,
+     "webSearchRequests": 0,
+     "costUSD": 0.00173631,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 33,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 6431,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "lista",
+   "eq": 22670.800000000003,
+   "usd": 0.00226708,
+   "vueltas": 7,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son: **integrales impropias, series de Taylor y coordenadas polares** (según `08 Académico/Cálculo/Certamen 2.md`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 12,
+     "outputTokens": 652,
+     "cacheReadInputTokens": 96888,
+     "cacheCreationInputTokens": 4855,
+     "webSearchRequests": 0,
+     "costUSD": 0.00226708,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 98,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4855,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "sinonimo",
+   "eq": 11939.2,
+   "usd": 0.00119392,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "No encuentro en tus notas ninguna consulta con un especialista sobre el hombro. Lo que sí aparece son entradas del diario de entrenamiento de enero a abril de 2025 (por ejemplo, el 16 de enero de 2025) donde anotas \"Sentí el hombro cargado\" después de press banca, sin mencionar diagnóstico ni indica",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 440,
+     "cacheReadInputTokens": 42892,
+     "cacheCreationInputTokens": 2722,
+     "webSearchRequests": 0,
+     "costUSD": 0.00119392,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 48,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2722,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "no-existe",
+   "eq": 3738.9,
+   "usd": 0.00037389,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 159,
+     "cacheReadInputTokens": 12059,
+     "cacheCreationInputTokens": 867,
+     "webSearchRequests": 0,
+     "costUSD": 0.00037389,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 867,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "sinonimo",
+   "eq": 10232.2,
+   "usd": 0.00102322,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "No encuentro en tus notas nada sobre lo que te dijo un especialista del hombro. Lo único que aparece es en el diario de entrenamiento (enero a abril de 2025), donde anotas repetidamente \"Sentí el hombro cargado\" después de press banca, fondos, remo o sentadilla, sin mencionar diagnóstico ni consulta",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 401,
+     "cacheReadInputTokens": 27452,
+     "cacheCreationInputTokens": 2738,
+     "webSearchRequests": 0,
+     "costUSD": 0.00102322,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 62,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2738,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "no-existe",
+   "eq": 5113.4,
+   "usd": 0.00051134,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 139,
+     "cacheReadInputTokens": 17404,
+     "cacheCreationInputTokens": 1337,
+     "webSearchRequests": 0,
+     "costUSD": 0.00051134,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1337,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "sinonimo",
+   "eq": 12255.8,
+   "usd": 0.00122558,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu nota del 20 de marzo de 2026, el kinesiólogo dijo que la molestia de arriba del brazo derecho es del supraespinoso y que hay que dejar el press militar durante dos semanas. La nota no menciona a ningún otro especialista.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 808,
+     "cacheReadInputTokens": 28038,
+     "cacheCreationInputTokens": 2702,
+     "webSearchRequests": 0,
+     "costUSD": 0.00122558,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 256,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2702,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "no-existe",
+   "eq": 6150.6,
+   "usd": 0.00061506,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 139,
+     "cacheReadInputTokens": 27696,
+     "cacheCreationInputTokens": 1341,
+     "webSearchRequests": 0,
+     "costUSD": 0.00061506,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1341,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "dato",
+   "eq": 5318.6,
+   "usd": 0.00053186,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el 14 de mayo, según la sección \"Fechas\" de `08 Académico/Física/Calendario.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 159,
+     "cacheReadInputTokens": 17356,
+     "cacheCreationInputTokens": 1392,
+     "webSearchRequests": 0,
+     "costUSD": 0.00053186,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1392,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "dato",
+   "eq": 5144.1,
+   "usd": 0.0005144100000000001,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el 14 de mayo, según `08 Académico/Física/Calendario.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 333,
+     "cacheReadInputTokens": 12011,
+     "cacheCreationInputTokens": 1137,
+     "webSearchRequests": 0,
+     "costUSD": 0.0005144100000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1137,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "dato",
+   "eq": 5812.8,
+   "usd": 0.00058128,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "El examen de termodinámica quedó para el **14 de mayo**, según el calendario de Física en `08 Académico/Física/Calendario.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 122,
+     "cacheReadInputTokens": 27648,
+     "cacheCreationInputTokens": 1217,
+     "webSearchRequests": 0,
+     "costUSD": 0.00058128,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1217,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "comun",
+   "eq": 14507.3,
+   "usd": 0.0014507300000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Según tu nota **Proyecto semestral**, en la sección Decisiones, el servidor del proyecto usará el **puerto 8443**. Descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 413,
+     "cacheReadInputTokens": 43643,
+     "cacheCreationInputTokens": 4036,
+     "webSearchRequests": 0,
+     "costUSD": 0.0014507300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 130,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4036,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "comun",
+   "eq": 12193.3,
+   "usd": 0.00121933,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "En tus apuntes de Redes, en \"Proyecto semestral > Decisiones\", dice que el servidor del proyecto usará el **puerto 8443**. Descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 427,
+     "cacheReadInputTokens": 28203,
+     "cacheCreationInputTokens": 3616,
+     "webSearchRequests": 0,
+     "costUSD": 0.00121933,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 142,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3616,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "comun",
+   "eq": 19233.8,
+   "usd": 0.0019233800000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "En tus apuntes de Redes (*Proyecto semestral.md*) dice que el servidor del proyecto usará el **puerto 8443**. Descartaron el 8080 porque choca con otro servicio.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 438,
+     "cacheReadInputTokens": 24778,
+     "cacheCreationInputTokens": 7280,
+     "webSearchRequests": 0,
+     "costUSD": 0.0019233800000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 35,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7280,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "cambio",
+   "eq": 27147.3,
+   "usd": 0.0027147300000000003,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Tu peso de trabajo actual en press banca es de **72,5 kg** (4x6), según tu rutina de Empuje. Lo subiste de 70 kg el 3 de marzo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 432,
+     "cacheReadInputTokens": 28473,
+     "cacheCreationInputTokens": 11067,
+     "webSearchRequests": 0,
+     "costUSD": 0.0027147300000000003,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 115,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 11067,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "cambio",
+   "eq": 11839.3,
+   "usd": 0.00118393,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Según tu rutina de Empuje, tu peso de trabajo en press banca es **72,5 kg** (4x6), subido desde 70 kg el 3 de marzo. Si lo cambiaste después de eso, la bóveda no lo refleja, porque no encontré una nota más reciente.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 638,
+     "cacheReadInputTokens": 27473,
+     "cacheCreationInputTokens": 2948,
+     "webSearchRequests": 0,
+     "costUSD": 0.00118393,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 257,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2948,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "cambio",
+   "eq": 16717.8,
+   "usd": 0.00167178,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Según tu nota de rutina *Empuje*, tu press banca de trabajo es **72,5 kg** (4x6), subido desde 70 kg el 3 de marzo. No encontré en tus notas un cambio posterior, así que si lo cambiaste después, aún no está registrado.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 849,
+     "cacheReadInputTokens": 59348,
+     "cacheCreationInputTokens": 3265,
+     "webSearchRequests": 0,
+     "costUSD": 0.00167178,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 456,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3265,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "suma",
+   "eq": 5556.4,
+   "usd": 0.00055564,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El total de los tres gastos del viaje a Valdivia es **$183.000 pesos** (pasajes $48.000 + hostal $90.000 + comida $45.000).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 294,
+     "cacheReadInputTokens": 18644,
+     "cacheCreationInputTokens": 1108,
+     "webSearchRequests": 0,
+     "costUSD": 0.00055564,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1108,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "suma",
+   "eq": 8987.3,
+   "usd": 0.0008987300000000001,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "El total del viaje a Valdivia es **183.000 pesos**: pasajes 48.000 (ida y vuelta), hostal 90.000 (dos noches) y comida 45.000.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 362,
+     "cacheReadInputTokens": 36693,
+     "cacheCreationInputTokens": 1750,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008987300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 12,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1750,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "suma",
+   "eq": 8996,
+   "usd": 0.0008996,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "El viaje a Valdivia suma **183.000 pesos**: pasajes ida y vuelta 48.000, hostal (dos noches) 90.000 y comida 45.000 (según [[Viaje a Valdivia]] en 10 Agenda).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 302,
+     "cacheReadInputTokens": 42360,
+     "cacheCreationInputTokens": 1622,
+     "webSearchRequests": 0,
+     "costUSD": 0.0008996,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 17,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1622,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "relacion",
+   "eq": 14126.2,
+   "usd": 0.00141262,
+   "vueltas": 6,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura, según la sección \"Cómo llegué a él\" de la nota *La ciudadela interior*, que es la fuente de tu nota sobre estoicismo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 10,
+     "outputTokens": 553,
+     "cacheReadInputTokens": 49892,
+     "cacheCreationInputTokens": 3181,
+     "webSearchRequests": 0,
+     "costUSD": 0.00141262,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 120,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 3181,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "relacion",
+   "eq": 12015,
+   "usd": 0.0012015,
+   "vueltas": 5,
+   "bien": true,
+   "respuesta": "Te lo recomendó Amparo en el club de lectura (según la nota *La ciudadela interior*, en `11 Biblioteca/`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 366,
+     "cacheReadInputTokens": 43330,
+     "cacheCreationInputTokens": 2923,
+     "webSearchRequests": 0,
+     "costUSD": 0.0012015,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 56,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2923,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "relacion",
+   "eq": 7953.3,
+   "usd": 0.0007953299999999999,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Lo recomendó Amparo, en el club de lectura (según la nota \"La ciudadela interior\" en `Biblioteca/`).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 507,
+     "cacheReadInputTokens": 25443,
+     "cacheCreationInputTokens": 1433,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007953299999999999,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 84,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1433,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "lista",
+   "eq": 5687.2,
+   "usd": 0.00056872,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son: integrales impropias, series de Taylor y coordenadas polares.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 302,
+     "cacheReadInputTokens": 18672,
+     "cacheCreationInputTokens": 1152,
+     "webSearchRequests": 0,
+     "costUSD": 0.00056872,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1152,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "lista",
+   "eq": 16343.1,
+   "usd": 0.00163431,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son integrales impropias, series de Taylor y coordenadas polares (según la sección \"Contenidos\" de la nota *Certamen 2*).",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 8,
+     "outputTokens": 430,
+     "cacheReadInputTokens": 60611,
+     "cacheCreationInputTokens": 4062,
+     "webSearchRequests": 0,
+     "costUSD": 0.00163431,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 31,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4062,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "lista",
+   "eq": 12871.3,
+   "usd": 0.00128713,
+   "vueltas": 4,
+   "bien": true,
+   "respuesta": "Los tres temas del Certamen 2 de Cálculo son **integrales impropias, series de Taylor y coordenadas polares**, según la sección \"Contenidos\" de la nota `08 Académico/Cálculo/Certamen 2.md`.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 389,
+     "cacheReadInputTokens": 28183,
+     "cacheCreationInputTokens": 4051,
+     "webSearchRequests": 0,
+     "costUSD": 0.00128713,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 75,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 4051,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "sinonimo",
+   "eq": 7436.3,
+   "usd": 0.0007436300000000001,
+   "vueltas": 2,
+   "bien": false,
+   "respuesta": "Tus notas no mencionan ningún especialista ni un diagnóstico de lesión en el hombro. Solo aparece en el diario, con la frase \"Sentí el hombro cargado\" en 24 entradas entre enero y octubre de 2025, casi siempre en días de press banca.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 406,
+     "cacheReadInputTokens": 12023,
+     "cacheCreationInputTokens": 2100,
+     "webSearchRequests": 0,
+     "costUSD": 0.0007436300000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 123,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2100,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "sinonimo",
+   "eq": 10430.5,
+   "usd": 0.00104305,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "Tu nota del 20 de marzo de 2026 dice que fuiste al kinesiólogo por una molestia en la parte de arriba del brazo derecho, que identificó como el supraespinoso, y que por eso pasaste dos semanas sin press militar. No encontré en las notas nada más detallado sobre lo que te dijo.",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 499,
+     "cacheReadInputTokens": 27295,
+     "cacheCreationInputTokens": 2600,
+     "webSearchRequests": 0,
+     "costUSD": 0.00104305,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 182,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2600,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "no-existe",
+   "eq": 5113.4,
+   "usd": 0.00051134,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 139,
+     "cacheReadInputTokens": 17404,
+     "cacheCreationInputTokens": 1337,
+     "webSearchRequests": 0,
+     "costUSD": 0.00051134,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1337,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "sinonimo",
+   "eq": 11966.2,
+   "usd": 0.00119662,
+   "vueltas": 4,
+   "bien": false,
+   "respuesta": "No encuentro nada en tus notas sobre un especialista ni sobre una consulta o diagnóstico del hombro. Lo único que aparece son entradas del diario de enero a abril de 2025, en las que anotaste \"Sentí el hombro cargado\" después de días de press banca, fondos, remo o sentadilla.\n\nSi el especialista que",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 435,
+     "cacheReadInputTokens": 42892,
+     "cacheCreationInputTokens": 2748,
+     "webSearchRequests": 0,
+     "costUSD": 0.00119662,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 62,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 2748,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "no-existe",
+   "eq": 6150.6,
+   "usd": 0.00061506,
+   "vueltas": 3,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 139,
+     "cacheReadInputTokens": 27696,
+     "cacheCreationInputTokens": 1341,
+     "webSearchRequests": 0,
+     "costUSD": 0.00061506,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 0,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 1341,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "no-existe",
+   "eq": 4214.9,
+   "usd": 0.00042149,
+   "vueltas": 2,
+   "bien": true,
+   "respuesta": "NO ESTÁ",
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 4,
+     "outputTokens": 227,
+     "cacheReadInputTokens": 12059,
+     "cacheCreationInputTokens": 935,
+     "webSearchRequests": 0,
+     "costUSD": 0.00042149,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 49,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 935,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  }
+ ]
+}

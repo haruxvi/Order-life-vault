@@ -4,5 +4,6 @@
     "raiz-theme"
   ],
   "baseFontSize": 18,
-  "cssTheme": ""
+  "cssTheme": "",
+  "showRibbon": true
 }

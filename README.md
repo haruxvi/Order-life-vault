@@ -20,7 +20,7 @@ Un vault de Obsidian para ordenar la vida personal, académica y de entrenamient
 | **Biblioteca** | Juegos, libros, anime, manga, películas, series, videos y cursos, con portadas automáticas, filtros y un tablero por estado. |
 | **Conocimiento** | Mapas de contenido, menciones sin enlazar, notas relacionadas con IA, preguntas a todo el vault y repaso espaciado. |
 | **Wiki para IA y agentes** | Una base de conocimiento que mantiene la IA (patrón *LLM Wiki*): resúmenes, entidades, conceptos y temas enlazados. Trae reglas listas para agentes en `AGENTS.md`, y Raíz mantiene solo el índice, el registro y los datos. |
-| **Ahorro de tokens que escala** | `boveda`, una herramienta para agentes (CLI y servidor MCP). Busca por palabras y por significado, lee y escribe por secciones, recorre el grafo y recuerda lecciones entre sesiones: ~630 tokens por búsqueda con 100 notas y con 20.000. Mide su ahorro y nunca deja salir las notas privadas. |
+| **Ahorro de tokens que escala** | `boveda`, una herramienta para agentes (CLI y servidor MCP). Busca por palabras y por significado, lee y escribe por secciones, recorre el grafo y recuerda lecciones entre sesiones. Una búsqueda cuesta casi lo mismo con 100 notas que con 20.000. Mide lo que gasta, incluso cuando no conviene, y nunca deja salir las notas privadas. |
 | **Proyectos y memoria para agentes** | Una nota por proyecto de desarrollo (contexto, estado actual, pendientes y decisiones) y una memoria que comparten tus agentes entre sesiones. Un agente retoma un proyecto con una sola llamada de ~600 tokens, y los sistemas de varios agentes anotan cada paso con un tope de gasto y de plazo. |
 | **Privacidad que se comprueba** | Raíz muestra a dónde va el texto con cada IA. Las notas con `privado: true` no salen de tu equipo salvo que tú lo permitas, y puedes limitar todo a tu red o a tu equipo. |
 | **Homelab (opcional)** | Usa una IA de tu servidor, combina IAs por uso y sigue guías para llegar por VPN y sincronizar sin nube. Si no tienes servidor, nada cambia. |
@@ -84,14 +84,32 @@ Todo esto viene apagado. Si usas el vault normal en tu PC, no tienes que hacer n
 Lo que falta comprobar: esto se probó con errores de red reales y un intermediario en el mismo PC, no con un segundo equipo de verdad. **Las recetas de VPN y Syncthing y el uso en el celular están sin probar**, y la guía lo dice. Si usas iPhone, Syncthing [no tiene soporte oficial en iOS](https://docs.syncthing.net/users/faq.html).
 
 ### Un vault grande no debería costar más tokens
-Un agente sin mapa lee notas completas: mientras más crece el vault, más paga por cada tarea. `boveda` hace que el agente **consulte** en vez de leer. Esta es la misma búsqueda medida en vaults de tamaño creciente:
+Un agente sin mapa lee de más a medida que crece el vault. `boveda` hace que **consulte** en vez de leer. Esto entra al contexto por una búsqueda, en tokens aproximados sobre notas sintéticas:
 
-| Notas en el vault | Con `boveda` | Abriendo cada nota que coincide |
-|---:|---:|---:|
-| 100 | ~640 tokens | ~2.700 tokens |
-| 1.000 | ~620 tokens | ~26.000 tokens |
-| 5.000 | ~630 tokens | ~131.000 tokens |
-| 20.000 | ~630 tokens | ~525.000 tokens |
+| Notas | `boveda` | `grep`, máximo 250 líneas | Listar y abrir 3 notas |
+|---:|---:|---:|---:|
+| 100 | ~540 | ~23.100 | ~2.100 |
+| 1.000 | ~570 | ~23.100 | ~3.700 |
+| 20.000 | ~600 | ~23.100 | ~3.700 |
+| 20.000, con una palabra que está en una sola nota | ~60 | **~25** | ~420 |
+
+El costo de `boveda` casi no crece, y con palabras comunes entrega unas 6 veces menos que un agente cuidadoso. Con palabras raras, `grep` es más barato.
+
+**Lo que importa es la tarea completa**, así que también se midió con un agente real: Claude Code con Haiku 5.5, en vaults inventados y solo con búsqueda por palabras.
+
+| Prueba | Aciertos sin `boveda` | Aciertos con `boveda` | Costo con `boveda` | Costo con `boveda` y `AGENTS.md` |
+|---|---:|---:|---:|---:|
+| Preguntas sueltas, 300 notas | 24 de 24 | 23 de 24 | −25 % ± 7 | −15 % ± 4 |
+| Otras preguntas, 300 notas | 21 de 24 | 24 de 24 | −42 % ± 6 | −32 % ± 6 |
+| Preguntas sueltas, 3.000 notas | 23 de 24 | 24 de 24 | −40 % ± 11 | −35 % ± 6 |
+| 8 preguntas seguidas en una sesión | 30 de 40 | 39 de 40 | −27 % ± 6 | −5 % ± 6 |
+| 8 preguntas seguidas sobre un proyecto | 40 de 40 | 40 de 40 | +2 % ± 38 | +13 % ± 43 |
+
+- **Dónde conviene:** cuando lo que buscas está repartido entre muchas notas.
+- **Dónde no:** si todo está en una sola nota corta, abrirla cuesta lo mismo. En el proyecto de prueba, `boveda` acertó todo, pero no ahorró.
+- **Falta medir** la búsqueda por significado, otros modelos y vaults reales.
+
+Repítelo tú: [benchmark, límites y datos crudos](.obsidian/plugins/raiz/pruebas/benchmark/README.md). El costo pondera la caché, la entrada y la salida según su precio.
 
 Las ideas vienen de [Lymi](https://github.com/haruxvi/Lymi), otro proyecto mío:
 - El índice nunca entra completo al contexto.
@@ -99,10 +117,10 @@ Las ideas vienen de [Lymi](https://github.com/haruxvi/Lymi), otro proyecto mío:
 - Cada respuesta tiene un presupuesto fijo.
 - El ahorro se mide, no se promete.
 
-Raíz anota cada llamada a la IA y cada consulta de un agente, y lo muestra en **IA: ver consumo de tokens**.
+Raíz anota cada llamada a la IA y cada consulta de un agente, y lo muestra en **IA: ver consumo de tokens**. Para ver lo que de verdad gastó Claude Code en una carpeta, usa `boveda.js costo`, que lee sus registros sin mostrar su contenido. La lectura del registro y los pesos de costo se adaptaron de [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) (Microsoft, MIT).
 
 También incorpora ideas de [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU) y [Serena](https://github.com/oraios/serena), reescritas desde cero:
-- **Escribir por secciones** en vez de reescribir páginas: 91 % menos tokens de salida en la prueba.
+- **Escribir por secciones** en vez de reescribir páginas enteras.
 - **Lecciones entre sesiones**, para no volver a investigar lo mismo.
 - **Búsqueda por significado** con resguardo de RAM: mejoró 5 de 12 consultas y no empeoró ninguna.
 - **Recorrido del grafo** que no se pierde por las notas centrales.
@@ -198,7 +216,7 @@ An Obsidian vault for organizing personal, academic and training life, with the 
 | **Library** | Games, books, anime, manga, movies, series, videos and courses, with automatic covers, filters and a status board. |
 | **Knowledge** | Maps of content, unlinked mentions, AI-related notes, questions over the whole vault and spaced repetition. |
 | **Wiki for AI and agents** | A knowledge base maintained by the AI (the *LLM Wiki* pattern): linked summaries, entities, concepts and topics. It comes with ready-made rules for agents in `AGENTS.md`, and Raíz keeps the index, log and data up to date by itself. |
-| **Token savings that scale** | `boveda`, a tool for agents (CLI and MCP server). It searches by keyword and by meaning, reads and writes by section, walks the graph and remembers lessons across sessions: ~630 tokens per search with 100 notes and with 20,000. It measures its own savings and never lets private notes out. |
+| **Token savings that scale** | `boveda`, a tool for agents (CLI and MCP server). It searches by keyword and by meaning, reads and writes by section, walks the graph and remembers lessons across sessions. A search costs almost the same with 100 notes as with 20,000. It measures what it spends, even when it isn't worth it, and never lets private notes out. |
 | **Projects and memory for agents** | One note per development project (context, current status, to-dos and decisions) and a memory your agents share across sessions. An agent picks up a project with a single ~600-token call, and multi-agent systems log every step under a spending cap and a deadline. |
 | **Privacy you can verify** | Raíz shows where the text goes with each AI. Notes with `privado: true` stay on your computer unless you allow otherwise, and you can limit everything to your network or your computer. |
 | **Homelab (optional)** | Use an AI on your server, combine AIs by use, and follow guides to connect over VPN and sync without a cloud. Without a server, nothing changes. |
@@ -262,14 +280,32 @@ All of this is off by default. If you use the vault normally on your computer, t
 What's still unverified: this was tested with real network errors and a relay on the same computer, not with an actual second machine. **The VPN and Syncthing recipes and mobile use are untested**, and the guide says so. On iPhone, Syncthing [has no official iOS support](https://docs.syncthing.net/users/faq.html).
 
 ### A bigger vault shouldn't cost more tokens
-An agent without a map reads whole notes, so the bigger the vault, the more it pays per task. `boveda` makes the agent **query** instead of read. Here is the same search measured on vaults of growing size:
+An agent without a map reads too much as the vault grows. `boveda` makes it **query** instead of read. This is what one search adds to the context, in approximate tokens on synthetic notes:
 
-| Notes in the vault | With `boveda` | Opening every matching note |
-|---:|---:|---:|
-| 100 | ~640 tokens | ~2,700 tokens |
-| 1,000 | ~620 tokens | ~26,000 tokens |
-| 5,000 | ~630 tokens | ~131,000 tokens |
-| 20,000 | ~630 tokens | ~525,000 tokens |
+| Notes | `boveda` | `grep`, 250 lines at most | List files and open 3 |
+|---:|---:|---:|---:|
+| 100 | ~540 | ~23,100 | ~2,100 |
+| 1,000 | ~570 | ~23,100 | ~3,700 |
+| 20,000 | ~600 | ~23,100 | ~3,700 |
+| 20,000, with a word found in a single note | ~60 | **~25** | ~420 |
+
+The cost of `boveda` barely grows, and with common words it returns about 6 times less than a careful agent reads. With rare words, `grep` is cheaper.
+
+**What matters is the whole task**, so it was also measured with a real agent: Claude Code with Haiku 5.5, on made-up vaults and with word search only.
+
+| Test | Correct without `boveda` | Correct with `boveda` | Cost with `boveda` | Cost with `boveda` and `AGENTS.md` |
+|---|---:|---:|---:|---:|
+| One-off questions, 300 notes | 24 of 24 | 23 of 24 | −25% ± 7 | −15% ± 4 |
+| Other questions, 300 notes | 21 of 24 | 24 of 24 | −42% ± 6 | −32% ± 6 |
+| One-off questions, 3,000 notes | 23 of 24 | 24 of 24 | −40% ± 11 | −35% ± 6 |
+| 8 questions in a row in one session | 30 of 40 | 39 of 40 | −27% ± 6 | −5% ± 6 |
+| 8 questions in a row about one project | 40 of 40 | 40 of 40 | +2% ± 38 | +13% ± 43 |
+
+- **Where it pays off:** when what you're looking for is spread across many notes.
+- **Where it doesn't:** if everything is in one short note, opening it costs the same. On the test project, `boveda` got everything right but saved nothing.
+- **Still to be measured:** search by meaning, other models and real vaults.
+
+Run it yourself: [benchmark, limits and raw data](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish). Cost weighs cache, input and output by their price.
 
 The ideas come from [Lymi](https://github.com/haruxvi/Lymi), another project of mine:
 - The index never enters the context whole.
@@ -277,10 +313,10 @@ The ideas come from [Lymi](https://github.com/haruxvi/Lymi), another project of 
 - Every answer has a fixed budget.
 - Savings are measured, not promised.
 
-Raíz logs every AI call and every agent query, and shows them in **IA: ver consumo de tokens**.
+Raíz logs every AI call and every agent query, and shows them in **IA: ver consumo de tokens**. To see what Claude Code really spent in a folder, run `boveda.js costo`, which reads its logs without showing their content. The log reading and cost weights are adapted from [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) (Microsoft, MIT).
 
 It also takes ideas from [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU) and [Serena](https://github.com/oraios/serena), rewritten from scratch:
-- **Writing by section** instead of rewriting pages: 91% fewer output tokens in the test.
+- **Writing by section** instead of rewriting whole pages.
 - **Lessons across sessions**, so the agent doesn't research the same thing twice.
 - **Search by meaning** with a RAM safeguard: it improved 5 of 12 queries and made none worse.
 - **Graph walking** that doesn't get lost through hub notes.

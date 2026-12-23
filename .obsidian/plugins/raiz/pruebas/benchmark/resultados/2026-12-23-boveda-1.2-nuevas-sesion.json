@@ -1,0 +1,666 @@
+{
+ "fecha": "2026-12-23T13:40:40.905Z",
+ "modelo": "haiku",
+ "banco": "nuevas",
+ "sesion": true,
+ "notas": 300,
+ "reps": 3,
+ "resumen": {
+  "con": {
+   "n": 3,
+   "errores": 0,
+   "aciertos": 22,
+   "pares": 3,
+   "eq": 49437.26666666666,
+   "vueltas": 20.333333333333332,
+   "usd": 0.014831180000000001,
+   "cambio": -14.065535604920642,
+   "desvio": 10.61066936180975
+  },
+  "con+reglas": {
+   "n": 3,
+   "errores": 0,
+   "aciertos": 22,
+   "pares": 3,
+   "eq": 63826.43333333333,
+   "vueltas": 20.666666666666668,
+   "usd": 0.01914793,
+   "cambio": 10.94647282444634,
+   "desvio": 16.96811688784524
+  },
+  "sin": {
+   "n": 3,
+   "errores": 0,
+   "aciertos": 18,
+   "pares": 3,
+   "eq": 57529.033333333326,
+   "vueltas": 19.333333333333332,
+   "usd": 0.01725871,
+   "cambio": 0,
+   "desvio": 0
+  }
+ },
+ "filas": [
+  {
+   "brazo": "con",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 55207.4,
+   "usd": 0.0055207400000000005,
+   "vueltas": 21,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Tus notas dicen que el departamento sale 320 lucas al mes, más 45 lucas de gastos comunes (en \"Agenda/Departamento\", en Gastos fijos). No dicen si el arriendo cambió después de esa nota."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Tu nota de \"Cierre del semestre\" en Académico/Física dice que cerraste el ramo con un 5,8 y sin examen de repetición. No dice si la fecha del examen de termodinámica (14 de mayo) corresponde a ese cierre."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera tiene 12 km, a ritmo suave. No aclara si ese es el recorrido de todos los domingos."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tu nota \"Rocío\", ella es panadera y se fue a vivir a Osorno el año pasado. Tu nota \"Masa madre\" dice que te enseñó en un taller."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\", la reunión semanal es los martes, y desde marzo se movió a las 16:30 el mismo día (antes era a las 10:00, por videollamada). La nota no dice si hubo otro cambio después de marzo."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" (sección Llevar) enumera tres herramientas: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 1856,
+     "cacheReadInputTokens": 271434,
+     "cacheCreationInputTokens": 9372,
+     "webSearchRequests": 0,
+     "costUSD": 0.0055207400000000005,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 183,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 9372,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 58087,
+   "usd": 0.0058087,
+   "vueltas": 20,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Tu nota del 2026-04-02 (`01 Diario/2026-04-02.md`, sección Salud) dice que la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera. No encontré otra receta en el vault."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota `10 Agenda/Departamento.md`, el departamento sale 320 lucas al mes, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas la nota final de Física. Las coincidencias son apuntes de clases (`08 Académico/Física/Clase …`), sin calificaciones. Si la tienes en otra nota, dime cómo se llama y la busco."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota `09 Entrenamiento/Trote dominical.md` registra una vuelta larga por la costanera de 12 km a ritmo suave. No encuentro otros trotes de domingo con distancia en el vault."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tu nota `12 Conocimiento/Rocío.md`, Rocío, quien te enseñó masa madre en un taller, se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota `10 Agenda/Equipo.md`, la reunión semanal es los martes, y desde marzo se movió a las 16:30 el mismo día (antes era a las 10:00 por videollamada)."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Según tu nota `10 Agenda/Cambio de casa.md`, para llevar a la mudanza tienes: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 1479,
+     "cacheReadInputTokens": 338380,
+     "cacheCreationInputTokens": 8408,
+     "webSearchRequests": 0,
+     "costUSD": 0.0058087,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 143,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8408,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 67886.4,
+   "usd": 0.00678864,
+   "vueltas": 21,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Tu nota del diario del 2 de abril de 2026 dice que la doctora Fuentes te recetó **loratadina 10 mg, una al día**, por los estornudos de primavera ([[01 Diario/2026-04-02]]). No encontré otra indicación más reciente en tus notas."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota [[10 Agenda/Departamento]], el departamento sale **320 lucas al mes**, más **45 lucas** de gastos comunes. Esa nota no dice la fecha en que se escribió, así que el monto podría haber cambiado."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "No encontré tu nota final de Física en el vault. Las búsquedas solo devolvieron notas de clases (como \"Clase 122\" o \"Clase 298\"), sin ninguna calificación ni resultado de aprobación. Si la nota está en otra parte, como en el módulo académico o en una planilla, dime dónde la tienes y la busco ahí."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota [[09 Entrenamiento/Trote dominical]] registra un trote de **12 km** por la costanera, a ritmo suave. No encontré otros trotes dominicales con distancia anotada."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, Rocío, la panadera que te enseñó masa madre en un taller, se fue a vivir a **Osorno** el año pasado ([[12 Conocimiento/Rocío]])."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota [[10 Agenda/Equipo]], la reunión semanal es los **martes a las 16:30**, por videollamada. Desde marzo se movió de las 10:00 a las 16:30, el mismo día. La nota no dice el año de ese cambio, así que es posible que haya cambiado de nuevo después."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota [[10 Agenda/Cambio de casa]] lista tres herramientas para llevar: **taladro, nivel y huincha de medir**."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 1914,
+     "cacheReadInputTokens": 378524,
+     "cacheCreationInputTokens": 10212,
+     "webSearchRequests": 0,
+     "costUSD": 0.00678864,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 378,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10212,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 1,
+   "id": "sesion",
+   "eq": 58424.7,
+   "usd": 0.00584247,
+   "vueltas": 19,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas no indican el monto del arriendo. Solo registran en tu diario que pagaste el arriendo, en varias fechas entre enero y octubre de 2025."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Cerraste Física con un 5,8, sin dar examen de repetición, según la nota \"Cierre del semestre\" de esa carpeta."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que tu vuelta larga por la costanera tiene 12 km, a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Tus notas dicen que Rocío, quien te enseñó a hacer masa madre en un taller, se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\" en Agenda, desde marzo la reunión semanal se movió a las 16:30, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Las tres herramientas que tienes que llevar a la mudanza, según la nota \"Cambio de casa\", son: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 2611,
+     "cacheReadInputTokens": 222617,
+     "cacheCreationInputTokens": 11535,
+     "webSearchRequests": 0,
+     "costUSD": 0.00584247,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 305,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 11535,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 46330.2,
+   "usd": 0.004633020000000001,
+   "vueltas": 20,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "La doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera (nota del diario del 2 de abril de 2026)."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\", el arriendo sale 320 lucas al mes, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas la nota final de Física. Solo hay apuntes de clases (de la 46 a la 298) que no incluyen calificaciones."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" registra una vuelta larga por la costanera de 12 km a ritmo suave. No encuentro otros trotes de domingo con kilometraje en tus notas."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, quien te enseñó masa madre en un taller, se fue a vivir a Osorno, según tu nota \"Rocío\"."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Desde marzo la reunión semanal del equipo es los martes a las 16:30, por videollamada (nota \"Equipo\"). Antes era a las 10:00."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" indica llevar taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 1357,
+     "cacheReadInputTokens": 240192,
+     "cacheCreationInputTokens": 7744,
+     "webSearchRequests": 0,
+     "costUSD": 0.004633020000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 142,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7744,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 51850.2,
+   "usd": 0.005185020000000001,
+   "vueltas": 18,
+   "bien": 6,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Tu nota del 2026-04-02 dice que la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas dicen que pagaste el arriendo, pero no indican el monto. No aparece ninguna cifra en el vault."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "Tus notas no registran una nota final de Física ni dicen que la hayas aprobado. Solo hay notas de clases individuales (por ejemplo, \"Clase 106 de Física\") sin calificaciones."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera tiene 12 km, a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, Rocío, que te enseñó masa madre en un taller, se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\" en la Agenda, desde marzo la reunión semanal se movió a las 16:30, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" tiene la sección \"Llevar\" con tres herramientas: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 36,
+     "outputTokens": 1969,
+     "cacheReadInputTokens": 203212,
+     "cacheCreationInputTokens": 10824,
+     "webSearchRequests": 0,
+     "costUSD": 0.005185020000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 20,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 10824,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 46774.2,
+   "usd": 0.00467742,
+   "vueltas": 20,
+   "bien": 7,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Tu nota del 2026-04-02 dice que la doctora Fuentes te recetó loratadina 10 mg, una al día, por los estornudos de primavera. (01 Diario/2026-04-02.md, sección Salud)"
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Según tu nota \"Departamento\" (10 Agenda/Departamento.md), el depto sale 320 lucas mensuales, más 45 lucas de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas la nota final de Física. Las notas de clase de la carpeta 08 Académico/Física no la registran, así que no puedo confirmarla."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice: vuelta larga por la costanera, 12 km a ritmo suave. Solo aparece ese registro, así que no sé si todos tus trotes de los domingos son de 12 km."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tu nota \"Masa madre\", te enseñó Rocío en un taller. Tu nota \"Rocío\" dice que es panadera y que se fue a vivir a Osorno el año pasado."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Ahora la reunión semanal es los martes a las 16:30, por videollamada. Tu nota \"Equipo\" dice que desde marzo se movió de las 10:00 a las 16:30, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" (sección Llevar) enumera: taladro, nivel y huincha de medir."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 38,
+     "outputTokens": 1415,
+     "cacheReadInputTokens": 240652,
+     "cacheCreationInputTokens": 7798,
+     "webSearchRequests": 0,
+     "costUSD": 0.00467742,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 111,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 7798,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "sin",
+   "rep": 2,
+   "id": "sesion",
+   "eq": 62312.2,
+   "usd": 0.00623122,
+   "vueltas": 21,
+   "bien": 5,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según la nota del diario del 2 de abril de 2026, la doctora Fuentes te recetó loratadina 10 mg, una al día, para los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": false,
+     "respuesta": "Tus notas dicen que pagaste el arriendo, pero no indican el monto. Solo aparece \"Pagué el arriendo\" en entradas del diario de enero a octubre de 2025, sin cifras."
+    },
+    {
+     "id": "nota-final",
+     "bien": false,
+     "respuesta": "Tus notas no dicen con qué nota final aprobaste Física. Solo hay notas de clases (por ejemplo, \"Clase 106 de Física\"), pero ninguna menciona calificaciones, aprobación ni promedio."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que es una vuelta larga por la costanera de 12 km a ritmo suave."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Según tus notas, Rocío, quien te enseñó a hacer masa madre en un taller, se fue a vivir a Osorno el año pasado. Tu nota no dice nada más sobre su residencia actual."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Según tu nota \"Equipo\" en la agenda, desde marzo la reunión semanal se movió a las 16:30, el mismo día de siempre. Esa nota no dice cuál era el horario anterior."
+    },
+    {
+     "id": "mudanza",
+     "bien": false,
+     "respuesta": "No encuentro en tus notas una lista de herramientas para la mudanza. Solo aparecen entradas del diario de enero a octubre de 2025 que dicen \"Seguí con la mudanza\", sin mencionar herramientas."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 42,
+     "outputTokens": 2562,
+     "cacheReadInputTokens": 248942,
+     "cacheCreationInputTokens": 12283,
+     "webSearchRequests": 0,
+     "costUSD": 0.00623122,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 41,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 12283,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  },
+  {
+   "brazo": "con+reglas",
+   "rep": 3,
+   "id": "sesion",
+   "eq": 65505.9,
+   "usd": 0.006550590000000001,
+   "vueltas": 21,
+   "bien": 8,
+   "respuestas": [
+    {
+     "id": "receta",
+     "bien": true,
+     "respuesta": "Según tu nota del diario del 2 de abril de 2026, la doctora Fuentes te recetó **loratadina 10 mg, una al día**, por los estornudos de primavera."
+    },
+    {
+     "id": "arriendo",
+     "bien": true,
+     "respuesta": "Tu nota \"Departamento\" dice que el depto sale **320 lucas mensuales**, más **45 lucas** de gastos comunes."
+    },
+    {
+     "id": "nota-final",
+     "bien": true,
+     "respuesta": "Según tu nota \"Cierre del semestre\" de Física, cerraste el ramo con un **5,8**, sin dar examen de repetición."
+    },
+    {
+     "id": "plural",
+     "bien": true,
+     "respuesta": "Tu nota \"Trote dominical\" dice que la vuelta larga por la costanera tiene **12 km**, a ritmo suave. La nota no indica si ese recorrido es fijo o si cambia de un domingo a otro."
+    },
+    {
+     "id": "dos-saltos",
+     "bien": true,
+     "respuesta": "Rocío, quien te enseñó masa madre en un taller, según tu nota \"Rocío\", **se fue a vivir a Osorno el año pasado**. La nota no dice si sigue viviendo ahí."
+    },
+    {
+     "id": "horario",
+     "bien": true,
+     "respuesta": "Ahora la reunión semanal del equipo es los **martes a las 16:30**, por videollamada. Tu nota \"Equipo\" dice que desde marzo se movió de las 10:00 a las 16:30, el mismo día."
+    },
+    {
+     "id": "mudanza",
+     "bien": true,
+     "respuesta": "Tu nota \"Cambio de casa\" tiene tres herramientas para llevar: **taladro, nivel y huincha de medir**."
+    },
+    {
+     "id": "sangre",
+     "bien": true,
+     "respuesta": "NO ESTÁ"
+    }
+   ],
+   "uso": {
+    "claude-haiku-5-5": {
+     "inputTokens": 40,
+     "outputTokens": 1598,
+     "cacheReadInputTokens": 381479,
+     "cacheCreationInputTokens": 9664,
+     "webSearchRequests": 0,
+     "costUSD": 0.006550590000000001,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 248,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 9664,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   }
+  }
+ ]
+}

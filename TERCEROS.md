@@ -39,6 +39,33 @@ Estos plugins se usan en el vault, pero **no se redistribuyen** porque su reposi
 - Los **videos y cursos** usan el servicio público oEmbed de YouTube para obtener el título y la miniatura.
 - La **tipografía** puede descargar fuentes de Google Fonts al elegirlas. Cada fuente conserva su licencia, en su mayoría SIL Open Font License.
 
+## Código adaptado
+El comando `costo` de `boveda.js` (la lectura de los registros de Claude Code y los pesos de costo) está adaptado de [TokenEconomizer](https://github.com/microsoft/TokenEconomizer), de Microsoft, con licencia MIT:
+
+```
+MIT License
+
+Copyright (c) 2026 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Lo propio
 Son de mi autoría:
 - El plugin **Raíz** (`.obsidian/plugins/raiz`), incluida la herramienta para agentes `boveda.js`, que adapta ideas de mi proyecto [Lymi](https://github.com/haruxvi/Lymi) y, reescritas desde cero sin copiar código, de [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU) y [Serena](https://github.com/oraios/serena).

@@ -11,7 +11,7 @@
  *  - El índice se mantiene fresco y barato: solo se reprocesa lo que cambió (fecha y tamaño).
  *  - Cada respuesta tiene un tope duro de caracteres.
  *  - Las notas con `privado: true` nunca salen.
- *  - Todo se mide: cada llamada anota lo que devolvió y lo que habría costado abrir esas notas.
+ *  - Todo se mide: cada llamada anota lo que devolvió y qué notas mostró; `medicion` calcula el ahorro sin contar una nota dos veces.
  *
  * Uso (desde la carpeta del vault):
  *   node .obsidian/plugins/raiz/boveda.js buscar "heap y stack" [--limite 8]
@@ -20,6 +20,7 @@
  *   node .obsidian/plugins/raiz/boveda.js vecinos "C++"
  *   node .obsidian/plugins/raiz/boveda.js datos --desde 2026-10-01 --columnas sueno,peso
  *   node .obsidian/plugins/raiz/boveda.js medicion
+ *   node .obsidian/plugins/raiz/boveda.js costo [--dias 30] [--carpeta <ruta de otro proyecto>]
  *   node .obsidian/plugins/raiz/boveda.js memoria contexto "tarea" --proyecto "Mi app"
  *   node .obsidian/plugins/raiz/boveda.js ejecucion iniciar "meta" --tope 10 --plazo 07:40
  *   node .obsidian/plugins/raiz/boveda.js mcp [--perfil vault|proyectos|agente|orquestador|todo]   (servidor MCP por stdio)
@@ -30,8 +31,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.2.0';
-const CACHE_VERSION = 6;
+const VERSION = '1.3.0';
+const CACHE_VERSION = 7;
 const MAX_SALIDA = 6000; // caracteres por respuesta: el presupuesto duro
 const MAX_SECCION = 4000;
 const MAX_BYTES_NOTA = 400000;
@@ -97,8 +98,13 @@ function sinAcentos(s) {
 function tokens(texto) {
   return sinAcentos(texto)
     .split(/[^a-z0-9ñ+#]+/)
-    .filter((t) => t.length > 1 && !VACIAS.has(t))
-    .map((t) => (t.length > 4 && t.endsWith('es') ? t.slice(0, -2) : t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t));
+    .filter((t) => (t.length > 1 || /\d/.test(t)) && !VACIAS.has(t)) // un número suelto sí dice algo: "Certamen 2"
+    .map(raizDe);
+}
+/** Singular y plural quedan iguales: clase y clases, red y redes, lesión y lesiones. */
+function raizDe(t) {
+  if (t.length > 3 && t.endsWith('s')) t = t.slice(0, -1);
+  return t.length > 3 && t.endsWith('e') ? t.slice(0, -1) : t;
 }
 
 // ───────────── .ignore (lo que tampoco se indexa) ─────────────
@@ -187,6 +193,7 @@ function analizar(rel) {
   const txt = fs.readFileSync(abs, 'utf8');
   const { fm, cuerpo, lineasFm } = frontmatter(txt);
   const base = path.basename(rel, '.md');
+  const carpeta = path.basename(path.dirname(rel)).replace(/^\d+ /, ''); // "mis apuntes de Redes": el ramo suele ser la carpeta
   const enlaces = [...new Set([...txt.matchAll(/\[\[([^\]|#^]+)(?:[#^][^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => m[1].trim().split('/').pop()))];
   const uno = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).trim(); // "resumen: """ llega como lista vacía
   const lista = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => String(x).replace(/^\[\[|\]\]$/g, '').split('|')[0].trim()).filter(Boolean);
@@ -209,7 +216,7 @@ function analizar(rel) {
     const texto = actual.texto.join('\n').trim();
     // Las palabras ya procesadas quedan en la caché: una consulta no vuelve a tokenizar el vault
     if (texto.length >= 15 || actual.nivel > 0)
-      nota.secciones.push({ titulo: actual.titulo, linea: actual.linea, texto: texto.slice(0, 8000), k: tokens(texto).join(' '), kt: tokens(`${base} ${actual.titulo} ${actual.titulo} ${uno(fm.resumen)}`).join(' ') });
+      nota.secciones.push({ titulo: actual.titulo, linea: actual.linea, texto: texto.slice(0, 8000), k: tokens(texto).join(' '), kt: tokens(`${base} ${carpeta} ${actual.titulo} ${actual.titulo} ${uno(fm.resumen)}`).join(' ') });
   };
   lineas.forEach((l, i) => {
     if (/^\s*```/.test(l)) {
@@ -325,12 +332,63 @@ function noEncuentro(idx, ref) {
 const aviso = (n) => (n && n.aprox ? `(Interpreté "${n.aprox}" como ${n.rel}.)\n` : '');
 
 // ───────────── Medición honesta ─────────────
-function medir(herramienta, consulta, devueltos, completos, archivos) {
+/** `notas` son las que la respuesta mostró, en orden: [{ rel, bytes }]. El ahorro se calcula después, en resumirMedicion. */
+function medir(herramienta, consulta, devueltos, notas = [], extra = {}) {
   try {
-    fs.appendFileSync(MEDICION, JSON.stringify({ ts: new Date().toISOString(), herramienta, consulta: String(consulta || '').slice(0, 120), devueltos, completos, archivos }) + '\n');
+    const lista = notas.slice(0, 40).map((n) => [n.rel, n.bytes]);
+    fs.appendFileSync(MEDICION, JSON.stringify({ ts: new Date().toISOString(), herramienta, consulta: String(consulta || '').slice(0, 120), devueltos, notas: lista, ...extra }) + '\n');
   } catch (e) {
     /* sin permiso de escritura */
   }
+}
+// Las mismas reglas están en main.js (resumirMedicion): una prueba comprueba que den lo mismo
+const NOTAS_POR_CONSULTA = 3;
+const PAUSA_SESION = 30 * 60000;
+/**
+ * Cuánto se ahorró, contra dos agentes sin la herramienta:
+ *  - realista: por cada consulta abre hasta 3 de las notas mostradas;
+ *  - techo: abre todas las mostradas.
+ * En los dos, una nota ya abierta en la misma sesión no se vuelve a contar (ya está en su contexto). Una sesión termina
+ * tras 30 minutos sin consultas. Lo que cuestan las definiciones MCP y las búsquedas sin resultados se resta del ahorro.
+ */
+function resumirMedicion(filas) {
+  const r = { consultas: 0, antiguas: 0, devueltos: 0, fijo: 0, realista: 0, techo: 0, escritos: 0, reescribir: 0, por: {} };
+  let ultima = 0;
+  let abiertas = new Set();
+  let vistas = new Set();
+  for (const f of filas) {
+    if (f.reescribir !== undefined) {
+      r.escritos += f.devueltos;
+      r.reescribir += f.reescribir;
+      continue;
+    }
+    if (!Array.isArray(f.notas)) {
+      r.antiguas++; // de una versión anterior: no dice qué notas mostró, así que no se puede evitar contarlas dos veces
+      continue;
+    }
+    const t = Date.parse(f.ts) || 0;
+    if (t - ultima > PAUSA_SESION) (abiertas = new Set()), (vistas = new Set());
+    ultima = t;
+    if (f.herramienta === 'definiciones') {
+      r.fijo += f.devueltos;
+      continue;
+    }
+    let realista = 0;
+    let techo = 0;
+    f.notas.forEach(([rel, bytes], i) => {
+      if (!vistas.has(rel)) vistas.add(rel), (techo += bytes);
+      if (i < NOTAS_POR_CONSULTA && !abiertas.has(rel)) abiertas.add(rel), (realista += bytes);
+    });
+    r.consultas++;
+    r.devueltos += f.devueltos;
+    r.realista += realista;
+    r.techo += techo;
+    const p = (r.por[f.herramienta] = r.por[f.herramienta] || { n: 0, devueltos: 0, realista: 0 });
+    p.n++;
+    p.devueltos += f.devueltos;
+    p.realista += realista;
+  }
+  return r;
 }
 function recortar(txt, max = MAX_SALIDA) {
   return txt.length <= max ? txt : txt.slice(0, max - 80).replace(/\s+\S*$/, '') + `\n… (recortado al presupuesto de ${max} caracteres; afina la consulta)`;
@@ -459,6 +517,30 @@ async function similitudes(consulta) {
     return null;
   }
 }
+// La documentación y los paneles del vault hablan de todo (memoria, rutinas, clases) y tapaban las notas de la persona
+const DEL_VAULT = /^((README|AGENTS|CLAUDE|TERCEROS|THIRD_PARTY)\.md$|00 Dashboard\/|15 Agentes\/Agentes\.md$|14 Proyectos\/Proyectos\.md$)|\/Panel [^/]*\.md$/;
+/** La línea o frase que más dice sobre la consulta, y un fragmento que parte en ella (el resto de la idea suele venir después). */
+function mejorLinea(texto, idfs) {
+  const partes = texto.split(/\n|(?<=[.!?;])\s+/).map((x) => x.trim()).filter(Boolean);
+  let mejor = 0;
+  let peso = -1;
+  partes.forEach((l, i) => {
+    let x = 0;
+    for (const t of new Set(tokens(l))) x += idfs.get(t) || 0;
+    if (x > peso) (peso = x), (mejor = i);
+  });
+  let frag = partes[mejor] || '';
+  let fin = mejor + 1;
+  while (fin < partes.length && frag.length + partes[fin].length < 260) frag += ` ${partes[fin++]}`;
+  if (frag.length > 300) {
+    // una sola línea muy larga: la ventana se centra en la primera palabra buscada
+    const low = sinAcentos(frag);
+    const pos = Math.max(0, Math.min(...[...idfs.keys()].map((t) => low.indexOf(t)).filter((i) => i > -1).concat(frag.length)) - 60);
+    const ini = pos >= frag.length - 60 ? 0 : pos;
+    frag = `${ini ? '…' : ''}${frag.slice(ini, ini + 280).trim()}…`;
+  } else frag = `${mejor ? '…' : ''}${frag}${fin < partes.length ? '…' : ''}`;
+  return { linea: partes[mejor] || '', peso: Math.max(0, peso), fragmento: frag };
+}
 async function buscar(consulta, limite = 8, modo = 'auto') {
   const idx = cargarIndice();
   const q = [...new Set(tokens(consulta))];
@@ -493,6 +575,15 @@ async function buscar(consulta, limite = 8, modo = 'auto') {
     puntuados.push({ d, sc });
   }
   puntuados.sort((a, b2) => b2.sc - a.sc);
+  // BM25 castiga a las secciones largas: una lista de 50 decisiones quedaba bajo secciones cortas que solo comparten el título.
+  // Por eso la mejor línea también puntúa por sí sola, y más si reúne varias palabras.
+  const idfs = new Map(q.map((t) => [t, Math.log(1 + (N - (post.get(t)?.length || 0) / 2 + 0.5) / ((post.get(t)?.length || 0) / 2 + 0.5))]));
+  const pesoTotal = [...idfs.values()].reduce((x, y) => x + y, 0) || 1;
+  for (const p of puntuados.slice(0, 200)) {
+    p.mejor = mejorLinea(p.d.s.texto, idfs);
+    p.sc = (p.sc + p.mejor.peso) * (1 + p.mejor.peso / pesoTotal) * (DEL_VAULT.test(p.d.n.rel) ? 0.3 : 1);
+  }
+  puntuados.sort((a, b2) => b2.sc - a.sc);
   // Fusión por rango recíproco: las palabras siguen mandando y el significado suma, sobre todo cuando la nota usa otras palabras
   if (sim && sim.size) {
     const rangoNota = new Map([...sim.entries()].sort((a, b2) => b2[1] - a[1]).map(([rel], i) => [rel, i]));
@@ -508,37 +599,54 @@ async function buscar(consulta, limite = 8, modo = 'auto') {
     }
     puntuados.sort((a, b2) => b2.f - a.f);
   }
-  // Máximo 2 secciones por nota, para no gastar el presupuesto en una sola
+  // Máximo 2 secciones por nota. Si varias notas repiten la misma frase (un diario), se muestra una y se cuenta el resto:
+  // así no tapan la nota distinta que tiene la respuesta.
   const porNota = new Map();
+  const porFrase = new Map();
   const elegidos = [];
   for (const p of puntuados) {
+    // Lo que queda ya casi no se parece a la consulta
+    if (!(sim && sim.size) && elegidos.length >= 3 && p.sc < puntuados[0].sc * 0.3) break;
     const c = porNota.get(p.d.n.rel) || 0;
     if (c >= 2) continue;
+    p.mejor = p.mejor || mejorLinea(p.d.s.texto, idfs);
+    const frase = p.mejor.peso ? tokens(p.mejor.linea).filter((t) => !/\d/.test(t)).join(' ') : '';
+    const igual = frase && porFrase.get(frase);
+    if (igual) {
+      igual.repite = (igual.repite || 0) + 1;
+      continue;
+    }
+    if (elegidos.length >= limite) break;
+    if (frase) porFrase.set(frase, p);
     porNota.set(p.d.n.rel, c + 1);
     elegidos.push(p);
-    if (elegidos.length >= limite) break;
   }
-  if (!elegidos.length) return `Sin resultados para "${consulta}". Prueba con sinónimos o menos palabras.${sim ? '' : ' (Búsqueda solo por palabras: la de significado no está disponible ahora.)'}`;
-  const fragmento = (texto) => {
-    const plano = texto.replace(/\s+/g, ' ');
-    const low = sinAcentos(plano);
-    let pos = -1;
-    for (const t of q) {
-      const i = low.indexOf(t);
-      if (i > -1 && (pos < 0 || i < pos)) pos = i;
-    }
-    const ini = Math.max(0, pos - 90);
-    return (ini > 0 ? '…' : '') + plano.slice(ini, ini + 300).trim() + (plano.length > ini + 300 ? '…' : '');
-  };
-  const L = [`${elegidos.length} sección(es) para "${consulta}" (de ${idx.notas.length} notas, por ${sim ? 'palabras y significado' : 'palabras'}). Lee una sección completa con \`seccion\` solo si la necesitas.`, ''];
-  for (const { d } of elegidos) {
+  const semantica = sim ? '' : ' (Búsqueda solo por palabras: la de significado no está disponible ahora.)';
+  if (!elegidos.length) {
+    const nada = `Sin resultados para "${consulta}". Prueba con sinónimos o menos palabras.${semantica}`;
+    medir('buscar', consulta, nada.length); // también costó, y no ahorró nada
+    return nada;
+  }
+  const L = [`${elegidos.length} sección(es) de ${idx.notas.length} notas, por ${sim ? 'palabras y significado' : 'palabras'}. Léelas con \`seccion\` si el fragmento no basta.`];
+  for (const p of elegidos) {
+    const { d } = p;
     const res = d.n.fm.resumen ? ` — ${d.n.fm.resumen}` : '';
-    L.push(`■ ${d.n.rel}:${d.s.linea} · ${d.s.titulo}${res}`);
-    L.push(`  ${fragmento(d.s.texto)}`);
+    L.push(`■ ${d.n.rel}:${d.s.linea} · ${d.s.titulo}${res}`, `  ${p.mejor.fragmento}${p.repite ? ` (${p.repite} más con la misma frase)` : ''}`);
   }
+  // Decir qué falta evita la peor respuesta: "no está en tus notas" cuando la nota lo llama de otra forma
+  const palabras = [...new Set(String(consulta).toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}+#]+/u))].filter((w) => tokens(w).length);
+  const ausentes = palabras.filter((w) => !post.has(tokens(w)[0]));
+  const junta = Math.max(
+    ...elegidos.map((p) => {
+      const suyas = new Set(tokens(`${p.d.n.rel} ${p.d.s.titulo} ${p.d.s.texto}`));
+      return q.filter((t) => suyas.has(t)).length;
+    })
+  );
+  if (ausentes.length) L.push(`Ninguna nota usa: ${ausentes.join(', ')}. Si la respuesta no está arriba, busca otra vez con sinónimos o palabras más concretas (nombres, oficios, objetos) antes de decir que no existe.`);
+  else if (junta < q.length) L.push('Ningún resultado reúne todas las palabras. Si la respuesta no está arriba, busca otra vez con sinónimos o palabras más concretas antes de decir que no existe.');
   const salida = recortar(L.join('\n'));
   const tocados = [...porNota.keys()];
-  medir('buscar', consulta, salida.length, tocados.reduce((a, r) => a + (idx.notas.find((n) => n.rel === r)?.bytes || 0), 0), tocados.length);
+  medir('buscar', consulta, salida.length, tocados.map((rel) => idx.notas.find((n) => n.rel === rel)).filter(Boolean));
   return salida;
 }
 function seccion(ref, titulo) {
@@ -551,7 +659,7 @@ function seccion(ref, titulo) {
   const s = n.secciones.find((x) => sinAcentos(x.titulo) === t) || n.secciones.find((x) => sinAcentos(x.titulo).endsWith(t)) || n.secciones.find((x) => sinAcentos(x.titulo).includes(t));
   if (!s) return `${aviso(n)}"${n.rel}" no tiene una sección "${titulo}". ${n.secciones.length ? `Sus secciones:\n${n.secciones.map((x) => `- ${x.titulo} (línea ${x.linea})`).join('\n')}` : 'No tiene texto propio.'}\nPara ver qué notas contiene o enlaza, usa \`vecinos\` o \`explorar\`.`;
   const salida = recortar(`${aviso(n)}${n.rel}:${s.linea} · ${s.titulo}\n\n${s.texto}`, MAX_SECCION);
-  medir('seccion', `${n.rel} > ${titulo}`, salida.length, n.bytes, 1);
+  medir('seccion', `${n.rel} > ${titulo}`, salida.length, [n]);
   return salida;
 }
 function esqueleto(ref) {
@@ -584,9 +692,11 @@ function esqueleto(ref) {
   }
   if (n.enlaces.length) L.push(`Enlaza a ${n.enlaces.length} nota(s); usa \`vecinos\` para verlas con su resumen.`);
   const salida = recortar(L.join('\n'));
-  medir('esqueleto', n.rel, salida.length, n.bytes, 1);
+  medir('esqueleto', n.rel, salida.length, [n]);
   return salida;
 }
+/** Solo cuentan las notas que de verdad aparecen en la respuesta: no las privadas ni las que cortó el presupuesto. */
+const mostradas = (notas, salida) => [...new Set(notas)].filter((x) => !x.privada && salida.includes(`- ${x.rel}`));
 function vecinos(ref, limite = 40) {
   const idx = cargarIndice();
   const n = buscarNota(idx, ref);
@@ -600,7 +710,7 @@ function vecinos(ref, limite = 40) {
   if (entran.length > limite) L.push(`… y ${entran.length - limite} más.`);
   const salida = recortar(L.join('\n'));
   const vec = [...entran, ...n.enlaces.map((e) => idx.porNombre.get(sinAcentos(e))).filter(Boolean)];
-  medir('vecinos', n.rel, salida.length, vec.reduce((a, x) => a + x.bytes, 0), vec.length);
+  medir('vecinos', n.rel, salida.length, mostradas(vec, salida));
   return salida;
 }
 // ───────────── Recorrer el grafo con presupuesto (sin abrir notas) ─────────────
@@ -653,7 +763,7 @@ function explorar(ref, profundidad = 2) {
   }
   const salida = recortar(L.join('\n'));
   const tocadas = [...visto.keys()].map((r) => porRel.get(r)).filter(Boolean);
-  medir('explorar', `${n.rel} ×${prof}`, salida.length, tocadas.reduce((a, x) => a + x.bytes, 0), tocadas.length);
+  medir('explorar', `${n.rel} ×${prof}`, salida.length, mostradas(tocadas, salida));
   return salida;
 }
 /** El camino más corto entre dos notas: cómo se conectan dos ideas. */
@@ -675,7 +785,7 @@ function camino(a, b) {
   for (let r = nb.rel; r; r = previo.get(r)) ruta.unshift(r);
   const porRel = new Map(idx.notas.map((x) => [x.rel, x]));
   const salida = recortar([`Camino de ${ruta.length - 1} salto(s):`, ...ruta.map((r, i) => `${i ? '→ ' : '  '}${r}${porRel.get(r)?.fm.resumen ? ` — ${porRel.get(r).fm.resumen}` : ''}`)].join('\n'));
-  medir('camino', `${na.rel} → ${nb.rel}`, salida.length, ruta.reduce((s, r) => s + (porRel.get(r)?.bytes || 0), 0), ruta.length);
+  medir('camino', `${na.rel} → ${nb.rel}`, salida.length, ruta.map((r) => porRel.get(r)).filter((x) => x && !x.privada));
   return salida;
 }
 
@@ -684,7 +794,7 @@ function camino(a, b) {
 // lo necesario y protegen lo tuyo: nada fuera de 13 Wiki, nada en Fuentes, y lo que revisaste (revisado: true) solo crece.
 const WIKI = '13 Wiki';
 const CARPETAS = { resumen: 'Resúmenes', entidad: 'Entidades', concepto: 'Conceptos', tema: 'Temas', respuesta: 'Respuestas' };
-const DE_RAIZ = new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Lecciones.md'].map((n) => `${WIKI}/${n}`));
+const DE_RAIZ = new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Lecciones.md', 'Reglas.md'].map((n) => `${WIKI}/${n}`));
 const hoy = () => new Date().toISOString().slice(0, 10);
 function escribible(rel) {
   const abs = path.resolve(RAIZ, rel);
@@ -763,7 +873,7 @@ function reemplazarSeccion(ref, titulo, texto) {
   if (!respaldar(abs, rel)) return 'No pude guardar un respaldo, así que no modifiqué nada.';
   const nuevo = [...lineas.slice(0, s.inicio + 1), String(texto).replace(/\s+$/, ''), '', ...lineas.slice(s.fin)].join('\n');
   guardar(abs, conActualizado(nuevo), eol);
-  medir('reemplazar_seccion', `${rel} > ${titulo}`, String(texto).length, txt.length, 1);
+  medir('reemplazar_seccion', `${rel} > ${titulo}`, String(texto).length, [], { reescribir: txt.length });
   return `Listo: reemplacé "${titulo}" en ${rel}. (Respaldo guardado.)`;
 }
 function agregarASeccion(ref, titulo, texto) {
@@ -778,7 +888,7 @@ function agregarASeccion(ref, titulo, texto) {
     nuevo = [...lineas.slice(0, fin), String(texto).replace(/\s+$/, ''), ...(s.fin < lineas.length ? [''] : []), ...lineas.slice(s.fin)].join('\n');
   } else nuevo = `${txt.replace(/\s+$/, '')}\n\n## ${titulo.split('>').pop().trim()}\n${String(texto).replace(/\s+$/, '')}\n`;
   guardar(abs, conActualizado(nuevo), eol);
-  medir('agregar_a_seccion', `${rel} > ${titulo}`, String(texto).length, txt.length, 1);
+  medir('agregar_a_seccion', `${rel} > ${titulo}`, String(texto).length, [], { reescribir: txt.length });
   return `Listo: agregué a "${titulo}" en ${rel}${s ? '' : ' (la sección no existía y la creé al final)'}.`;
 }
 function crearPagina({ clase, titulo, resumen, fuentes, cuerpo }) {
@@ -797,7 +907,7 @@ function crearPagina({ clase, titulo, resumen, fuentes, cuerpo }) {
   // El título ya lo pone la página: si el agente lo repitió al inicio del cuerpo, no se duplica
   const texto = String(cuerpo || '').replace(/\r\n/g, '\n').replace(/^\s*#\s+(.+)\n+/, (m, t) => (sinAcentos(t.trim()) === sinAcentos(nombre) ? '' : m)).replace(/\s+$/, '');
   guardar(abs, `${fm.join('\n')}\n# ${nombre}\n\n${texto}\n`);
-  medir('crear_pagina', rel, String(cuerpo || '').length, String(cuerpo || '').length, 1);
+  medir('crear_pagina', rel, String(cuerpo || '').length, [], { reescribir: String(cuerpo || '').length });
   // No bloquea (una página puede salir de lo que sabe el agente), pero avisa: cada dato debería llevar su fuente
   const sinFuente = fs2.filter((f) => { const m = buscarNota(idx, f); return !m || m.aprox; });
   const ojo = !fs2.length
@@ -870,7 +980,7 @@ function lecciones() {
   if (sinSalida.length) L.push('Callejones sin salida (no repitas estas búsquedas):', ...sinSalida.slice(-8).map((r) => `- ${path.basename(r.rel, '.md')}`));
   if (corregidas.length) L.push('Correcciones de la persona (tienen prioridad):', ...corregidas.slice(-8).map((r) => `- ${path.basename(r.rel, '.md')}: ${r.fm.correccion || 'ver la página'}`));
   const salida = recortar(L.join('\n'), 2500);
-  medir('lecciones', '', salida.length, resp.reduce((a, r) => a + r.bytes, 0), resp.length);
+  medir('lecciones', '', salida.length, resp);
   return salida;
 }
 
@@ -894,7 +1004,7 @@ function datos({ desde, hasta, columnas } = {}) {
   const util = sel.map(parse).filter((c) => idxs.slice(1).some((i) => c[i] !== '' && c[i] !== undefined));
   const out = [idxs.map((i) => cab[i]).join(','), ...util.map((c) => idxs.map((i) => c[i] ?? '').join(','))];
   const salida = recortar(`${util.length} día(s) con datos (de ${sel.length} en el rango).\n${out.join('\n')}`);
-  medir('datos', `${desde || ''}..${hasta || ''} ${columnas || ''}`, salida.length, Buffer.byteLength(txt), 1);
+  medir('datos', `${desde || ''}..${hasta || ''} ${columnas || ''}`, salida.length, [{ rel: '13 Wiki/Datos/diario.csv', bytes: Buffer.byteLength(txt) }]);
   return salida;
 }
 function medicion() {
@@ -904,29 +1014,136 @@ function medicion() {
   } catch (e) {
     return 'Todavía no hay mediciones: se anotan solas cada vez que un agente usa la herramienta.';
   }
-  const por = new Map();
-  for (const f of filas) {
-    const p = por.get(f.herramienta) || { n: 0, dev: 0, comp: 0 };
-    p.n++;
-    p.dev += f.devueltos;
-    p.comp += f.completos;
-    por.set(f.herramienta, p);
+  const r = resumirMedicion(filas);
+  const neto = r.realista - r.devueltos - r.fijo;
+  const pct = (a, b) => (b ? Math.round((1 - a / b) * 100) : 0);
+  const L = [`${r.consultas} consulta(s) medidas desde ${String(filas[0].ts).slice(0, 10)}. Cifras aproximadas (4 caracteres por token).`];
+  if (r.consultas) {
+    L.push(
+      `Gastado: ~${tok(r.devueltos)} tokens en respuestas${r.fijo ? ` y ~${tok(r.fijo)} en definiciones MCP (una vez por conexión; viajan en cada vuelta, casi siempre desde la caché)` : ''}.`,
+      `Agente realista sin la herramienta (abre hasta ${NOTAS_POR_CONSULTA} notas por consulta, cada una una vez por sesión): ~${tok(r.realista)} tokens.`,
+      neto >= 0 ? `Ahorro neto: ~${tok(neto)} tokens (${pct(r.devueltos + r.fijo, r.realista)} %).` : `Todavía no compensa: has gastado ~${tok(-neto)} tokens más de los que evitaste.`,
+      `Techo, si abriera todas las notas mostradas: ~${tok(r.techo)} tokens. No lo uses como ahorro: casi ningún agente trabaja así.`
+    );
   }
-  const ESCR = new Set(['crear_pagina', 'agregar_a_seccion', 'reemplazar_seccion']);
-  const lec = filas.filter((f) => !ESCR.has(f.herramienta));
-  const esc = filas.filter((f) => ESCR.has(f.herramienta) && f.herramienta !== 'crear_pagina');
-  const dev = lec.reduce((a, f) => a + f.devueltos, 0);
-  const comp = lec.reduce((a, f) => a + f.completos, 0);
-  const escDev = esc.reduce((a, f) => a + f.devueltos, 0);
-  const escComp = esc.reduce((a, f) => a + f.completos, 0);
+  if (r.escritos) L.push(`Escritura: ~${tok(r.escritos)} tokens por secciones, frente a ~${tok(r.reescribir)} si reescribiera las páginas enteras. También es un techo: un agente que edita por fragmentos no las reescribe.`);
+  if (r.antiguas) L.push(`${r.antiguas} consulta(s) de versiones anteriores no cuentan: no guardaron qué notas mostraron y su ahorro salía inflado.`);
+  L.push('Esto es una estimación. Lo que de verdad gastó tu agente: `boveda.js costo`. Si responde igual de bien: pruebas/benchmark.');
+  const por = Object.entries(r.por);
+  if (por.length) L.push('', ...por.map(([h, p]) => `- ${h}: ${p.n} llamada(s) · ~${tok(p.devueltos)} tokens devueltos · ~${tok(p.realista)} evitados`));
+  return L.join('\n');
+}
+
+// ───────────── Costo real: lo que dicen los registros de Claude Code ─────────────
+// Se leen solo los números de uso, el modelo y los nombres de las herramientas; nunca se muestra el contenido.
+// Un token leído de la caché no cuesta lo mismo que uno nuevo ni que uno de salida, así que todo se lleva a "equivalentes de
+// entrada nueva". Pesos y lectura del registro adaptados de TokenEconomizer (Microsoft, licencia MIT): ver TERCEROS.md.
+function pesosDe(modelo) {
+  const m = String(modelo || '').toLowerCase().replace(/\./g, '-');
+  if (!m.includes('claude')) return null; // sin precio conocido no se inventa
+  const cache = /claude-(opus|sonnet)-5-5\b/.test(m) ? 0.05 : /claude-(fable|mythos)-5-[12]\b/.test(m) ? 0.025 : 0.1;
+  return { entrada: 1, cache, escribir: 1.25, escribir1h: 2, salida: 5 };
+}
+function usoDe(u = {}) {
+  const escribir = Number(u.cache_creation_input_tokens) || 0;
+  return {
+    entrada: Number(u.input_tokens) || 0,
+    cache: Number(u.cache_read_input_tokens) || 0,
+    escribir,
+    escribir1h: Math.min(escribir, Number(u.cache_creation?.ephemeral_1h_input_tokens) || 0),
+    salida: Number(u.output_tokens) || 0,
+  };
+}
+/** Costo en tokens equivalentes de entrada nueva, o null si no se conoce el precio del modelo. */
+function equivalentes(uso, modelo) {
+  const p = pesosDe(modelo);
+  if (!p) return null;
+  return uso.entrada * p.entrada + uso.cache * p.cache + (uso.escribir - uso.escribir1h) * p.escribir + uso.escribir1h * p.escribir1h + uso.salida * p.salida;
+}
+/** Una sesión de Claude Code. El registro repite el uso en cada bloque de un mensaje: se cuenta una vez por mensaje. */
+function leerSesionClaude(archivo) {
+  const mensajes = new Map();
+  const usos = new Map(); // herramienta → ids de llamada
+  let primera = null;
+  const sub = path.join(archivo.replace(/\.jsonl$/, ''), 'subagents');
+  let hijos = [];
+  try {
+    hijos = fs.readdirSync(sub).filter((f) => f.endsWith('.jsonl')).map((f) => path.join(sub, f));
+  } catch (e) {
+    /* sin subagentes */
+  }
+  for (const a of [archivo, ...hijos]) {
+    for (const e of leerJsonl(a)) {
+      const m = e && e.type === 'assistant' && e.message;
+      if (!m || m.model === '<synthetic>') continue;
+      if (m.usage) {
+        const id = m.id || `${a}#${mensajes.size}`;
+        const uso = usoDe(m.usage);
+        if (!primera && a === archivo) primera = id;
+        mensajes.set(id, { uso, modelo: m.model });
+      }
+      for (const b of Array.isArray(m.content) ? m.content : []) {
+        if (b.type !== 'tool_use') continue;
+        const nombre = /raiz-boveda/.test(b.name) || (b.name === 'Bash' && /boveda\.js/.test(String(b.input?.command))) ? 'boveda' : String(b.name);
+        (usos.get(nombre) || usos.set(nombre, new Set()).get(nombre)).add(b.id);
+      }
+    }
+  }
+  const p = primera && mensajes.get(primera).uso;
+  return { mensajes: [...mensajes.values()], herramientas: new Map([...usos].map(([k, v]) => [k, v.size])), inicial: p ? p.entrada + p.cache + p.escribir : 0 };
+}
+function costo({ dias, carpeta } = {}) {
+  const d = Math.max(1, Number(dias) || 30);
+  const proyecto = path.resolve(carpeta || RAIZ);
+  const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(require('os').homedir(), '.claude'), 'projects', proyecto.replace(/[^A-Za-z0-9]/g, '-'));
+  let archivos = [];
+  try {
+    archivos = fs.readdirSync(base).filter((f) => f.endsWith('.jsonl')).map((f) => path.join(base, f)).filter((f) => fs.statSync(f).mtimeMs >= Date.now() - d * 86400000);
+  } catch (e) {
+    /* nunca se usó Claude Code aquí */
+  }
+  const sesiones = archivos.map(leerSesionClaude).filter((s) => s.mensajes.length);
+  if (!sesiones.length) return `No hay sesiones de Claude Code en ${proyecto} en los últimos ${d} días. Por ahora solo sé leer los registros de Claude Code.`;
+  const t = usoDe();
+  const partes = { cache: 0, escribir: 0, entrada: 0, salida: 0 };
+  const sinPrecio = new Set();
+  let vueltas = 0;
+  let boveda = 0;
+  const herr = new Map();
+  for (const s of sesiones) {
+    for (const { uso, modelo } of s.mensajes) {
+      vueltas++;
+      for (const k of Object.keys(t)) t[k] += uso[k];
+      const cero = usoDe();
+      if (equivalentes(uso, modelo) === null) {
+        sinPrecio.add(modelo || 'desconocido');
+        continue;
+      }
+      partes.cache += equivalentes({ ...cero, cache: uso.cache }, modelo);
+      partes.escribir += equivalentes({ ...cero, escribir: uso.escribir, escribir1h: uso.escribir1h }, modelo);
+      partes.entrada += equivalentes({ ...cero, entrada: uso.entrada }, modelo);
+      partes.salida += equivalentes({ ...cero, salida: uso.salida }, modelo);
+    }
+    for (const [k, n] of s.herramientas) herr.set(k, (herr.get(k) || 0) + n);
+    if (s.herramientas.has('boveda')) boveda++;
+  }
+  const n = (x) => Math.round(x).toLocaleString('es-CL');
+  const total = Object.values(partes).reduce((a, b) => a + b, 0);
+  const pc = (x) => (total ? Math.round((x / total) * 100) : 0);
+  const inis = sesiones.map((s) => s.inicial).sort((a, b) => a - b);
   const L = [
-    `${filas.length} consulta(s) medidas desde ${filas[0].ts.slice(0, 10)}.`,
-    `Lectura: devuelto ~${tok(dev)} tokens. Abrir esas mismas notas completas: ~${tok(comp)} tokens.${comp ? ` Ahorro medido: ${Math.max(0, Math.round((1 - dev / comp) * 100))} %.` : ''}`,
-    ...(esc.length ? [`Escritura: ~${tok(escDev)} tokens escritos por secciones, frente a ~${tok(escComp)} reescribiendo esas páginas enteras (${Math.max(0, Math.round((1 - escDev / (escComp || 1)) * 100))} % menos).`] : []),
-    'La comparación de lectura es contra abrir solo las notas que aparecieron en cada respuesta, no contra el vault entero: es la cifra más conservadora.',
-    '',
-    ...[...por.entries()].map(([h, p]) => `- ${h}: ${p.n} llamadas · ~${tok(p.dev)} tokens devueltos vs ~${tok(p.comp)} abriendo las notas`),
+    `Claude Code en ${proyecto}, últimos ${d} días: ${sesiones.length} sesión(es), ${vueltas} llamada(s) al modelo.`,
+    `Costo: ${n(total)} equivalentes de entrada nueva (${n(total / sesiones.length)} por sesión).`,
+    `- Releer el contexto desde la caché: ${n(t.cache)} tokens · ${pc(partes.cache)} % del costo`,
+    `- Escribir la caché: ${n(t.escribir)} tokens · ${pc(partes.escribir)} %`,
+    `- Entrada nueva: ${n(t.entrada)} tokens · ${pc(partes.entrada)} %`,
+    `- Salida: ${n(t.salida)} tokens · ${pc(partes.salida)} %`,
+    `Contexto al empezar (mediana): ${n(inis[Math.floor(inis.length / 2)])} tokens. Es lo que ya cargan tus instrucciones, plugins y herramientas en la primera llamada, junto con tu mensaje, y se vuelve a pagar en cada vuelta.`,
+    `Sesiones que usaron boveda: ${boveda} de ${sesiones.length}.`,
+    `Herramientas más usadas: ${[...herr].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ×${v}`).join(', ') || 'ninguna'}.`,
   ];
+  if (sinPrecio.size) L.push(`Sin precio conocido, fuera del costo: ${[...sinPrecio].join(', ')}.`);
+  L.push('Comparar sesiones con y sin boveda no prueba un ahorro, porque son tareas distintas. Para eso está pruebas/benchmark/ab.js.');
   return L.join('\n');
 }
 function estado() {
@@ -1264,8 +1481,7 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
   const q = tokens(consulta || '');
   const L = [];
   let usado = 0;
-  let considerados = 0;
-  let fuentes = 0;
+  const leidas = []; // notas que el agente habría abierto para saber esto: el proyecto y las ejecuciones que se mostraron
   const poner = (l) => (usado + l.length + 1 > tope ? false : (L.push(l), (usado += l.length + 1), true));
   // Un apartado entra con su título solo si cabe al menos una línea, y nunca pasa de su cupo
   const apartado = (titulo, items, cupo) => {
@@ -1277,17 +1493,15 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
       poner(l);
       puestas++;
     }
-    fuentes += puestas;
   };
-  // Con un proyecto, primero su estado (hasta 40 % del presupuesto)
+  // Con un proyecto, primero su estado (hasta la mitad del presupuesto)
   let pr = null;
   if (proyecto) {
     const p = buscarProyecto(cargarIndice(), proyecto);
     if (!p) return `No existe el proyecto "${proyecto}". ${listaProyectos()}`;
     pr = path.basename(p.rel, '.md');
-    considerados += p.bytes;
-    fuentes++;
-    for (const l of bloqueProyecto(p, Math.round(tope * 0.4)).split('\n')) poner(l);
+    leidas.push(p);
+    for (const l of bloqueProyecto(p, Math.round(tope * (q.length ? 0.5 : 0.4)), q).split('\n')) poner(l);
   }
   // BM25 simple: la consulta contra cada documento ya tokenizado
   const puntuar = (docs) => {
@@ -1315,7 +1529,6 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
   let lineasMem = [];
   if (al === 'todo' || al === 'memoria') {
     const items = [...recuerdos().values()];
-    considerados += items.reduce((a, m) => a + m.texto.length, 0);
     const bm = puntuar(items);
     const ahora = Date.now();
     const orden = items
@@ -1334,15 +1547,16 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
     });
   }
   let lineasRun = [];
+  let runsPosibles = [];
   if (al === 'todo' || al === 'ejecuciones') {
     const idx = cargarIndice();
     const runs = idx.notas
       .filter((n) => n.fm.tipo === 'ejecucion' && n.fm.estado && n.fm.estado !== 'en curso')
       .map((n) => ({ n, k: n.secciones.flatMap((s) => s.k.split(' ')).concat(tokens(n.fm.meta || '')) }));
-    considerados += runs.reduce((a, x) => a + x.n.bytes, 0);
     const bm = puntuar(runs);
     const delProyecto = (x) => (!pr ? 1 : sinAcentos(String(x.n.fm.proyecto || '').replace(/^\[\[|\]\]$/g, '')) === sinAcentos(pr) ? 2 : 0.3);
     const orden = runs.map((x) => ({ x, s: (q.length ? bm(x) : 1) * delProyecto(x) })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s);
+    runsPosibles = runs.map((x) => x.n);
     lineasRun = relevantes(orden)
       .slice(0, 5)
       .map(({ x }) => {
@@ -1355,7 +1569,9 @@ async function contexto({ consulta, agente, alcance, proyecto, presupuesto_token
   apartado('Memoria (lo que ya se sabe):', lineasMem, lineasRun.length ? Math.round(resto * 0.6) : resto);
   apartado('Ejecuciones parecidas:', lineasRun, tope - usado);
   if (!L.length) return q.length ? 'Sin memoria previa sobre esto: es la primera vez que se trabaja en algo así.' : 'La memoria está vacía.';
-  medir('contexto', corto(consulta, 80), usado, considerados, fuentes);
+  const mostrado = L.join('\n');
+  leidas.push(...runsPosibles.filter((n) => mostrado.includes(`(${path.basename(n.rel, '.md')})`)));
+  medir('contexto', corto(consulta, 80), usado, leidas); // los recuerdos no se cuentan como ahorro: sin la herramienta no existirían
   return `${L.join('\n')}\n(~${tok(usado)} tokens; presupuesto ${tope / 4})`;
 }
 // Proyectos: una nota por proyecto, que escriben tú y tus agentes (por secciones). La memoria se agrupa por proyecto.
@@ -1374,20 +1590,40 @@ function listaProyectos() {
   return `Proyectos (${ps.length}):\n${ps.slice(0, 40).map((n) => `- ${path.basename(n.rel, '.md')} · ${n.fm.estado || 'sin estado'}${n.fm.resumen ? ` — ${corto(n.fm.resumen, 100)}` : ''}`).join('\n')}`;
 }
 /** Lo justo para retomar un proyecto: estado actual, pendientes y las últimas decisiones. */
-function bloqueProyecto(n, max = 2400) {
+/** `q`: palabras de la tarea. Lo que el proyecto ya sabe de ella va primero, esté en la sección que esté. */
+function bloqueProyecto(n, max = 2400, q = []) {
   const f = n.fm;
   const sec = (t) => n.secciones.find((s) => sinAcentos(s.titulo.split('>').pop().trim()) === sinAcentos(t)); // los títulos llegan con su ruta: "Proyecto > Estado actual"
   const L = [`Proyecto ${path.basename(n.rel, '.md')} (${f.estado || 'sin estado'})${f.repo ? ` · repo: ${f.repo}` : ''}${f.stack ? ` · ${f.stack}` : ''}`];
   if (f.resumen) L.push(corto(f.resumen, 300));
+  const nombre = new Set(tokens(path.basename(n.rel, '.md')));
+  const buscadas = [...new Set(q)].filter((t) => !nombre.has(t));
+  const sobre = n.secciones
+    .flatMap((s) => s.texto.split('\n').map((l) => ({ l: l.trim(), k: new Set(tokens(l)) })))
+    .map((x) => ({ ...x, sc: buscadas.filter((t) => x.k.has(t)).length }))
+    .filter((x) => x.sc)
+    .sort((a, b) => b.sc - a.sc)
+    .slice(0, 3)
+    .map((x) => corto(x.l, 220));
+  if (sobre.length) L.push('Sobre tu tarea:', ...sobre);
   for (const [t, parte] of [['Estado actual', 0.4], ['Pendientes', 0.3], ['Decisiones', 0.3]]) {
     const s = sec(t);
     if (!s || !s.texto.trim()) continue;
     const lineas = s.texto.split('\n').filter((l) => l.trim());
-    const txt = (t === 'Decisiones' ? lineas.slice(-6) : lineas).join('\n'); // de las decisiones, las más recientes
+    if (t === 'Decisiones') {
+      // Las más recientes que caben enteras, y cuántas quedan fuera: sin ese aviso, un agente cree que no hay más
+      const ultimas = [];
+      while (ultimas.length < Math.min(6, lineas.length) && [...ultimas, lineas[lineas.length - 1 - ultimas.length]].join('\n').length <= max * parte) ultimas.unshift(lineas[lineas.length - 1 - ultimas.length]);
+      if (!ultimas.length) ultimas.push(corto(lineas[lineas.length - 1], Math.round(max * parte)));
+      L.push(ultimas.length < lineas.length ? `Decisiones (las ${ultimas.length} últimas de ${lineas.length}):` : 'Decisiones:', ...ultimas);
+      continue;
+    }
+    const txt = lineas.join('\n');
     L.push(`${t}:`, txt.length > max * parte ? `${txt.slice(0, Math.round(max * parte))}…` : txt);
   }
-  medir('proyecto', n.rel, Math.min(max, L.join('\n').length), n.bytes, 1);
-  return recortar(L.join('\n'), max);
+  const resumen = L.join('\n');
+  const aviso = 'Esto es un resumen. Si algo no aparece, usa `buscar` con el nombre del proyecto antes de decir que no está.';
+  return `${recortar(resumen, max - aviso.length - 1)}\n${aviso}`;
 }
 function plantillaProyecto({ nombre, resumen, repo, stack, estado }) {
   const est = ['idea', 'activo', 'pausado', 'terminado'].includes(sinAcentos(estado)) ? sinAcentos(estado) : 'activo';
@@ -1440,7 +1676,12 @@ async function proyecto(a = {}) {
   if (acc === 'lista') return listaProyectos();
   if (acc === 'ver') {
     const p = buscarProyecto(cargarIndice(), a.proyecto || a.nombre);
-    return p ? bloqueProyecto(p, 4000) : `No existe el proyecto "${a.proyecto || a.nombre || ''}". ${listaProyectos()}`;
+    if (p) {
+      const salida = bloqueProyecto(p, 4000);
+      medir('proyecto', p.rel, salida.length, [p]);
+      return salida;
+    }
+    return `No existe el proyecto "${a.proyecto || a.nombre || ''}". ${listaProyectos()}`;
   }
   if (acc === 'crear') return crearProyecto(a);
   return 'accion: lista, ver o crear.';
@@ -1468,23 +1709,23 @@ const texto = (d) => ({ type: 'string', description: d });
 const LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const ESCRITURA = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const HERRAMIENTAS = [
-  { name: 'lecciones', ann: LECTURA, description: 'Lo aprendido en sesiones anteriores: fuentes que ya sirvieron, callejones sin salida y correcciones de la persona. Llámala AL EMPEZAR, antes de investigar.', inputSchema: { type: 'object', properties: {} }, run: () => lecciones() },
-  { name: 'buscar', ann: LECTURA, description: 'Busca en todo el vault (por palabras y, si está disponible, por significado) y devuelve las secciones más relevantes con ruta:línea y un fragmento. Úsala ANTES de abrir notas: cuesta lo mismo con 100 o con 20.000 notas.', inputSchema: { type: 'object', properties: { consulta: texto('Palabras clave o pregunta'), limite: { type: 'number', description: 'Secciones a devolver (1-20, por defecto 8)' } }, required: ['consulta'] }, run: (a) => buscar(a.consulta, a.limite) },
-  { name: 'seccion', ann: LECTURA, description: 'Lee una sola sección de una nota (por su título), no la nota entera. Sin título devuelve el esqueleto.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre de la nota'), titulo: texto('Título de la sección (basta una parte)') }, required: ['nota'] }, run: (a) => seccion(a.nota, a.titulo) },
-  { name: 'esqueleto', ann: LECTURA, description: 'Resumen, propiedades, lista de secciones y páginas que están dentro de una nota (sus hijas), sin el contenido. Para decidir qué leer.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre') }, required: ['nota'] }, run: (a) => esqueleto(a.nota) },
-  { name: 'vecinos', ann: LECTURA, description: 'Las notas que una nota enlaza y las que la enlazan, cada una con su resumen de una línea.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre'), limite: { type: 'number' } }, required: ['nota'] }, run: (a) => vecinos(a.nota, a.limite) },
-  { name: 'explorar', ann: LECTURA, description: 'El vecindario de una nota hasta 3 saltos, con resúmenes y lo más conectado primero, dentro de un presupuesto fijo. Para entender un tema sin abrir notas.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre'), profundidad: { type: 'number', description: '1 a 3 (por defecto 2)' } }, required: ['nota'] }, run: (a) => explorar(a.nota, a.profundidad) },
-  { name: 'camino', ann: LECTURA, description: 'Cómo se conectan dos notas: el camino más corto de enlaces entre ellas.', inputSchema: { type: 'object', properties: { desde: texto('Nota de inicio'), hasta: texto('Nota de destino') }, required: ['desde', 'hasta'] }, run: (a) => camino(a.desde, a.hasta) },
-  { name: 'datos', ann: LECTURA, description: 'Datos diarios de la persona (sueño, peso, metas, ánimo, entrenamiento…) como CSV, filtrados por fechas y columnas.', inputSchema: { type: 'object', properties: { desde: texto('AAAA-MM-DD'), hasta: texto('AAAA-MM-DD'), columnas: texto('Separadas por coma, ej. sueno,peso') } }, run: (a) => datos(a) },
-  { name: 'crear_pagina', ann: ESCRITURA, description: 'Crea una página de la wiki (13 Wiki) con su encabezado correcto. Falla si ya existe: en ese caso agrega a la existente.', inputSchema: { type: 'object', properties: { clase: texto('resumen | entidad | concepto | tema | respuesta'), titulo: texto('Título de la página'), resumen: texto('Una línea'), fuentes: { type: 'array', items: { type: 'string' }, description: 'Nombres de las notas fuente' }, cuerpo: texto('Contenido en markdown, sin el título') }, required: ['clase', 'titulo', 'resumen'] }, run: (a) => crearPagina(a) },
-  { name: 'agregar_a_seccion', ann: ESCRITURA, description: 'Agrega texto al final de una sección de una página de la wiki (la crea si no existe). Mucho más barato que reescribir la página. Sirve también en páginas revisadas.', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki'), titulo: texto('Sección, ej. Menciones o Contradicciones'), texto: texto('Lo que se agrega') }, required: ['nota', 'titulo', 'texto'] }, run: (a) => agregarASeccion(a.nota, a.titulo, a.texto) },
-  { name: 'reemplazar_seccion', ann: ESCRITURA, description: 'Reemplaza el contenido de UNA sección de una página de la wiki, sin tocar el resto. No funciona en páginas revisadas por la persona (revisado: true).', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki'), titulo: texto('Sección a reemplazar'), texto: texto('Nuevo contenido de la sección') }, required: ['nota', 'titulo', 'texto'] }, run: (a) => reemplazarSeccion(a.nota, a.titulo, a.texto) },
-  { name: 'registrar', ann: ESCRITURA, description: 'Agrega una entrada al Registro de la wiki (solo se agrega al final).', inputSchema: { type: 'object', properties: { tipo: texto('ingesta | consulta | revisión | edición'), titulo: texto('Qué se hizo'), paginas: { type: 'array', items: { type: 'string' } } }, required: ['tipo', 'titulo'] }, run: (a) => registrar(a) },
-  { name: 'marcar_resultado', ann: ESCRITURA, description: 'Marca cómo resultó una respuesta guardada (util, sin_salida o corregida, con la corrección). Alimenta las lecciones.', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki/Respuestas'), resultado: texto('util | sin_salida | corregida'), correccion: texto('Si fue corregida: la respuesta correcta') }, required: ['nota', 'resultado'] }, run: (a) => marcarResultado(a) },
+  { name: 'lecciones', ann: LECTURA, description: 'Lo aprendido antes: fuentes que sirvieron, búsquedas sin salida y correcciones. Úsala al empezar un trabajo en la wiki, no para una pregunta suelta.', inputSchema: { type: 'object', properties: {} }, run: () => lecciones() },
+  { name: 'buscar', ann: LECTURA, description: 'Busca en todo el vault y devuelve las secciones más relevantes con ruta:línea y un fragmento. Úsala antes de abrir notas. Incluye en la consulta sinónimos y las palabras que habría escrito la persona.', inputSchema: { type: 'object', properties: { consulta: texto('Palabras clave o pregunta'), limite: { type: 'number', description: 'Secciones a devolver (1-20, por defecto 8)' } }, required: ['consulta'] }, run: (a) => buscar(a.consulta, a.limite) },
+  { name: 'seccion', ann: LECTURA, description: 'Lee una sola sección de una nota. Sin título devuelve su esqueleto.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre de la nota'), titulo: texto('Título de la sección (basta una parte)') }, required: ['nota'] }, run: (a) => seccion(a.nota, a.titulo) },
+  { name: 'esqueleto', ann: LECTURA, description: 'Resumen, propiedades, secciones y páginas hijas de una nota, sin el contenido.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre') }, required: ['nota'] }, run: (a) => esqueleto(a.nota) },
+  { name: 'vecinos', ann: LECTURA, description: 'Notas que enlaza una nota y las que la enlazan, con su resumen.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre'), limite: { type: 'number' } }, required: ['nota'] }, run: (a) => vecinos(a.nota, a.limite) },
+  { name: 'explorar', ann: LECTURA, description: 'El vecindario de una nota hasta 3 saltos, con resúmenes y presupuesto fijo.', inputSchema: { type: 'object', properties: { nota: texto('Ruta o nombre'), profundidad: { type: 'number', description: '1 a 3 (por defecto 2)' } }, required: ['nota'] }, run: (a) => explorar(a.nota, a.profundidad) },
+  { name: 'camino', ann: LECTURA, description: 'El camino de enlaces más corto entre dos notas.', inputSchema: { type: 'object', properties: { desde: texto('Nota de inicio'), hasta: texto('Nota de destino') }, required: ['desde', 'hasta'] }, run: (a) => camino(a.desde, a.hasta) },
+  { name: 'datos', ann: LECTURA, description: 'Datos diarios de la persona (sueño, peso, metas, ánimo, entrenamiento…) en CSV, por fechas y columnas.', inputSchema: { type: 'object', properties: { desde: texto('AAAA-MM-DD'), hasta: texto('AAAA-MM-DD'), columnas: texto('Separadas por coma, ej. sueno,peso') } }, run: (a) => datos(a) },
+  { name: 'crear_pagina', ann: ESCRITURA, description: 'Crea una página de la wiki con su encabezado. Falla si ya existe.', inputSchema: { type: 'object', properties: { clase: texto('resumen | entidad | concepto | tema | respuesta'), titulo: texto('Título de la página'), resumen: texto('Una línea'), fuentes: { type: 'array', items: { type: 'string' }, description: 'Nombres de las notas fuente' }, cuerpo: texto('Contenido en markdown, sin el título') }, required: ['clase', 'titulo', 'resumen'] }, run: (a) => crearPagina(a) },
+  { name: 'agregar_a_seccion', ann: ESCRITURA, description: 'Agrega texto al final de una sección (la crea si no existe). Mucho más barato que reescribir la página.', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki'), titulo: texto('Sección, ej. Menciones o Contradicciones'), texto: texto('Lo que se agrega') }, required: ['nota', 'titulo', 'texto'] }, run: (a) => agregarASeccion(a.nota, a.titulo, a.texto) },
+  { name: 'reemplazar_seccion', ann: ESCRITURA, description: 'Reemplaza UNA sección sin tocar el resto. No funciona si la persona ya la revisó (revisado: true).', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki'), titulo: texto('Sección a reemplazar'), texto: texto('Nuevo contenido de la sección') }, required: ['nota', 'titulo', 'texto'] }, run: (a) => reemplazarSeccion(a.nota, a.titulo, a.texto) },
+  { name: 'registrar', ann: ESCRITURA, description: 'Agrega una entrada al Registro de la wiki.', inputSchema: { type: 'object', properties: { tipo: texto('ingesta | consulta | revisión | edición'), titulo: texto('Qué se hizo'), paginas: { type: 'array', items: { type: 'string' } } }, required: ['tipo', 'titulo'] }, run: (a) => registrar(a) },
+  { name: 'marcar_resultado', ann: ESCRITURA, description: 'Marca si una respuesta guardada fue util, sin_salida o corregida.', inputSchema: { type: 'object', properties: { nota: texto('Página de 13 Wiki/Respuestas'), resultado: texto('util | sin_salida | corregida'), correccion: texto('Si fue corregida: la respuesta correcta') }, required: ['nota', 'resultado'] }, run: (a) => marcarResultado(a) },
   { name: 'memoria', ann: ESCRITURA, description: 'Memoria persistente entre sesiones y agentes. contexto: lo que ya se sabe para una tarea, con tope de tokens (úsala al empezar). guardar: un recuerdo breve y reutilizable, no un log. olvidar: descarta uno por su id.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['contexto', 'guardar', 'olvidar'] }, consulta: { type: 'string' }, proyecto: { type: 'string' }, alcance: { type: 'string', enum: ['todo', 'memoria', 'ejecuciones'] }, presupuesto_tokens: { type: 'number' }, texto: { type: 'string' }, tipo: { type: 'string', enum: TIPOS_MEMORIA }, agente: { type: 'string' }, etiquetas: { type: 'array', items: { type: 'string' } }, ejecucion: { type: 'string' }, id: { type: 'string' }, motivo: { type: 'string' } }, required: ['accion'] }, run: (a) => memoria(a) },
   { name: 'proyecto', ann: ESCRITURA, description: 'Proyectos de 14 Proyectos. lista; ver: estado actual, pendientes y últimas decisiones; crear. Para escribir en uno usa agregar_a_seccion o reemplazar_seccion.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['lista', 'ver', 'crear'] }, proyecto: { type: 'string' }, nombre: { type: 'string' }, resumen: { type: 'string' }, repo: { type: 'string' }, stack: { type: 'array', items: { type: 'string' } }, estado: { type: 'string', enum: ['idea', 'activo', 'pausado', 'terminado'] } }, required: ['accion'] }, run: (a) => proyecto(a) },
   { name: 'ejecucion', ann: ESCRITURA, description: 'Registro de una ejecución de varios agentes. iniciar (meta, tope_usd, plazo HH:MM, proyecto): da el id y el contexto previo. evento: anota un paso en una línea; responde DETENER si se pasó el tope o el plazo. estado, cerrar (estado, resumen), lista.', inputSchema: { type: 'object', properties: { accion: { type: 'string', enum: ['iniciar', 'evento', 'estado', 'cerrar', 'lista'] }, ejecucion: { type: 'string' }, meta: { type: 'string' }, tope_usd: { type: 'number' }, plazo: { type: 'string' }, proyecto: { type: 'string' }, agentes: { type: 'array', items: { type: 'string' } }, agente: { type: 'string' }, tipo: { type: 'string', enum: TIPOS_EVENTO }, texto: { type: 'string' }, costo_usd: { type: 'number' }, tokens_entrada: { type: 'number' }, tokens_salida: { type: 'number' }, ms: { type: 'number' }, estado: { type: 'string', description: 'cerrar: hecha | fallida | cancelada | detenida · evento agente: running | idle | done' }, resumen: { type: 'string' }, resultado: { type: 'string' } }, required: ['accion'] }, run: (a) => ejecucion(a) },
-  { name: 'medicion', ann: LECTURA, description: 'Cuántos tokens ha ahorrado la herramienta, al leer y al escribir, medido llamada a llamada.', inputSchema: { type: 'object', properties: {} }, run: () => medicion() },
+  { name: 'medicion', ann: LECTURA, description: 'Estimación de tokens gastados y evitados por la herramienta.', inputSchema: { type: 'object', properties: {} }, run: () => medicion() },
 ];
 // Cada definición viaja en cada vuelta del agente: el perfil de siempre (vault) no cambia y no cuesta más por tener lo nuevo
 const PERFILES = {
@@ -1501,9 +1742,8 @@ function herramientasDelPerfil() {
   return nombres ? HERRAMIENTAS.filter((h) => nombres.includes(h.name)) : HERRAMIENTAS;
 }
 const INSTRUCCIONES =
-  'Bóveda de Obsidian de una persona (vida personal, estudio y entrenamiento), en español. Para ahorrar tokens: ' +
-  '1) al empezar, `lecciones`; 2) `buscar` antes de abrir cualquier nota; 3) lee solo la `seccion` que necesitas; 4) recorre el grafo con `vecinos`, `explorar` o `camino` (las páginas de estudio cuelgan unas de otras: `esqueleto` muestra las que están dentro); ' +
-  '5) para datos personales, `datos`; 6) para escribir en la wiki usa `crear_pagina`, `agregar_a_seccion` y `reemplazar_seccion`, nunca reescribas una página entera. Reglas completas en AGENTS.md.';
+  'Notas de Obsidian de una persona, en español. `buscar` antes de abrir notas; casi siempre basta con el fragmento. Si no, lee la `seccion`. ' +
+  'Si no aparece, busca con otras palabras antes de decir que no está. Para escribir usa las herramientas por sección, nunca reescribas una página entera. Reglas en AGENTS.md.';
 const INSTRUCCIONES_MEMORIA =
   ' Memoria: al empezar una tarea, `memoria` accion=contexto (con el proyecto, si es de uno); al terminar, guarda solo lo que sirva la próxima vez y actualiza la sección "Estado actual" del proyecto.';
 function servidorMcp() {
@@ -1530,7 +1770,11 @@ function servidorMcp() {
       try {
         if (m.method === 'initialize') ok({ protocolVersion: m.params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'raiz-boveda', version: VERSION }, instructions: INSTRUCCIONES + (expuestas.some((h) => h.name === 'memoria') ? INSTRUCCIONES_MEMORIA : '') });
         else if (m.method === 'ping') ok({});
-        else if (m.method === 'tools/list') ok({ tools: expuestas.map(({ name, description, inputSchema, ann }) => ({ name, description, inputSchema, annotations: ann })) });
+        else if (m.method === 'tools/list') {
+          const tools = expuestas.map(({ name, description, inputSchema, ann }) => ({ name, description, inputSchema, annotations: ann }));
+          medir('definiciones', opcion('perfil') || 'vault', JSON.stringify(tools).length + INSTRUCCIONES.length);
+          ok({ tools });
+        }
         else if (m.method === 'tools/call') {
           const h = expuestas.find((x) => x.name === m.params?.name);
           if (!h) err(-32602, `Herramienta desconocida: ${m.params?.name}`);
@@ -1611,6 +1855,8 @@ async function principal() {
       }
       case 'medicion':
         return out(medicion());
+      case 'costo':
+        return out(costo({ dias: opcion('dias'), carpeta: opcion('carpeta') }));
       case 'estado':
         return out(estado());
       case 'mcp':
@@ -1622,7 +1868,7 @@ async function principal() {
             'Escribir: crear <clase> <título> --resumen "…" [--fuentes a,b --cuerpo "…"] (wiki) · agregar <nota> <sección> <texto> · reemplazar <nota> <sección> <texto> · registrar <tipo> <título> [--paginas a,b] · marcar <nota> <util|sin_salida|corregida> (agregar y reemplazar sirven en 13 Wiki y 14 Proyectos)\n' +
             'Proyectos y agentes: proyecto lista|ver <nombre>|crear <nombre> [--resumen --repo --stack a,b] · memoria contexto <consulta> [--proyecto --presupuesto 600] · memoria guardar <tipo> <texto> [--proyecto --agente] · memoria olvidar <id> · memoria compactar\n' +
             'Ejecuciones: ejecucion iniciar <meta> [--tope 10 --plazo 07:40 --proyecto] · evento <id> <agente> <tipo> <texto> [--costo --entrada --salida --ms] · estado <id> · cerrar <id> <hecha|fallida|cancelada|detenida> <resumen> · lista\n' +
-            'Otros: medicion · estado · mcp [--perfil vault|proyectos|agente|orquestador|todo] [--herramientas a,b]'
+            'Otros: medicion · costo [--dias 30 --carpeta <ruta>] · estado · mcp [--perfil vault|proyectos|agente|orquestador|todo] [--herramientas a,b]'
         );
     }
   } catch (e) {
@@ -1631,4 +1877,4 @@ async function principal() {
   }
 }
 if (require.main === module) principal();
-module.exports = { nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
+module.exports = { resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
