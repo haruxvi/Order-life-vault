@@ -92,15 +92,19 @@ Respeta lo que ya hubiera en esos archivos. `desconectar "<carpeta>"` lo quita t
 Dentro de una app conectada, `node .raiz/boveda.cjs contexto "lo que vas a hacer"` reúne en unos 900 tokens: el estado del proyecto, los recuerdos que tocan la tarea, **las funciones que más se le parecen** (con su línea y quién las usa) y, si las hay, notas de estudio, wiki o biblioteca. El diario y lo personal no se ofrecen por esta vía.
 
 - Puedes preguntar en español aunque el código esté en inglés: "cobrar" también busca `payment` y `charge`. Si no lo encuentra, prueba con la palabra que usaría el código.
+- `partes` dice qué grupos de archivos trabajan juntos y por dónde se entra a cada uno; en el vault, qué temas forman tus enlaces. Se calcula solo cuando preguntas por el conjunto ("¿cómo está organizada la app?"): no gasta nada en las demás tareas ni crea enlaces.
 - `usos archivo#función` lista cada línea que la llama, y `camino A B` cómo se llega de una a otra. Lo que no es seguro sale como "posible".
 - `--alcance codigo` trae solo código. Si la app tiene un grafo de Graphify (`graphify-out/graph.json`), usa sus relaciones.
 
 ### PDF e imágenes
 - **PDF:** no hay que hacer nada. `buscar` lee el texto de los PDF del vault y dice en qué página está. Un PDF escaneado no tiene texto.
 - **Imágenes:** la IA mira cada una una sola vez. `imagenes` dice cuáles faltan y `describir "imagen.png" "qué muestra y qué dice"` lo guarda en `13 Wiki/Imágenes.md`; desde entonces `buscar` las encuentra. Si la imagen cambia, `imagenes` avisa.
+- **Audio y video:** `transcribir "clase.mp3"` escribe el texto en `13 Wiki/Transcripciones`, y `buscar` da la frase con su minuto. Usa Whisper en tu equipo, sin subir nada (`pip install openai-whisper` y ffmpeg; agrega `--idioma es`; `--modelo base` tarda la mitad y se equivoca más), o un `.srt` o `.vtt` con el mismo nombre. De un video solo transcribe lo que se dice.
 - Lo enlazado desde una nota privada es privado: ni se busca ni se nombra.
 
 ### Recuerdos con evidencia
+- **Lo nuevo manda:** si una decisión cambia, guárdala con `--reemplaza <id>` y la vieja deja de entregarse.
+- Con muchos recuerdos, los primeros salen enteros y el resto en una línea corta: `memoria ver <id>` da uno completo.
 - `memoria guardar … --evidencia "pasa la prueba X"`: deja dicho cómo se comprobó.
 - `memoria sirvio <id>`: la próxima vez sale antes.
 - `memoria fallo <id> "motivo"`: sale con el aviso y más abajo. Cuando falla dos veces más de las que sirvió, **se retira**: deja de entregarse, pero sigue en `memoria revisar`.

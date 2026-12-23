@@ -23,7 +23,9 @@ def main():
     ap.add_argument("--modelo", default="haiku")
     ap.add_argument("--semilla", type=int, default=34)
     ap.add_argument("--salida")
+    ap.add_argument("--brazos", default="solo,boveda,graphify")
     a = ap.parse_args()
+    BRAZOS = a.brazos.split(",")
     repo = pathlib.Path(a.repo).resolve()
     azar = random.Random(a.semilla)
     leer = lambda f: json.loads(pathlib.Path(f).read_text(encoding="utf8"))
@@ -47,7 +49,7 @@ def main():
         shutil.copy(BOVEDA, plugin)
         (pathlib.Path(tmp) / "vault/14 Proyectos").mkdir()
         (pathlib.Path(tmp) / "vault/13 Wiki").mkdir()
-        for b in ("solo", "boveda", "graphify"):
+        for b in BRAZOS:
             # Los mismos archivos con que se calcularon las respuestas (sin pruebas): si no, una llamada correcta contaría como error
             for f in repo.rglob("*.py"):
                 rel = f.relative_to(repo).as_posix()
@@ -56,11 +58,12 @@ def main():
                     d.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(f, d)
         dir_ = lambda b: f"{tmp}/{b}/{repo.name}"
-        for b in ("solo", "boveda", "graphify"):
+        for b in BRAZOS:
             subprocess.run(["git", "init", "-q"], cwd=dir_(b))
         subprocess.run(["node", str(plugin / "boveda.js"), "conectar", dir_("boveda"), "--proyecto", "Repo"], cwd=tmp + "/vault", env=env, capture_output=True)
-        subprocess.run([a.graphify, "update", "."], cwd=dir_("graphify"), env=env, capture_output=True)
-        subprocess.run([a.graphify, "install", "--project", "--platform", "claude"], cwd=dir_("graphify"), env=env, capture_output=True)
+        if "graphify" in BRAZOS:
+          subprocess.run([a.graphify, "update", "."], cwd=dir_("graphify"), env=env, capture_output=True)
+          subprocess.run([a.graphify, "install", "--project", "--platform", "claude"], cwd=dir_("graphify"), env=env, capture_output=True)
         permiso = ["Read", "Grep", "Glob", "Bash(node .raiz/boveda.cjs:*)", "Bash(graphify:*)", "Bash(grep:*)", "Bash(rg:*)", "Bash(sed -n:*)", "Bash(cat:*)", "Bash(ls:*)", "Bash(head:*)"]
 
         def sesion(x):
@@ -82,12 +85,12 @@ def main():
             u = j["usage"]
             return {"brazo": b, **c, "bien": ok, "usd": j["total_cost_usd"], "turnos": j["num_turns"], "tokens": u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"] + u["output_tokens"], "lugares": lug}
 
-        res = list(ThreadPoolExecutor(6).map(sesion, [(b, c) for c in casos for b in ("solo", "boveda", "graphify")]))
+        res = list(ThreadPoolExecutor(6).map(sesion, [(b, c) for c in casos for b in BRAZOS]))
         caminos = [r for r in res if r["tipo"] == "camino"]
         with ProcessPoolExecutor(6, max_tasks_per_child=1) as ex:
-            for r, ok in zip(caminos, ex.map(vale, [(dir_("solo"), r["lugares"], *[(z["archivo"], z["linea"]) for z in r["ok"]]) for r in caminos])):
+            for r, ok in zip(caminos, ex.map(vale, [(dir_(BRAZOS[0]), r["lugares"], *[(z["archivo"], z["linea"]) for z in r["ok"]]) for r in caminos])):
                 r["bien"] = ok
-    for b in ("solo", "boveda", "graphify"):
+    for b in BRAZOS:
         xs = [r for r in res if r["brazo"] == b]
         por = " · ".join(f"{t} {sum(r['bien'] for r in xs if r['tipo'] == t)}/{a.cada}" for t in ("hallar", "llamadas", "camino"))
         print(f"{b:9} acierta {sum(r['bien'] for r in xs)}/{len(xs)} ({por}) · {sum(r['turnos'] for r in xs) / len(xs):.1f} turnos · {sum(r['tokens'] for r in xs) / len(xs):.0f} tokens leídos · US$ {sum(r['usd'] for r in xs):.3f} en total")
