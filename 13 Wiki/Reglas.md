@@ -70,16 +70,33 @@ Un recuerdo con `--archivo ruta#función` queda unido a ese código. Se guarda u
 - Escribe en el recuerdo el valor o el nombre que importa ("va en `lax`", no "va como está"): así se nota si desaparece.
 - Una decisión anclada se copia sola a `Decisiones` de la nota del proyecto: no la anotes dos veces.
 
-**En Claude Code puede llegar sola.** Con esto en `.claude/settings.local.json` del repo de tu app, cada vez que la IA lee o va a editar un archivo recibe lo que ya se sabe de él, una vez por sesión. Si no se sabe nada, no agrega ni un token:
+### Conectar una app
+Desde Obsidian: abre la nota del proyecto y pulsa **🔌 Conectar la carpeta de tu app**. O dile a tu IA, en la carpeta de la app: "Conéctate a mi vault en `<ruta>`: lee su `AGENTS.md`. Vamos a hacer…". O en la terminal, desde el vault:
 
-```json
-{
-  "hooks": {
-    "PostToolUse": [{ "matcher": "Read", "hooks": [{ "type": "command", "command": "node \"C:/ruta/a/tu/vault/.obsidian/plugins/raiz/boveda.js\" gancho", "timeout": 10 }] }],
-    "PreToolUse": [{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "node \"C:/ruta/a/tu/vault/.obsidian/plugins/raiz/boveda.js\" gancho", "timeout": 10 }] }]
-  }
-}
+```bash
+node .obsidian/plugins/raiz/boveda.js conectar "<carpeta de la app>" --proyecto "Nombre" --resumen "qué hace"
 ```
+
+Se hace **una vez por app**. Deja allí:
+
+| Qué | Para qué | ¿Se sube a git? |
+|---|---|---|
+| `.raiz/boveda.cjs` | Un puente al vault, con su ruta | No |
+| Una sección en `AGENTS.md` (y en `CLAUDE.md` o `GEMINI.md` si existen) | Le dice a la IA cómo usar la memoria | Como tú quieras: no lleva rutas |
+| Avisos en `.claude/settings.local.json` | Claude Code recibe el estado al abrir y lo que se sabe de cada archivo al tocarlo. Además puede usar `contexto` y `memoria` sin pedir permiso | No |
+
+Respeta lo que ya hubiera en esos archivos. `desconectar "<carpeta>"` lo quita todo y conserva la nota y los recuerdos. Funciona con IA que trabajan en tu equipo; una IA en la web no puede llegar a tu vault. Los avisos automáticos son solo de Claude Code: las demás dependen de seguir el `AGENTS.md`.
+
+### Un solo contexto
+Dentro de una app conectada, `node .raiz/boveda.cjs contexto "lo que vas a hacer"` reúne en unos 900 tokens: el estado del proyecto, los recuerdos que tocan la tarea, **las funciones que más se le parecen** (con su línea y quién las usa) y, si las hay, notas de estudio, wiki o biblioteca. El diario y lo personal no se ofrecen por esta vía.
+
+- Busca por palabras: usa también las que usaría el código ("pago" y `payment`).
+- `--alcance codigo` trae solo código. Si la app tiene un grafo de Graphify (`graphify-out/graph.json`), usa sus relaciones.
+
+### Recuerdos con evidencia
+- `memoria guardar … --evidencia "pasa la prueba X"`: deja dicho cómo se comprobó.
+- `memoria sirvio <id>`: la próxima vez sale antes.
+- `memoria fallo <id> "motivo"`: sale con el aviso y más abajo. Cuando falla dos veces más de las que sirvió, **se retira**: deja de entregarse, pero sigue en `memoria revisar`.
 
 ## Páginas de la wiki
 Cada página es un `.md` con este encabezado:

@@ -81,3 +81,32 @@ Resultado con `boveda` 1.4 y Haiku, 4 repeticiones por caso (24 sesiones, US$0.0
 - **El segundo caso es un empate:** sin memoria la IA no quitó la espera porque no podía comprobarla. Con memoria, las 4 respuestas además dijeron por qué está.
 - **El tercero comprueba que la memoria no estorbe:** el recuerdo viejo llegó marcado POR REVISAR y las 4 respuestas lo descartaron y lo dijeron.
 - **Límites:** 3 casos inventados y elegidos porque la razón solo está en la memoria, un modelo y 4 repeticiones. Demuestra que el recuerdo llega y se usa; no cuánto mejora un proyecto real, ni que ahorre tokens.
+
+## Encontrar código, frente a Graphify (`graphify.py`)
+160 funciones reales de SQLAlchemy, Click, Flask y Rich. Se borra toda la documentación del código y se pregunta con la primera frase de la documentación de cada función: acierta quien devuelva esa función. No usa modelos ni gasta tokens; las instrucciones están en el propio archivo.
+
+Resultado con `boveda` 1.5 y Graphify 0.9.132 (solo código, sin modelos):
+
+| | Tope 600 tokens | Tope 2000 (el de fábrica de Graphify) |
+|---|---|---|
+| `boveda`: función correcta | **131 de 160 (82 %)**, 428 tokens | **131 de 160 (82 %)**, 434 tokens |
+| Graphify: función correcta | 93 de 160 (58 %), 521 tokens | 99 de 160 (62 %), 1613 tokens |
+| `boveda`: entre las 3 primeras | 87 | 87 |
+| Graphify: entre las 3 primeras | 45 | 45 |
+
+Con el tope de 2000, 44 las encontró solo `boveda` y 12 solo Graphify.
+
+**Qué no demuestra:**
+- Mide **una sola tarea**: hallar una función a partir de una descripción en inglés. No mide lo que mejor hace Graphify: relaciones entre partes lejanas, caminos, comunidades, PDF e imágenes, ni su extracción con modelos.
+- Solo Python. Una descripción se parece a su función más que una petición real.
+- La prueba la hizo el autor de una de las dos herramientas. El guion está completo para que cualquiera la repita o la discuta.
+- `boveda` busca palabras: si preguntas "cobro" y el código dice `payment`, no lo encuentra.
+
+## La frase de siempre, con Claude Code real
+Una vez cada una, con Haiku, en una app vacía. Son demostraciones, no estadística:
+
+| Se le dijo | Conectada | Sin conectar |
+|---|---|---|
+| "Conéctate a mi vault en …, vamos a hacer una aplicación que…" | Conectó, creó la nota, programó y anotó la decisión y los pendientes | — |
+| En otra sesión: "Sigamos con la app, ¿en qué quedamos?", sin abrir archivos | Dijo qué había, qué faltaba y por qué | "No sé en qué quedamos" |
+| "Redondea a 2 decimales" (había una decisión de usar 4) | Obedeció y avisó de la contradicción | No se probó |

@@ -363,6 +363,38 @@ for (const m of ['qwen2.5:7b', 'cloudy:3b', 'mi-cloud-model:latest', '', null]) 
   const chico = p.autoModels({ id: 'ollama', type: 'local', models: [{ name: 'gpt-oss:120b-cloud', size: 0 }, { name: 'mini:1b', size: 1e9 }] });
   caso('…también si el único modelo local es chico', chico.fast === 'mini:1b' && chico.deep === 'mini:1b', JSON.stringify(chico));
 
+  // ── 7. El botón que conecta la carpeta de una app llama a boveda de verdad
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const { carpetaTemporal } = require('./lib/comun');
+    const base = carpetaTemporal('conectar');
+    const V = path.join(base, 'mi vault');
+    const app = path.join(base, 'mi app');
+    fs.mkdirSync(path.join(V, '.obsidian/plugins/raiz'), { recursive: true });
+    fs.mkdirSync(app);
+    fs.writeFileSync(path.join(V, '.obsidian/app.json'), '{}');
+    fs.copyFileSync(BOVEDA, path.join(V, '.obsidian/plugins/raiz/boveda.js'));
+    const c = await nuevo();
+    c.app.vault.adapter.getBasePath = () => V;
+    c.app.vault.configDir = '.obsidian';
+    c.findBin = () => process.execPath;
+    c.activeFile = () => ({ basename: 'Tienda' });
+    c.fm = () => ({ tipo: 'proyecto' });
+    const antes = Module._load;
+    let elegida = { canceled: true, filePaths: [] };
+    Module._load = function (req, ...a) { return req === 'electron' ? { remote: { dialog: { showOpenDialog: async () => elegida } } } : antes.call(this, req, ...a); };
+    caso('Cancelar el selector no conecta nada', (await c.connectApp()) === '' && !fs.readdirSync(app).length);
+    elegida = { canceled: false, filePaths: [app] };
+    const salida = await c.connectApp().catch((e) => e.message);
+    caso('El botón conecta la carpeta elegida al proyecto abierto', /^Conectado/.test(salida) && fs.existsSync(path.join(app, '.raiz/boveda.cjs')) && fs.existsSync(path.join(V, '14 Proyectos/Tienda.md')), salida);
+    const err = await c.connectApp(V).then(() => '', (e) => e.message);
+    caso('Si boveda se niega, el botón lo dice', /es la del vault/.test(err), err);
+    c.findBin = () => null;
+    caso('Sin Node.js explica qué instalar', /nodejs\.org/.test(await c.connectApp(app).then(() => '', (e) => e.message)));
+    Module._load = antes;
+  }
+
   console.log(`\n${bien} OK, ${mal} FALLA`);
   process.exit(mal ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
