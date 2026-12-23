@@ -63,7 +63,6 @@ deBoveda.push(...[
   ['conecta el vault mismo', 'if (dentro(real, r.raiz) || dentro(r.raiz, real)) return', 'if (false) return'],
   ['git ve el puente', "const suyas = ['/.raiz/',", "const suyas = ["],
   ['un recuerdo que falla no se retira', '(m.fallos || 0) - (m.utiles || 0) >= 2', 'false'],
-  ['lo que sirvió no sube', 'm.refuerzos + (m.utiles || 0)', 'm.refuerzos'],
   ['el código no tiene sitio reservado', "Math.min(al === 'codigo' ? 0 : tope * 0.4,", 'Math.min(0,'],
   ['las pruebas pesan igual que el código', '!pidePruebas && depruebas.test(d.f) ? 0.4 : 1', 'false ? 0.4 : 1'],
   ['el mapa no ve los cambios', 'if (antes[f] && antes[f][0] === firma)', 'if (antes[f])'],
@@ -84,6 +83,22 @@ muts.push(...[
   ['nombra imágenes de notas privadas', 'rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))))', 'rutas'],
   ['reemplaza una página revisada', "if (/^revisado:\\s*(true|sí|si)\\s*$/im.test(partes[0])) throw", 'if (false) throw'],
 ].map((m) => [...m, 'boveda-codigo']));
+muts.push(...[
+  ['una decisión vieja pierde peso', ": m.tipo === 'hecho' ? 0.6 + 0.4 * Math.pow(0.5, dias / 120) : 1;", ': Math.pow(0.5, dias / 20);'],
+  ['no relaciona sinónimos', ': 0.6 * Math.max(0, ...cs.filter', ': 0 * Math.max(0, ...cs.filter'],
+  ['la decisión vieja va antes', 'const ordenados = nuevosAntes(elegidos);', 'const ordenados = elegidos;'],
+  ['lo nuevo pasa aunque haya fallado', 'if ((L[i].fallos || 0) > (L[i].utiles || 0)) continue;', ''],
+  ['reemplazar no retira la vieja', 'for (const v of viejos) anexar(', 'for (const v of []) anexar('],
+  ['entrega recuerdos de otro proyecto', '!retirado(m) && (!m.proyecto || m.proyecto === pr))', '!retirado(m))'],
+  ['repite lo ya entregado', '.map((x) => x.m)).filter((m) => !ya.has(m.id));', '.map((x) => x.m));'],
+  ['habla aunque no haya nada que decir', "if (n < 2) return '';", "if (n < 2) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'x', additionalContext: '' } });"],
+  ['un índice junta todos los temas', 'grado(n.rel) <= max && grado(v) <= max', 'true'],
+  ['nombra notas privadas en los temas', '!n.privada && !n.pdf && !DE_RAIZ_SUELTAS', '!DE_RAIZ_SUELTAS'],
+  ['lo que sirvió no sube', 'm.refuerzos + (m.utiles || 0)', 'm.refuerzos'],
+  ['las partes salen en cualquier tarea', 'repoTarea && PIDE_PANORAMA.test(consulta) ?', 'repoTarea ?'],
+  ['nombra audios de notas privadas', 'rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))));\n}\n/** Subtítulos', 'rutas;\n}\n/** Subtítulos'],
+  ['pisa una transcripción revisada', "si)\\s*$/im.test(previa)) throw", "si)\\s*$/im.test('')) throw"],
+].map((m) => [...m, 'boveda-largo']));
 const origBoveda = fs.readFileSync(BOVEDA, 'utf8').replace(/\r\n/g, '\n');
 const dir = carpetaTemporal('mutaciones');
 muts.push(...deBoveda);
