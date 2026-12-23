@@ -5569,7 +5569,7 @@ module.exports = class RaizPlugin extends Plugin {
     return `${this.wikiDir()}/${name}`;
   }
   wikiSystemPaths() {
-    return new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Reglas.md'].map((n) => this.wikiSub(n)));
+    return new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Reglas.md', 'Imágenes.md'].map((n) => this.wikiSub(n)));
   }
   isWikiPage(f) {
     return f instanceof TFile && f.extension === 'md' && f.path.startsWith(this.wikiDir() + '/') && !f.path.startsWith(this.wikiSub('Fuentes/')) && !f.path.startsWith(this.wikiSub('Datos/')) && !f.path.startsWith(this.wikiSub('Índices/')) && !this.wikiSystemPaths().has(f.path);

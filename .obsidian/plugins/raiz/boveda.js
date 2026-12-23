@@ -31,8 +31,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.5.0';
-const CACHE_VERSION = 7;
+const VERSION = '1.6.0';
+const CACHE_VERSION = 8;
 const MAX_SALIDA = 6000; // caracteres por respuesta: el presupuesto duro
 const MAX_SECCION = 4000;
 const MAX_BYTES_NOTA = 400000;
@@ -130,8 +130,7 @@ function ignorada(rel, reglas) {
   }
   return false;
 }
-function listarNotas() {
-  const reglas = reglasIgnorar();
+function listarNotas(sirve = (n) => /\.(md|pdf)$/i.test(n), reglas = reglasIgnorar()) {
   const out = [];
   const visitar = (dir, rel) => {
     let ents;
@@ -145,7 +144,7 @@ function listarNotas() {
       if (e.isDirectory()) {
         if (e.name.startsWith('.') || SIEMPRE_FUERA.includes(e.name) || ignorada(r + '/', reglas)) continue;
         visitar(path.join(dir, e.name), r);
-      } else if (e.isFile() && e.name.toLowerCase().endsWith('.md') && !e.name.includes('.sync-conflict-') && !ignorada(r, reglas)) out.push(r); // una copia de conflicto de Syncthing repetiría lo mismo
+      } else if (e.isFile() && sirve(e.name) && !e.name.includes('.sync-conflict-') && !ignorada(r, reglas)) out.push(r); // una copia de conflicto de Syncthing repetiría lo mismo
     }
   };
   visitar(RAIZ, '');
@@ -186,15 +185,28 @@ function limpiarLinea(l) {
     .replace(/\[\[([^\]]*)\]\]/g, '$1')
     .trim();
 }
+/** [texto](carpeta/archivo.pdf): los enlaces a PDF que no usan corchetes dobles. */
+function pdfEnlazados(txt) {
+  return [...txt.matchAll(/\]\(<?([^)>#\n]+\.pdf)(?:#[^)]*)?>?\)/gi)].map((m) => {
+    let r = m[1];
+    try {
+      r = decodeURIComponent(r);
+    } catch (e) {
+      /* un % suelto en el nombre */
+    }
+    return r.split('/').pop();
+  });
+}
 function analizar(rel) {
   const abs = path.join(RAIZ, rel);
   const st = fs.statSync(abs);
+  if (/\.pdf$/i.test(rel)) return analizarPdf(rel, st);
   if (st.size > MAX_BYTES_NOTA) return { rel, bytes: st.size, mtime: st.mtimeMs, fm: {}, secciones: [], enlaces: [], omitida: 'muy grande' };
   const txt = fs.readFileSync(abs, 'utf8');
   const { fm, cuerpo, lineasFm } = frontmatter(txt);
   const base = path.basename(rel, '.md');
   const carpeta = path.basename(path.dirname(rel)).replace(/^\d+ /, ''); // "mis apuntes de Redes": el ramo suele ser la carpeta
-  const enlaces = [...new Set([...txt.matchAll(/\[\[([^\]|#^]+)(?:[#^][^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => m[1].trim().split('/').pop()))];
+  const enlaces = [...new Set([...[...txt.matchAll(/\[\[([^\]|#^]+)(?:[#^][^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => m[1].trim().split('/').pop()), ...pdfEnlazados(txt)])];
   const uno = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).trim(); // "resumen: """ llega como lista vacía
   const lista = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => String(x).replace(/^\[\[|\]\]$/g, '').split('|')[0].trim()).filter(Boolean);
   const nota = {
@@ -246,6 +258,473 @@ function analizar(rel) {
   return nota;
 }
 
+// ───────────── PDF: su texto, página por página, sin programas aparte ni modelos ─────────────
+const MAX_PDF = 60e6;
+const MAX_TEXTO_PDF = 3e6;
+const CP1252 = '€\u0000‚ƒ„…†‡ˆ‰Š‹Œ\u0000Ž\u0000\u0000‘’“”•–—˜™š›œ\u0000žŸ';
+const GLIFOS = { space: ' ', quoteright: '’', quoteleft: '‘', quotedblleft: '“', quotedblright: '”', endash: '–', emdash: '—', hyphen: '-', period: '.', comma: ',', colon: ':', semicolon: ';', parenleft: '(', parenright: ')', bracketleft: '[', bracketright: ']', slash: '/', bullet: '•', fi: 'fi', fl: 'fl', ff: 'ff', ffi: 'ffi', ffl: 'ffl', percent: '%', plus: '+', equal: '=', minus: '−', less: '<', greater: '>', asterisk: '*', ampersand: '&', at: '@', numbersign: '#', dollar: '$', question: '?', exclam: '!', questiondown: '¿', exclamdown: '¡', quotesingle: "'", quotedbl: '"', underscore: '_', zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', dotlessi: 'ı', germandbls: 'ß', degree: '°', section: '§', braceleft: '{', braceright: '}', bar: '|', backslash: '\\', asciitilde: '~', asciicircum: '^', multiply: '×', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', epsilon1: 'ϵ', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', eta: 'η', nabla: '∇', partialdiff: '∂', infinity: '∞', summation: '∑', element: '∈', ordfeminine: 'ª', ordmasculine: 'º', guillemotleft: '«', guillemotright: '»', ae: 'æ', oe: 'œ', oslash: 'ø', ellipsis: '…' };
+const TILDES = { acute: '\u0301', grave: '\u0300', circumflex: '\u0302', tilde: '\u0303', dieresis: '\u0308', cedilla: '\u0327', caron: '\u030c', ring: '\u030a' };
+function glifo(n) {
+  if (GLIFOS[n]) return GLIFOS[n];
+  if (/^[A-Za-z]$/.test(n)) return n;
+  let m = n.match(/^uni([0-9A-Fa-f]{4})/) || n.match(/^u([0-9A-Fa-f]{4,5})$/);
+  if (m) return String.fromCodePoint(parseInt(m[1], 16));
+  if ((m = n.match(/^([A-Za-z])(acute|grave|circumflex|tilde|dieresis|cedilla|caron|ring)$/))) return (m[1] + TILDES[m[2]]).normalize('NFC');
+  return n.includes('.') && n[0] !== '.' ? glifo(n.split('.')[0]) : '';
+}
+class Nombre {
+  constructor(v) {
+    this.v = v;
+  }
+}
+class Ref {
+  constructor(n) {
+    this.n = n;
+  }
+}
+const FIN = Symbol('fin');
+/** Lee los valores de un PDF: números, nombres, textos, listas y diccionarios. */
+class LectorPdf {
+  constructor(s, i = 0) {
+    this.s = s;
+    this.i = i;
+  }
+  blancos() {
+    const { s } = this;
+    for (;;) {
+      const c = s.charCodeAt(this.i);
+      if (c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0) this.i++;
+      else if (c === 37) while (this.i < s.length && s[this.i] !== '\n' && s[this.i] !== '\r') this.i++;
+      else return;
+    }
+  }
+  valor(refs = true, nivel = 0) {
+    this.blancos();
+    const { s } = this;
+    if (this.i >= s.length || nivel > 60) return FIN;
+    const c = s[this.i];
+    if (c === '/') {
+      let j = this.i + 1;
+      while (j < s.length && !/[\0\t\n\f\r ()<>[\]{}/%]/.test(s[j])) j++;
+      const v = s.slice(this.i + 1, j).replace(/#([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      this.i = j;
+      return new Nombre(v);
+    }
+    if (c === '(') return this.texto();
+    if (c === '<' && s[this.i + 1] === '<') {
+      this.i += 2;
+      const d = {};
+      for (;;) {
+        const k = this.valor(refs, nivel + 1);
+        if (k === FIN || k === '>>op') break;
+        const v = this.valor(refs, nivel + 1);
+        if (v === FIN || v === '>>op') break;
+        if (k instanceof Nombre) d[k.v] = v;
+      }
+      return d;
+    }
+    if (c === '<') {
+      const j = s.indexOf('>', this.i);
+      if (j < 0) return ((this.i = s.length), FIN);
+      let h = s.slice(this.i + 1, j).replace(/[^0-9A-Fa-f]/g, '');
+      if (h.length % 2) h += '0';
+      this.i = j + 1;
+      return { txt: Buffer.from(h, 'hex').toString('latin1') };
+    }
+    if (c === '>' && s[this.i + 1] === '>') return ((this.i += 2), '>>op');
+    if (c === '[') {
+      this.i++;
+      const a = [];
+      for (;;) {
+        const v = this.valor(refs, nivel + 1);
+        if (v === FIN || v === ']op') return a;
+        a.push(v);
+      }
+    }
+    if (c === ']') return (this.i++, ']op');
+    if (/[{})>]/.test(c)) return (this.i++, `${c}op`);
+    let j = this.i;
+    while (j < s.length && !/[\0\t\n\f\r ()<>[\]{}/%]/.test(s[j])) j++;
+    if (j === this.i) j++; // siempre se avanza: un PDF dañado no puede dejarlo dando vueltas
+    const p = s.slice(this.i, j);
+    this.i = j;
+    if (/^[+-]?(\d+\.?\d*|\.\d+)/.test(p)) {
+      if (refs && /^\d+$/.test(p)) {
+        const m = /^\s+\d+\s+R(?![A-Za-z])/.exec(s.slice(j, j + 24));
+        if (m) return ((this.i = j + m[0].length), new Ref(Number(p)));
+      }
+      return parseFloat(p) || 0;
+    }
+    return p === 'true' ? true : p === 'false' ? false : p === 'null' ? null : `${p}op`;
+  }
+  texto() {
+    const { s } = this;
+    let n = 1;
+    let out = '';
+    let i = this.i + 1;
+    for (; i < s.length; i++) {
+      const c = s[i];
+      if (c === '\\') {
+        const d = s[++i];
+        const oct = /^[0-7]{1,3}/.exec(s.slice(i, i + 3));
+        if (oct) (out += String.fromCharCode(parseInt(oct[0], 8) & 255)), (i += oct[0].length - 1);
+        else if (d === '\r') i += s[i + 1] === '\n' ? 1 : 0;
+        else if (d !== '\n') out += { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' }[d] || d || '';
+        continue;
+      }
+      if (c === '(') n++;
+      else if (c === ')' && !--n) break;
+      out += c;
+    }
+    this.i = i + 1;
+    return { txt: out };
+  }
+}
+function descomprimir(datos, dic, de) {
+  let filtros = de(dic.Filter || dic.F);
+  if (!filtros) return datos;
+  if (!Array.isArray(filtros)) filtros = [filtros];
+  let parms = de(dic.DecodeParms || dic.DP);
+  if (!Array.isArray(parms)) parms = [parms];
+  filtros.forEach((f0, k) => {
+    const f = (de(f0) || {}).v;
+    if (/^(FlateDecode|Fl)$/.test(f)) {
+      // Con el tope se evita que un PDF minúsculo llene la memoria al abrirse
+      const op = { finishFlush: require('zlib').constants.Z_SYNC_FLUSH, maxOutputLength: 5e7 };
+      try {
+        datos = require('zlib').inflateSync(datos, op);
+      } catch (e) {
+        datos = require('zlib').inflateRawSync(datos.subarray(2), op);
+      }
+      const p = de(parms[k]);
+      if (p && de(p.Predictor) >= 10) {
+        const col = Math.max(1, Math.ceil(((de(p.Columns) || 1) * (de(p.Colors) || 1) * (de(p.BitsPerComponent) || 8)) / 8));
+        const filas = Math.floor(datos.length / (col + 1));
+        const out = Buffer.alloc(filas * col);
+        for (let r = 0; r < filas; r++)
+          for (let c = 0; c < col; c++) {
+            const t = datos[r * (col + 1)];
+            const a = c ? out[r * col + c - 1] : 0;
+            const b = r ? out[(r - 1) * col + c] : 0;
+            const d = r && c ? out[(r - 1) * col + c - 1] : 0;
+            const q = a + b - d;
+            const mejor = Math.abs(q - a) <= Math.abs(q - b) && Math.abs(q - a) <= Math.abs(q - d) ? a : Math.abs(q - b) <= Math.abs(q - d) ? b : d;
+            out[r * col + c] = datos[r * (col + 1) + 1 + c] + [0, a, b, (a + b) >> 1, mejor][t || 0];
+          }
+        datos = out;
+      }
+    } else if (/^(ASCII85Decode|A85)$/.test(f)) {
+      const t = datos.toString('latin1').replace(/\s|^<~|~>[\s\S]*$/g, '').replace(/z/g, '!!!!!');
+      const out = [];
+      for (let i = 0; i < t.length; i += 5) {
+        const g = t.slice(i, i + 5);
+        let n = 0;
+        for (const c of g.padEnd(5, 'u')) n = n * 85 + c.charCodeAt(0) - 33;
+        out.push(...[n / 16777216, n / 65536, n / 256, n].map((x) => Math.floor(x) & 255).slice(0, g.length - 1));
+      }
+      datos = Buffer.from(out);
+    } else if (/^(ASCIIHexDecode|AHx)$/.test(f)) datos = Buffer.from(datos.toString('latin1').replace(/[^0-9A-Fa-f]/g, ''), 'hex');
+    else throw new Error(`filtro ${f}`);
+  });
+  return datos;
+}
+const utf16 = (b) => {
+  let o = '';
+  for (let i = 0; i + 1 < b.length; i += 2) o += String.fromCharCode((b.charCodeAt(i) << 8) | b.charCodeAt(i + 1));
+  return o;
+};
+const entero = (b) => [...b].reduce((n, c) => n * 256 + c.charCodeAt(0), 0);
+/** Texto de cada página de un PDF. Lanza un error si está cifrado o no se entiende. */
+function textoPdf(buf) {
+  const s = buf.toString('latin1');
+  if (!s.slice(0, 1024).includes('%PDF')) throw new Error('no es un PDF');
+  const objs = new Map();
+  const re = /(\d+)[ \t\r\n]+\d+[ \t\r\n]+obj\b/g;
+  let m;
+  const de = (v, n = 0) => (v instanceof Ref && n < 20 ? de(objs.has(v.n) ? objs.get(v.n).v : null, n + 1) : v);
+  let trailer = {};
+  while ((m = re.exec(s))) {
+    const L = new LectorPdf(s, re.lastIndex);
+    const v = L.valor();
+    const o = { v: v === FIN ? null : v };
+    L.blancos();
+    if (s.startsWith('stream', L.i) && v && typeof v === 'object') {
+      const ini = L.i + 6 + (s[L.i + 6] === '\r' ? 1 : 0) + (s[L.i + 6] === '\n' || s[L.i + 7] === '\n' ? 1 : 0);
+      let fin = typeof v.Length === 'number' ? ini + v.Length : -1;
+      if (fin < 0 || !/^\s*endstream/.test(s.slice(fin, fin + 14))) fin = s.indexOf('endstream', ini);
+      if (fin < 0) fin = s.length;
+      o.d = [ini, fin];
+      L.i = fin;
+      if (v.Type instanceof Nombre && v.Type.v === 'XRef') trailer = { ...v, ...trailer };
+    }
+    objs.set(Number(m[1]), o);
+    re.lastIndex = Math.max(L.i, re.lastIndex);
+  }
+  for (const t of s.matchAll(/\btrailer\s*(?=<<)/g)) {
+    const v = new LectorPdf(s, t.index + t[0].length).valor();
+    if (v && typeof v === 'object') trailer = { ...trailer, ...v };
+  }
+  if (trailer.Encrypt) throw new Error('está protegido con contraseña');
+  const flujo = (o) => descomprimir(buf.subarray(o.d[0], o.d[1]), o.v, de);
+  for (const o of [...objs.values()]) {
+    if (!o.d || !(o.v.Type instanceof Nombre) || o.v.Type.v !== 'ObjStm') continue;
+    try {
+      const t = flujo(o).toString('latin1');
+      const L = new LectorPdf(t);
+      const n = de(o.v.N);
+      const pares = [];
+      for (let i = 0; i < n; i++) pares.push([L.valor(false), L.valor(false)]);
+      for (const [num, pos] of pares) if (!objs.has(num)) objs.set(num, { v: new LectorPdf(t, de(o.v.First) + pos).valor() });
+    } catch (e) {
+      /* un bloque dañado no impide leer el resto */
+    }
+  }
+  const tipo = (v) => v && typeof v === 'object' && v.Type instanceof Nombre && v.Type.v;
+  const paginas = [];
+  const vistos = new Set();
+  const bajar = (ref, res, nivel) => {
+    if (nivel > 40 || paginas.length > 3000) return;
+    if (ref instanceof Ref) {
+      if (vistos.has(ref.n)) return;
+      vistos.add(ref.n);
+    }
+    const p = de(ref);
+    if (!p || typeof p !== 'object') return;
+    const r = de(p.Resources) || res;
+    if (p.Kids) for (const k of de(p.Kids) || []) bajar(k, r, nivel + 1);
+    else paginas.push({ p, r });
+  };
+  const cat = de(trailer.Root) || [...objs.values()].map((o) => o.v).find((v) => tipo(v) === 'Catalog');
+  if (cat) bajar(cat.Pages, null, 0);
+  if (!paginas.length) for (const o of objs.values()) if (tipo(o.v) === 'Page') paginas.push({ p: o.v, r: de(o.v.Resources) });
+
+  const fuentes = new Map();
+  const fuente = (ref) => {
+    const clave = ref instanceof Ref ? ref.n : ref;
+    if (fuentes.has(clave)) return fuentes.get(clave);
+    const f = de(ref) || {};
+    const doble = f.Subtype instanceof Nombre && f.Subtype.v === 'Type0';
+    const mapa = new Map();
+    const largos = new Set();
+    const tu = f.ToUnicode instanceof Ref && objs.get(f.ToUnicode.n);
+    if (tu && tu.d) {
+      try {
+        const t = flujo(tu).toString('latin1');
+        const L = new LectorPdf(t);
+        let pila = [];
+        for (let v; (v = L.valor(false)) !== FIN; ) {
+          if (typeof v !== 'string' || !v.endsWith('op') || v === ']op') {
+            pila.push(v);
+            continue;
+          }
+          if (v === 'endcodespacerangeop') for (const x of pila) x && x.txt !== undefined && largos.add(x.txt.length);
+          if (v === 'endbfcharop') for (let i = 0; i + 1 < pila.length; i += 2) if (pila[i] && pila[i].txt !== undefined) mapa.set(entero(pila[i].txt), utf16((pila[i + 1] || {}).txt || ''));
+          if (v === 'endbfrangeop')
+            for (let i = 0; i + 2 < pila.length; i += 3) {
+              const a = entero(pila[i].txt || '');
+              const b = Math.min(entero(pila[i + 1].txt || ''), a + 65535);
+              const d = pila[i + 2];
+              for (let c = a; c <= b; c++) {
+                if (Array.isArray(d)) d[c - a] && mapa.set(c, utf16(d[c - a].txt || ''));
+                else if (d && d.txt) {
+                  const u = utf16(d.txt);
+                  mapa.set(c, u.slice(0, -1) + String.fromCharCode(u.charCodeAt(u.length - 1) + c - a));
+                }
+              }
+            }
+          pila = [];
+        }
+      } catch (e) {
+        /* sin mapa: se prueba con la codificación */
+      }
+    }
+    const ancho = new Map();
+    let normal = doble ? 1000 : 500;
+    if (doble) {
+      const d = de((de(f.DescendantFonts) || [])[0]) || {};
+      if (typeof de(d.DW) === 'number') normal = de(d.DW);
+      const w = de(d.W) || [];
+      for (let i = 0; i < w.length; ) {
+        const sig = de(w[i + 1]);
+        if (Array.isArray(sig)) sig.forEach((x, k) => ancho.set(w[i] + k, de(x))), (i += 2);
+        else {
+          for (let c = w[i]; c <= sig && c - w[i] < 65536; c++) ancho.set(c, de(w[i + 2]));
+          i += 3;
+        }
+      }
+    } else {
+      const a = de(f.FirstChar) || 0;
+      (de(f.Widths) || []).forEach((x, k) => ancho.set(a + k, de(x)));
+    }
+    const enc = de(f.Encoding);
+    if (!doble) {
+      const dif = enc && enc.Differences ? de(enc.Differences) : [];
+      let c = 0;
+      for (const x of dif) {
+        if (typeof x === 'number') c = x;
+        else if (x instanceof Nombre) {
+          const g = glifo(x.v);
+          if (g && !mapa.has(c)) mapa.set(c, g);
+          c++;
+        }
+      }
+    }
+    const bytes = doble ? (largos.has(2) || !largos.size ? 2 : Math.max(...largos)) : 1;
+    const escala = f.Subtype instanceof Nombre && f.Subtype.v === 'Type3' ? Math.abs((de(f.FontMatrix) || [0.001])[0]) || 0.001 : 0.001;
+    const r = {
+      leer(b) {
+        let t = '';
+        let w = 0;
+        let n = 0;
+        let esp = 0;
+        for (let i = 0; i + bytes <= b.length; i += bytes) {
+          const c = bytes === 1 ? b.charCodeAt(i) : entero(b.slice(i, i + bytes));
+          let u = mapa.get(c);
+          if (u === undefined) u = doble ? '' : c >= 128 && c < 160 ? CP1252[c - 128] : c < 32 ? { 11: 'ff', 12: 'fi', 13: 'fl', 14: 'ffi', 15: 'ffl', 21: '–', 27: 'ff', 28: 'fi', 29: 'fl', 30: 'ffi', 31: 'ffl' }[c] || '' : String.fromCharCode(c);
+          t += u;
+          w += (ancho.has(c) ? ancho.get(c) : normal) * escala;
+          n++;
+          if (c === 32 && bytes === 1) esp++;
+        }
+        return { t, w, n, esp };
+      },
+    };
+    fuentes.set(clave, r);
+    return r;
+  };
+  const x2 = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  const dibujar = (txt, res, ctm, est, nivel) => {
+    const L = new LectorPdf(txt);
+    const fs2 = de(res && res.Font) || {};
+    const xo = de(res && res.XObject) || {};
+    let pila = [];
+    const guardados = [];
+    let g = { ctm, f: null, tam: 1, tc: 0, tw: 0, th: 1, tl: 0 };
+    let tm = [1, 0, 0, 1, 0, 0];
+    let lm = tm;
+    const mostrar = (b) => {
+      if (!g.f || !b) return;
+      const { t, w, n, esp } = g.f.leer(b);
+      const a = x2(tm, g.ctm);
+      const cuerpo = Math.hypot(a[2], a[3]) * Math.abs(g.tam) || 1;
+      const av = (w * g.tam + n * g.tc + esp * g.tw) * g.th;
+      const [ux, uy] = [a[0] / (Math.hypot(a[0], a[1]) || 1), a[1] / (Math.hypot(a[0], a[1]) || 1)];
+      if (est.y !== null && t) {
+        const dx = (a[4] - est.x) * ux + (a[5] - est.y) * uy;
+        const dy = Math.abs(-(a[4] - est.x) * uy + (a[5] - est.y) * ux);
+        if (dy > cuerpo * 0.6 || dx < -cuerpo * 2) est.out.push('\n');
+        else if (dx > cuerpo * 0.14 && !/\s$/.test(est.out[est.out.length - 1] || ' ') && !/^\s/.test(t)) est.out.push(' ');
+      }
+      if (t) est.out.push(t);
+      tm = x2([1, 0, 0, 1, av, 0], tm);
+      const z = x2(tm, g.ctm);
+      if (t) (est.x = z[4]), (est.y = z[5]);
+    };
+    const linea = (x, y) => (tm = lm = x2([1, 0, 0, 1, x, y], lm));
+    for (let v; (v = L.valor(false)) !== FIN; ) {
+      if (typeof v !== 'string') {
+        if (pila.length < 200) pila.push(v);
+        continue;
+      }
+      const p = pila;
+      const num = (i) => (typeof p[i] === 'number' ? p[i] : 0);
+      switch (v.slice(0, -2)) {
+        case 'q': guardados.push(g); g = { ...g }; break;
+        case 'Q': g = guardados.pop() || g; break;
+        case 'cm': g.ctm = x2([0, 1, 2, 3, 4, 5].map(num), g.ctm); break;
+        case 'BT': tm = lm = [1, 0, 0, 1, 0, 0]; break;
+        case 'Tf': g.f = p[0] instanceof Nombre && fs2[p[0].v] ? fuente(fs2[p[0].v]) : null; g.tam = num(1); break;
+        case 'Tc': g.tc = num(0); break;
+        case 'Tw': g.tw = num(0); break;
+        case 'Tz': g.th = num(0) / 100; break;
+        case 'TL': g.tl = num(0); break;
+        case 'Td': linea(num(0), num(1)); break;
+        case 'TD': g.tl = -num(1); linea(num(0), num(1)); break;
+        case 'Tm': tm = lm = [0, 1, 2, 3, 4, 5].map(num); break;
+        case 'T*': linea(0, -g.tl); break;
+        case 'Tj': p[0] && mostrar(p[0].txt); break;
+        case "'": linea(0, -g.tl); p[0] && mostrar(p[0].txt); break;
+        case '"': g.tw = num(0); g.tc = num(1); linea(0, -g.tl); p[2] && mostrar(p[2].txt); break;
+        case 'TJ':
+          for (const x of Array.isArray(p[0]) ? p[0] : []) {
+            if (typeof x === 'number') tm = x2([1, 0, 0, 1, (-x / 1000) * g.tam * g.th, 0], tm);
+            else if (x && x.txt) mostrar(x.txt);
+          }
+          break;
+        case 'BI': {
+          const j = L.s.slice(L.i).search(/\sEI(?=\s|$)/);
+          L.i = j < 0 ? L.s.length : L.i + j + 3;
+          break;
+        }
+        case 'Do': {
+          const r = p[0] instanceof Nombre && xo[p[0].v];
+          const o = r instanceof Ref && objs.get(r.n);
+          if (o && o.d && o.v.Subtype instanceof Nombre && o.v.Subtype.v === 'Form' && nivel < 6) {
+            try {
+              dibujar(flujo(o).toString('latin1'), de(o.v.Resources) || res, x2((de(o.v.Matrix) || [1, 0, 0, 1, 0, 0]).map(Number), g.ctm), est, nivel + 1);
+            } catch (e) {
+              /* una figura dañada no impide leer la página */
+            }
+          }
+          break;
+        }
+        default:
+      }
+      pila = [];
+    }
+  };
+  let total = 0;
+  return paginas.map(({ p, r }) => {
+    if (total > MAX_TEXTO_PDF) return '';
+    const est = { out: [], x: 0, y: null };
+    let c = de(p.Contents);
+    c = Array.isArray(c) ? c : [p.Contents];
+    const partes = [];
+    for (const x of c) {
+      const o = x instanceof Ref && objs.get(x.n);
+      if (o && Array.isArray(o.v)) for (const y of o.v) y instanceof Ref && objs.get(y.n)?.d && c.push(y);
+      if (!o || !o.d) continue;
+      try {
+        partes.push(flujo(o).toString('latin1'));
+      } catch (e) {
+        /* se leen las demás partes */
+      }
+    }
+    dibujar(partes.join('\n'), r, [1, 0, 0, 1, 0, 0], est, 0);
+    const t = est.out
+      .join('')
+      .replace(/[\u0000-\u0008\u000b-\u001f\ufffd]/g, '')
+      .replace(/([\p{L}])[ ]?([´`¨˜ˆ])[ ]?(?=[\p{L}])/gu, '$1$2')
+      .replace(/([\p{Ll}])-\n([\p{Ll}])/gu, '$1$2')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/ ?\n ?/g, '\n')
+      .replace(/\n{2,}/g, '\n')
+      .trim()
+      .normalize('NFC');
+    total += t.length;
+    return t;
+  });
+}
+
+/** Un PDF entra al índice como una nota: una sección por página, y la "línea" es la página. */
+function analizarPdf(rel, st) {
+  const nota = { rel, bytes: st.size, mtime: st.mtimeMs, pdf: true, largo: 0, fm: { tipo: '', clase: 'PDF', resumen: '', fuentes: [] }, privada: false, enlaces: [], secciones: [] };
+  if (st.size > MAX_PDF) return { ...nota, omitida: 'muy grande' };
+  let paginas;
+  try {
+    paginas = textoPdf(fs.readFileSync(path.join(RAIZ, rel)));
+  } catch (e) {
+    return { ...nota, omitida: e.message };
+  }
+  const nombre = `${path.basename(rel, path.extname(rel))} ${path.basename(path.dirname(rel)).replace(/^\d+ /, '')}`;
+  paginas.forEach((t, i) => {
+    nota.largo += Buffer.byteLength(t);
+    if (t.length >= 15) nota.secciones.push({ titulo: `Página ${i + 1}`, linea: i + 1, texto: t.slice(0, 8000), k: tokens(t).join(' '), kt: tokens(nombre).join(' ') });
+  });
+  if (!nota.secciones.length) nota.omitida = 'no tiene texto: parece escaneado';
+  return nota;
+}
+
 // ───────────── Índice fresco con caché ─────────────
 let MEMO = null; // en modo servidor el índice queda en memoria entre consultas
 let STAMP = 0; // sube cada vez que cambia alguna nota
@@ -287,7 +766,9 @@ function cargarIndice() {
     }
   }
   MEMO = cache;
-  const notas = Object.values(cache.notas);
+  // Un PDF que cuelga de una nota privada es tan privado como ella
+  const deNotaPrivada = new Set(Object.values(cache.notas).filter((n) => n.privada).flatMap((n) => n.enlaces.map(sinAcentos)));
+  const notas = Object.values(cache.notas).map((n) => (n.pdf && deNotaPrivada.has(sinAcentos(path.basename(n.rel))) ? { ...n, privada: true, secciones: [] } : n));
   const porNombre = new Map();
   for (const n of notas) {
     const k = sinAcentos(path.basename(n.rel, '.md'));
@@ -318,7 +799,7 @@ function buscarNota(idx, ref) {
   const r = String(ref || '').trim().replace(/^\[\[|\]\]$/g, '').replace(/\\/g, '/');
   const exacta = idx.notas.find((n) => n.rel === r || n.rel === r + '.md');
   if (exacta) return exacta;
-  const porNombre = idx.porNombre.get(sinAcentos(path.basename(r, '.md')));
+  const porNombre = idx.porNombre.get(sinAcentos(path.basename(r, '.md'))) || idx.porNombre.get(sinAcentos(`${path.basename(r)}.pdf`));
   if (porNombre) return porNombre;
   // Nombre aproximado (un agente suele adivinar: "rutina de empuje" → Rutinas/Empuje.md). Solo si no hay duda.
   const p = parecidos(idx, r, 2);
@@ -335,7 +816,7 @@ const aviso = (n) => (n && n.aprox ? `(Interpreté "${n.aprox}" como ${n.rel}.)\
 /** `notas` son las que la respuesta mostró, en orden: [{ rel, bytes }]. El ahorro se calcula después, en resumirMedicion. */
 function medir(herramienta, consulta, devueltos, notas = [], extra = {}) {
   try {
-    const lista = notas.slice(0, 40).map((n) => [n.rel, n.bytes]);
+    const lista = notas.slice(0, 40).map((n) => [n.rel, n.largo || n.bytes]); // de un PDF cuenta su texto, no lo que pesa
     fs.appendFileSync(MEDICION, JSON.stringify({ ts: new Date().toISOString(), herramienta, consulta: String(consulta || '').slice(0, 120), devueltos, notas: lista, ...extra }) + '\n');
   } catch (e) {
     /* sin permiso de escritura */
@@ -631,7 +1112,7 @@ async function buscar(consulta, limite = 8, modo = 'auto') {
   for (const p of elegidos) {
     const { d } = p;
     const res = d.n.fm.resumen ? ` — ${d.n.fm.resumen}` : '';
-    L.push(`■ ${d.n.rel}:${d.s.linea} · ${d.s.titulo}${res}`, `  ${p.mejor.fragmento}${p.repite ? ` (${p.repite} más con la misma frase)` : ''}`);
+    L.push(`■ ${d.n.rel}${d.n.pdf ? '' : `:${d.s.linea}`} · ${d.s.titulo}${res}`, `  ${p.mejor.fragmento}${p.repite ? ` (${p.repite} más con la misma frase)` : ''}`);
   }
   // Decir qué falta evita la peor respuesta: "no está en tus notas" cuando la nota lo llama de otra forma
   const palabras = [...new Set(String(consulta).toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}+#]+/u))].filter((w) => tokens(w).length);
@@ -789,12 +1270,87 @@ function camino(a, b) {
   return salida;
 }
 
+// ───────────── Imágenes: la IA mira una vez, escribe qué muestra y desde entonces se encuentra por texto ─────────────
+const IMAGENES = '13 Wiki/Imágenes.md';
+const ES_IMAGEN = /\.(png|jpe?g|webp|gif)$/i;
+/** Las imágenes del vault con las notas que las usan. Las de notas privadas ni se nombran. */
+function imagenesDelVault() {
+  // .ignore aparta las imágenes por su extensión; las carpetas que aparta (portadas) se respetan
+  const rutas = listarNotas((n) => ES_IMAGEN.test(n), reglasIgnorar().filter((r) => !r.startsWith('*.')));
+  const idx = cargarIndice();
+  const usadas = new Map();
+  const privadas = new Set();
+  for (const n of idx.notas) {
+    if (n.pdf || n.rel === IMAGENES) continue;
+    let txt = '';
+    try {
+      txt = fs.readFileSync(path.join(RAIZ, n.rel), 'utf8');
+    } catch (e) {
+      continue;
+    }
+    for (const m of txt.matchAll(/([^/\\[\]()|"'<>\n]+\.(?:png|jpe?g|webp|gif))/gi)) {
+      let k = m[1];
+      try {
+        k = decodeURIComponent(k);
+      } catch (e) {
+        /* un % suelto */
+      }
+      k = sinAcentos(k.trim());
+      if (n.privada) privadas.add(k);
+      else (usadas.get(k) || usadas.set(k, []).get(k)).push(path.basename(n.rel, '.md'));
+    }
+  }
+  const visibles = rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))));
+  return { visibles, usadas, hay: rutas.length };
+}
+const huellaDe = (rel) => require('crypto').createHash('sha1').update(fs.readFileSync(path.join(RAIZ, rel))).digest('hex').slice(0, 10);
+const paginaImagenes = () => {
+  try {
+    return fs.readFileSync(path.join(RAIZ, IMAGENES), 'utf8');
+  } catch (e) {
+    return '';
+  }
+};
+function imagenes() {
+  const { visibles, usadas } = imagenesDelVault();
+  const pag = paginaImagenes();
+  const faltan = [];
+  for (const x of visibles) {
+    const m = pag.match(new RegExp(`%%imagen ([0-9a-f]+) ${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}%%`));
+    if (!m || m[1] !== huellaDe(x)) faltan.push(`- ${x}${m ? ' (cambió desde que se describió)' : ''}${(usadas.get(sinAcentos(path.basename(x))) || []).length ? ` · en ${[...new Set(usadas.get(sinAcentos(path.basename(x))))].slice(0, 3).join(', ')}` : ''}`);
+  }
+  if (!faltan.length) return visibles.length ? `Las ${visibles.length} imágenes ya tienen descripción. Se encuentran con buscar.` : 'No hay imágenes que describir.';
+  return `${faltan.length} imagen(es) sin describir. Abre cada una, y guarda qué muestra y el texto que contiene: describir "<imagen>" "…"\n${faltan.slice(0, 25).join('\n')}${faltan.length > 25 ? `\n(y ${faltan.length - 25} más)` : ''}`;
+}
+function describir(ref, texto) {
+  const t = String(texto || '').replace(/%%/g, '').replace(/^\s*#+\s*/gm, '').trim();
+  if (t.length < 15) throw new Error('Escribe qué muestra la imagen y el texto que contiene.');
+  const { visibles } = imagenesDelVault();
+  const r = String(ref || '').trim().replace(/^!?\[\[|\]\]$/g, '').replace(/\\/g, '/');
+  const cual = visibles.filter((x) => x === r || sinAcentos(path.basename(x)) === sinAcentos(r));
+  if (!cual.length) throw new Error(`No encuentro la imagen "${r}", o pertenece a una nota privada.`);
+  if (cual.length > 1) throw new Error(`Hay varias con ese nombre: ${cual.join(', ')}. Usa la ruta.`);
+  const x = cual[0];
+  const pag = paginaImagenes() || `---\ntipo: wiki\nclase: tema\nresumen: Qué muestra cada imagen del vault, para encontrarlas por texto\n---\n# Imágenes\n`;
+  const nueva = `## ${path.basename(x)}\n%%imagen ${huellaDe(x)} ${x}%%\n![[${x}]]\n${t.slice(0, 3000)}\n`;
+  const partes = pag.split(/^(?=## )/m);
+  const i = partes.findIndex((p) => p.includes(` ${x}%%`));
+  if (i > -1) {
+    if (/^revisado:\s*(true|sí|si)\s*$/im.test(partes[0])) throw new Error('La página de imágenes está revisada por la persona: solo se pueden agregar imágenes nuevas.');
+    partes[i] = `${nueva}\n`;
+  } else partes.push(`${partes[partes.length - 1].endsWith('\n\n') ? '' : '\n'}${nueva}`);
+  const abs = path.join(RAIZ, IMAGENES);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(`${abs}.tmp`, partes.join(''));
+  fs.renameSync(`${abs}.tmp`, abs);
+  return `Guardado en ${IMAGENES}. Desde ahora "${path.basename(x)}" se encuentra con buscar.`;
+}
 // ───────────── Escribir por secciones (solo en 13 Wiki y 14 Proyectos, con respaldo) ─────────────
 // Reescribir una página entera para cambiar una línea cuesta muchos tokens de salida. Estas herramientas cambian solo
 // lo necesario y protegen lo tuyo: nada fuera de 13 Wiki, nada en Fuentes, y lo que revisaste (revisado: true) solo crece.
 const WIKI = '13 Wiki';
 const CARPETAS = { resumen: 'Resúmenes', entidad: 'Entidades', concepto: 'Conceptos', tema: 'Temas', respuesta: 'Respuestas' };
-const DE_RAIZ = new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Lecciones.md', 'Reglas.md'].map((n) => `${WIKI}/${n}`));
+const DE_RAIZ = new Set(['Índice.md', 'Registro.md', 'Revisión.md', 'Wiki.md', 'Lecciones.md', 'Reglas.md', 'Imágenes.md'].map((n) => `${WIKI}/${n}`));
 const hoy = () => new Date().toISOString().slice(0, 10);
 function escribible(rel) {
   const abs = path.resolve(RAIZ, rel);
@@ -1415,7 +1971,7 @@ function repoDe(dir) {
     d = arriba;
   }
   try {
-    d = fs.realpathSync(d);
+    d = fs.realpathSync.native(d);
   } catch (e) {
     /* se usa la ruta tal cual */
   }
@@ -1424,7 +1980,7 @@ function repoDe(dir) {
   try {
     if (fs.statSync(git).isFile()) {
       const m = fs.readFileSync(git, 'utf8').match(/^gitdir:\s*(.+?)[\\/]worktrees[\\/]/m);
-      if (m) (git = path.resolve(d, m[1])), (principal = fs.realpathSync(path.dirname(git)));
+      if (m) (git = path.resolve(d, m[1])), (principal = fs.realpathSync.native(path.dirname(git)));
     }
   } catch (e) {
     /* .git ilegible */
@@ -1442,7 +1998,7 @@ function repoDe(dir) {
 function carpetaComoRepo(dir) {
   const d = path.resolve(dir);
   if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) return null;
-  return repoDe(d) || { raiz: fs.realpathSync(d), principal: fs.realpathSync(d), nombre: path.basename(d), nombres: [path.basename(d)] };
+  return repoDe(d) || { raiz: fs.realpathSync.native(d), principal: fs.realpathSync.native(d), nombre: path.basename(d), nombres: [path.basename(d)] };
 }
 const leerRepos = () => ({ repos: {}, proyectos: {}, ...(leerJson(REPOS) || {}) });
 /** En qué repo se trabaja: el que se indica, el del proyecto en este equipo o el de la carpeta actual. */
@@ -1508,7 +2064,7 @@ function leerCodigo(raiz, rel) {
   try {
     const st = fs.statSync(abs);
     if (!st.isFile() || st.size > MAX_CODIGO) return null;
-    const real = path.relative(fs.realpathSync(raiz), fs.realpathSync(abs));
+    const real = path.relative(fs.realpathSync.native(raiz), fs.realpathSync.native(abs));
     if (real.startsWith('..') || path.isAbsolute(real)) return null; // un enlace que sale del repo
     return fs.readFileSync(abs, 'utf8');
   } catch (e) {
@@ -1526,7 +2082,7 @@ function anclar(archivo, txt, { proyecto, repo } = {}) {
     if (!rep) return { error: `No sé en qué repo está "${ruta}". Pasa la ruta completa del archivo o la carpeta del repo con --repo.` };
     let real = path.resolve(rep.raiz, ruta);
     try {
-      real = fs.realpathSync(real);
+      real = fs.realpathSync.native(real);
     } catch (e) {
       /* no existe: se avisa abajo */
     }
@@ -1610,7 +2166,7 @@ function recuerdosDeArchivo(archivo, { proyecto, repo } = {}) {
   if (!rep) return [];
   let abs = path.resolve(rep.raiz, ruta);
   try {
-    abs = fs.realpathSync(abs);
+    abs = fs.realpathSync.native(abs);
   } catch (e) {
     /* un archivo nuevo o borrado: se compara por su ruta */
   }
@@ -1860,10 +2416,11 @@ function proyectoConectado(dir = process.cwd()) {
 }
 const instruccionesProyecto = (nombre) => [
   `Este repo tiene memoria en un vault de Obsidian (proyecto "${nombre}"). Si no existe \`${PUENTE}\`, ignora esta sección.`,
-  `- Al empezar una tarea, una vez: \`node ${PUENTE} contexto "lo que vas a hacer"\` (estado, decisiones, errores y qué código tocar).`,
+  `- Para entender el código, en vez de grep y de abrir archivos: \`node ${PUENTE} contexto "qué hace" --alcance codigo\` (halla la función), \`usos archivo#función\` (cada línea que la llama) y \`camino A B\` (cómo se llega). Con una respuesta basta: comprueba solo lo que diga "posible" o "sin confirmar".`,
+  `- Antes de cambiar código, una vez: \`node ${PUENTE} contexto "lo que vas a hacer"\` (estado, decisiones, errores y qué tocar).`,
   `- Una decisión o un error que sirva otra vez, con su porqué y sin claves: \`node ${PUENTE} memoria guardar <decision|error|procedimiento> "…" --archivo ruta#función\`.`,
   `- Si un recuerdo te sirvió o te hizo fallar: \`node ${PUENTE} memoria <sirvio|fallo> <id> "motivo"\`. Si sale POR REVISAR, mira el código y usa \`memoria <confirmar|olvidar> <id>\`.`,
-  `- Al terminar: \`node ${PUENTE} reemplazar "${nombre}" "Estado actual" "qué funciona, qué falta"\`.`,
+  `- Al terminar un cambio: \`node ${PUENTE} reemplazar "${nombre}" "Estado actual" "qué funciona, qué falta"\`.`,
 ].join('\n');
 function ponerBloque(abs, cuerpo) {
   const hay = fs.existsSync(abs);
@@ -1925,10 +2482,10 @@ function carpetaDeApp(carpeta) {
   const dir = path.resolve(String(carpeta || process.cwd()));
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return { error: `No existe la carpeta ${dir}.` };
   const r = carpetaComoRepo(dir);
-  const real = fs.realpathSync(RAIZ);
+  const real = fs.realpathSync.native(RAIZ);
   const dentro = (a, b) => { const x = path.relative(a, b); return !x || (!x.startsWith('..') && !path.isAbsolute(x)); };
   if (dentro(real, r.raiz) || dentro(r.raiz, real)) return { error: 'Esa carpeta es la del vault, está dentro o lo contiene. Indica la carpeta de tu app.' };
-  if (dentro(r.raiz, fs.realpathSync(require('os').homedir()))) return { error: 'Esa es tu carpeta personal entera. Indica la carpeta de tu app.' };
+  if (dentro(r.raiz, fs.realpathSync.native(require('os').homedir()))) return { error: 'Esa es tu carpeta personal entera. Indica la carpeta de tu app.' };
   return { r };
 }
 /** Una vez por app: crea su proyecto, deja un puente local y le dice a cada IA cómo usarlo. Se puede repetir sin duplicar nada. */
@@ -1981,7 +2538,7 @@ function conectar({ carpeta, proyecto, resumen, stack } = {}) {
       aj.hooks = aj.hooks || {};
       for (const [ev, matcher] of [['SessionStart', 'startup|clear|compact'], ['PostToolUse', 'Read'], ['PreToolUse', 'Edit|Write']]) aj.hooks[ev] = [...(aj.hooks[ev] || []), { matcher, hooks: h }];
       aj.permissions = aj.permissions || {};
-      aj.permissions.allow = [...(aj.permissions.allow || []), `Bash(node ${PUENTE} contexto:*)`, `Bash(node ${PUENTE} memoria:*)`];
+      aj.permissions.allow = [...(aj.permissions.allow || []), `Bash(node ${PUENTE} contexto:*)`, `Bash(node ${PUENTE} memoria:*)`, `Bash(node ${PUENTE} usos:*)`, `Bash(node ${PUENTE} camino:*)`];
       fs.mkdirSync(path.dirname(absAj), { recursive: true });
       fs.writeFileSync(absAj, `${JSON.stringify(aj, null, 2)}\n`);
       L.push('Claude Code recibirá el estado del proyecto al abrir y lo que se sabe de cada archivo al tocarlo. Puede usar `contexto` y `memoria` sin pedirte permiso cada vez; lo demás te lo pregunta.');
@@ -2035,7 +2592,7 @@ function desconectar({ carpeta } = {}) {
 const EXT_CODIGO = /\.(m?[jt]sx?|cjs|cts|py|go|rs|java|kts?|cs|php|rb|swift|[ch]|cc|cpp|hpp|scala|dart|lua|vue|svelte|exs?|sh|ps1|sql|gd)$/i;
 const CARPETA_AJENA = /(^|\/)(node_modules|vendor|third_party|dist|build|out|target|coverage|venv|env|__pycache__|graphify-out|\.[^/]+)\//i;
 const MAX_ARCHIVOS = 8000;
-const VERSION_MAPA = 1;
+const VERSION_MAPA = 2;
 function archivosDeCodigo(raiz) {
   let lista = [];
   try {
@@ -2080,7 +2637,8 @@ function simbolosDe(txt, rel) {
   const out = [todo];
   let pila = [todo];
   let previas = []; // comentarios y decoradores justo encima de una definición: hablan de ella
-  let texto = false;
+  let texto = ''; // la comilla que abrió un texto de varias líneas: dentro no hay definiciones
+  const abre = /\.py$/i.test(rel) ? /"""|'''/g : /\.(m?[jt]sx?|cjs|cts|vue|svelte|go)$/i.test(rel) ? /`/g : /"""/g;
   for (let i = 0; i < lineas.length; i++) {
     const l = lineas[i];
     if (!l.trim()) continue;
@@ -2100,7 +2658,8 @@ function simbolosDe(txt, rel) {
       else if (/\.(java|cs|cc|cpp|c|h|hpp|dart)$/i.test(rel) && (m = l.match(/^[\w<>[\],.?&*:~\s]+?[\s*&](?:\w+::)?([A-Za-z_]\w*)\s*\([^;]*$/)) && !NO_ES_NOMBRE.test(m[1])) n = m[1];
       if (n && !NO_ES_NOMBRE.test(n)) {
         const padre = actual !== todo ? actual.n : '';
-        actual = { n: padre ? `${padre}.${n}` : n, l: i + 1, f: t.replace(/\s*[{:]\s*$/, '').slice(0, 110), sang, clase, texto: [...previas], llama: new Set() };
+        const bases = clase ? lineas.slice(i, i + 15).join(' ').split(/\.py$/i.test(rel) ? /\)\s*:|:\s*(?:\s|$)/ : '{')[0].split(new RegExp(`\\b${n.replace(/\$/g, '\\$')}\\b`)).slice(1).join(' ').slice(0, 600) : '';
+        actual = { bases, n: padre ? `${padre}.${n}` : n, l: i + 1, f: t.replace(/\s*[{:]\s*$/, '').slice(0, 110), sang, clase, texto: [...previas], llama: new Set() };
         out.push(actual);
         pila.push(actual);
         previas = [];
@@ -2113,7 +2672,8 @@ function simbolosDe(txt, rel) {
     }
     if (!(comentario && actual.clase)) actual.texto.push(t);
     for (const c of t.matchAll(/([\p{L}_$][\p{L}\p{N}_$]*)\s*\(/gu)) if (c[1].length > 3) actual.llama.add(c[1]);
-    if ((t.match(/"""|'''|`/g) || []).length % 2) texto = !texto;
+    for (const p of pila) p.fin = i + 1;
+    if (texto || !comentario) for (const c of t.matchAll(abre)) texto = !texto ? c[0] : texto === c[0] ? '' : texto;
   }
   const ruta = tokensCodigo(rel.replace(/\.[^.]+$/, ''));
   return out
@@ -2126,7 +2686,7 @@ function simbolosDe(txt, rel) {
       for (const k of tokensCodigo(s.n)) sumar(k, 4);
       for (const k of new Set(ruta)) sumar(k, 1);
       const nombre = s.n.split('.').pop();
-      return [s.n, s.l, s.f, ` ${[...tf].map(([k, v]) => `${k}:${v}`).join(' ')} `, ` ${[...s.llama].filter((x) => x !== nombre).join(' ')} `, cuerpo.length + 4];
+      return [s.n, s.l, s.f, ` ${[...tf].map(([k, v]) => `${k}:${v}`).join(' ')} `, ` ${[...s.llama].filter((x) => x !== nombre).join(' ')} `, cuerpo.length + 4, s.bases || '', s.fin || s.l];
     });
 }
 /** El mapa vive fuera del vault (no se sincroniza ni se sube) y solo se rehace lo que cambió. */
@@ -2187,24 +2747,116 @@ function relacionesGraphify(raiz) {
     return null;
   }
 }
+// Se pregunta en español y el código suele estar en inglés: "cobrar" también busca payment y charge
+const GLOSARIO = [
+  'pago pagar cobro cobrar cobranza:payment pay charge billing|factura facturar facturacion boleta:invoice bill receipt|precio valor costo coste:price cost value',
+  'compra comprar:purchase buy checkout|carro carrito cesta:cart basket|pedido orden encargo:order request',
+  'envio despacho enviar manda mandar envia despachar:send shipping delivery dispatch submit|cliente:client customer|usuario:user',
+  'clave contrasena contraseña:password key secret|iniciar inicio inicia arrancar arranca empezar empieza comenzar comienza:start init begin launch|sesion:session',
+  'entrar ingresar ingreso acceder acceso:login access enter|salir salida sale:exit logout output leave quit|cerrar cierra cierre:close shutdown|abrir abre apertura:open',
+  'guardar guarda almacenar almacena:save store persist|cargar carga:load upload|leer lee lectura:read parse|escribir escribe escritura:write',
+  'borrar borra eliminar elimina quitar quita suprimir:delete remove drop clear strip|agregar agrega añadir añade anadir sumar incorporar:add append insert',
+  'crear crea generar genera construir construye:create make build generate new|actualizar actualiza refrescar:update refresh',
+  'cambiar cambia modificar modifica alterar:change modify alter set|obtener obtiene conseguir recuperar recupera traer trae:get fetch retrieve',
+  'buscar busca busqueda encontrar encuentra hallar:search find lookup|devolver devuelve retornar regresar entregar entrega:return yield give|devolucion reembolso:refund',
+  'mostrar muestra desplegar presentar:show display render print|ocultar oculta esconder:hide|dibujar dibuja pintar pinta:draw render paint|imprimir imprime:print',
+  'enlace vinculo enlazar:link bind url|ruta rutas:route path|camino:path|archivo fichero:file|carpeta directorio:directory folder dir|nombre nombrar:name|lista listar:list',
+  'arreglo vector matriz:array matrix|cadena texto:string text str|numero numerico:number numeric int|entero:integer int whole|decimal:decimal float|fecha dia:date day',
+  'hora tiempo momento:time hour|mes:month|semana:week|año anual:year|zona:zone|plazo vencimiento vence caduca caducar expirar expira:expire expiry deadline ttl',
+  'espera esperar:wait await timeout sleep|demora retraso retardo:delay|error fallo falla fallar:error fail failure|excepcion:exception|lanzar lanza:raise throw launch',
+  'capturar captura atrapar:catch capture|reintentar reintenta reintento:retry|intentar intenta intento:try attempt',
+  'validar valida validacion comprobar comprueba verificar verifica revisar revisa chequear:validate check verify|probar prueba:test|valido:valid|invalido:invalid',
+  'permitir permite permiso autorizar autorizacion:allow permission authorize permit|negar rechazar rechaza denegar:reject deny refuse',
+  'autenticar autenticacion:authenticate auth|cifrar cifrado encriptar:encrypt cipher|firmar firma:sign signature|huella resumen:hash digest summary|ficha:token card',
+  'galleta:cookie|cabecera encabezado:header|pie:footer|cuerpo:body|respuesta responder responde:response reply answer|peticion solicitud solicitar pedir pide:request ask',
+  'servidor:server|red:network|conexion conectar conecta:connection connect|desconectar:disconnect|escuchar escucha:listen|puerto:port|anfitrion:host',
+  'direccion:address direction url|consulta consultar:query|tabla:table|fila renglon:row line|columna:column|celda:cell|campo:field',
+  'registro registrar registra:register record log|base datos dato:data database|indice:index|relacion relacionar:relation relationship|nodo:node|arista borde:edge border',
+  'grafo:graph|arbol:tree|hoja:leaf sheet|raiz:root|rama:branch|padre:parent|hijo hija:child|vecino:neighbor adjacent|componente:component|conexo conectado:connected',
+  'dirigido:directed|peso:weight|corto:short|largo longitud:length long|tamaño tamano:size|ancho:width|alto altura:height|profundidad:depth',
+  'maximo mayor:max maximum largest greatest|minimo menor:min minimum smallest least|promedio media:average mean|suma total:sum total',
+  'resta restar diferencia:difference subtract diff|contar cuenta cantidad:count number amount|cuenta:account|calcular calcula calculo:compute calculate',
+  'dividir divide partir separar separa:split divide separate|unir une juntar combinar combina mezclar fusionar:join merge combine union',
+  'ordenar ordena ordenamiento:sort order|filtrar filtra:filter|agrupar agrupa grupo:group|convertir convierte conversion transformar transforma:convert transform to cast',
+  'formatear formato:format|codificar codifica codificacion:encode encoding|decodificar decodifica:decode|escapar escapa:escape',
+  'analizar analiza interpretar interpreta:parse analyze|copiar copia duplicar clonar:copy clone duplicate|mover mueve trasladar:move',
+  'reemplazar reemplaza sustituir sustituye:replace substitute|comparar compara:compare|igual iguales:equal same|distinto diferente:different distinct|unico:unique single',
+  'vacio vaciar:empty clear|lleno:full|primero primera:first|ultimo ultima:last|siguiente proximo:next|anterior previo:previous prev|nuevo nueva:new|viejo antiguo:old',
+  'actual:current|defecto predeterminado omision:default|opcion opciones:option|configuracion configurar ajuste ajustes:config configure settings setup',
+  'parametro argumento:parameter argument param arg|variable:variable|entorno ambiente:environment env|orden comando:command|bandera:flag|ayuda:help',
+  'uso usar usa utilizar utiliza:use usage|ejecutar ejecuta correr corre:run execute|llamar llama llamada invocar invoca:call invoke|funcion:function func|clase:class',
+  'metodo:method|objeto:object|instancia:instance|tipo:type kind|modulo:module|paquete:package|importar importa:import|exportar exporta:export|heredar hereda:inherit',
+  'decorador:decorator|plantilla:template|bloque:block|bucle ciclo:loop cycle|condicion:condition|evento:event',
+  'manejar maneja manejador gestionar gestiona:handle handler manage|disparar dispara emitir emite:trigger emit fire dispatch|suscribir:subscribe|cola:queue|pila:stack',
+  'hilo:thread|proceso procesar procesa:process|tarea:task|trabajo:job work|bloquear bloquea bloqueo:lock block|liberar libera soltar:release free unlock',
+  'cancelar cancela abortar aborta:cancel abort|detener detiene parar para:stop halt|pausar:pause|reanudar:resume|reiniciar reinicia restablecer:reset restart',
+  'limite tope:limit cap|rango intervalo:range interval|limpiar limpia:clean clear sanitize|normalizar normaliza:normalize|recortar recorta:trim truncate crop',
+  'redondear redondea:round|aleatorio azar:random|mensaje:message|correo:email mail|aviso avisar avisa advertencia notificacion notificar:warning warn notify notification',
+  'imagen foto:image picture|pagina:page|pantalla:screen|ventana:window|boton:button|menu:menu|formulario:form|entrada:input entry|etiqueta:label tag|titulo:title|color:color',
+  'estilo:style|fuente:font source|tema:theme topic|idioma lengua lenguaje:language locale|traducir traduccion:translate translation|caracter letra:character char',
+  'palabra:word|linea:line|parrafo:paragraph|espacio:space|sangria:indent|margen:margin|marca marcar:mark|elemento:element item|articulo producto:item product',
+  'inventario existencias:inventory stock|descuento rebaja:discount|impuesto:tax|moneda divisa:currency coin|cupon:coupon voucher|saldo:balance|banco:bank|tarjeta:card',
+  'juego:game|jugador:player|puntaje puntuacion:score|nivel:level|nota apunte calificacion:note grade|alumno estudiante:student|profesor:teacher|curso ramo:course',
+  'comentario:comment|publicar publica:publish post|descargar descarga bajar:download|subir sube:upload|flujo:stream flow|archivar comprimir comprime:compress zip archive',
+  'extraer extrae sacar:extract|seguro seguridad:secure safe security|publico:public|privado:private|propietario dueño:owner|rol:role|equipo:team|estado:state status',
+  'activo activar activa habilitar habilita:active enable activate|desactivar deshabilitar:disable deactivate|existe existir:exist exists',
+  'contener contiene:contain contains include|incluir incluye:include|faltar falta ausente:missing absent',
+  'necesitar necesario requerir requiere requerido obligatorio:require required need|coincidir coincide coincidencia:match|patron:pattern|expresion:expression|prefijo:prefix',
+  'sufijo:suffix|redirigir redirige redireccion:redirect|intermediario:middleware proxy|tuberia:pipe pipeline|escala escalar:scale|gráfico grafico:chart plot graph|mapa:map',
+  'clave llave:key|par:pair even|copia respaldo:backup|memoria:memory|cache:cache|recurso:resource|contenido:content|contexto:context|dentro:inside within|fuera:outside',
+  'antes:before|despues:after|entre:between|todos todas:all every|ninguno:none|cada:each every|varios multiples:multiple several|reglas regla:rule',
+  'adjuntar adjunto:attach attachment|asignar asigna:assign set|definir define:define|declarar:declare|ignorar ignora omitir omite saltar salta:ignore skip omit',
+  'resolver resuelve:resolve solve|dado:given|sobrescribir:override overwrite|indicar indica señalar:indicate specify|recorrer recorre iterar itera:iterate traverse walk',
+  'envolver envuelve:wrap|rellenar rellena:fill pad|vista:view|fondo:background|barra:bar slash|punto:point dot|recibir recibe:receive accept|aceptar acepta:accept',
+  'serializar:serialize|completar completa autocompletar:complete completion|sugerir sugiere sugerencia:suggest suggestion|ejemplo:example|version:version|hash:hash',
+].join('|');
+/** Quita la terminación para que cobro, cobrar, cobra y cobrando sean la misma palabra. */
+const raizEspanola = (t) => sinAcentos(t).replace(/(?<=.{3})(amientos?|imientos?|aciones|acion|iciones|icion|ando|iendo|ad[oa]s?|id[oa]s?|aron|ieron|aban?|[aei]ran?|[aei]r|[aei]n|[aeo]s|[aeo]|s)$/, '');
+let EN_INGLES = null;
+function enIngles(palabra) {
+  if (!EN_INGLES) {
+    EN_INGLES = new Map();
+    for (const g of GLOSARIO.split('|')) {
+      const [es, en] = g.split(':');
+      for (const e of es.split(' ')) {
+        const k = raizEspanola(e);
+        EN_INGLES.set(k, [...new Set([...(EN_INGLES.get(k) || []), ...tokensCodigo(en)])]);
+      }
+    }
+  }
+  return EN_INGLES.get(raizEspanola(palabra)) || [];
+}
+const PARECE_INGLES = /\b(the|of|to|is|are|and|with|for|from|if|when|that|this|an|by|it|its|be|or|on|in|into|as|which|whether|how|where|what)\b/i;
 /** Las funciones que más se parecen a la tarea, con su línea, su firma y quién las usa. */
 function buscarCodigo(raiz, consulta, limite = 8) {
   const q = [...new Set(tokensCodigo(consulta))];
   if (!q.length) return [];
+  // Cada palabra vale por la que mejor calce: ella misma o su traducción
+  const vistas = new Set(q);
+  const grupos = q.map((t) => [t]);
+  if (!PARECE_INGLES.test(consulta))
+    for (const w of new Set(sinAcentos(consulta).split(/[^a-z0-9ñ]+/))) {
+      const g = w.length > 2 && grupos.find((x) => x[0] === tokensCodigo(w)[0]);
+      if (g) for (const e of enIngles(w)) if (!vistas.has(e)) vistas.add(e), g.push(e);
+    }
   const docs = [];
   for (const [f, [, sims]] of Object.entries(mapaCodigo(raiz))) for (const s of sims) docs.push({ f, s, sc: 0, n: 0 });
   if (!docs.length) return [];
   const prom = docs.reduce((a, d) => a + d.s[5], 0) / docs.length || 1;
-  for (const t of q) {
-    const aguja = ` ${t}:`;
-    const con = [];
-    for (const d of docs) {
-      const i = d.s[3].indexOf(aguja);
-      if (i > -1) con.push([d, parseInt(d.s[3].slice(i + aguja.length), 10)]);
+  for (const grupo of grupos) {
+    const mejor = new Map();
+    for (const t of grupo) {
+      const aguja = ` ${t}:`;
+      const con = [];
+      for (const d of docs) {
+        const i = d.s[3].indexOf(aguja);
+        if (i > -1) con.push([d, parseInt(d.s[3].slice(i + aguja.length), 10)]);
+      }
+      const idf = Math.log(1 + (docs.length - con.length + 0.5) / (con.length + 0.5));
+      for (const [d, tf] of con) mejor.set(d, Math.max(mejor.get(d) || 0, (idf * tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * (d.s[5] / prom)))));
     }
-    const idf = Math.log(1 + (docs.length - con.length + 0.5) / (con.length + 0.5));
-    for (const [d, tf] of con) {
-      d.sc += (idf * tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * (d.s[5] / prom)));
+    for (const [d, sc] of mejor) {
+      d.sc += sc;
       d.n++;
     }
   }
@@ -2228,6 +2880,291 @@ function buscarCodigo(raiz, consulta, limite = 8) {
     if (!usan.length && n.length > 3 && cuantas.get(n) === 1) usan = docs.filter((d) => d.s[4].includes(` ${n} `)).map((d) => (d.s[0] ? `${d.f}#${d.s[0]}` : d.f));
     return { archivo: f, linea: s[1], nombre: s[0], firma: s[2], usan, sc };
   });
+}
+// ── Quién usa una función o clase, con la línea exacta
+const COMUNES = new Set('get set add pop put run open close read write join split update keys values items append extend insert remove delete copy clear index count find sort push map filter reduce format replace strip start stop send next call apply bind then test match search exec print log error info debug warn init main name size length has is equals tostring hashcode string'.split(' '));
+/** Las clases de las que hereda cada clase del repo, según su primera línea. */
+function herencias(mapa) {
+  const h = new Map();
+  for (const [f, [, sims]] of Object.entries(mapa)) for (const s of sims) {
+    const m = s[2].match(/\b(?:class|interface|struct|trait|object|record|enum)\s+([\p{L}_$][\p{L}\p{N}_$]*)(.*)$/u) || (/\.go$/.test(f) && s[2].match(/^type\s+(\w+)()/));
+    if (!m) continue;
+    const bases = /\.py$/.test(f) ? (s[6].match(/\(([^]*)$/) || [, ''])[1].replace(/\w+\s*=\s*\S+/g, '') : (s[6].match(/(?:extends|implements|:|<(?=\s))(.*)$/) || [, ''])[1];
+    const previas = h.get(m[1]) || new Set();
+    for (const b of bases.replace(/\[[^\]]*\]?|<[^>]*>?/g, ' ').match(/[\p{L}_$][\p{L}\p{N}_$.]*/gu) || []) previas.add(b.split('.').pop());
+    h.set(m[1], previas);
+  }
+  return h;
+}
+function ancestros(h, c) {
+  const vistos = new Set([c]);
+  const cola = [c];
+  while (cola.length) for (const b of h.get(cola.pop()) || []) if (!vistos.has(b)) vistos.add(b), cola.push(b);
+  return vistos;
+}
+/** "login", "Sesion.login" o "src/auth.js#Sesion.login" → sus definiciones. */
+function definiciones(mapa, ref) {
+  const [a, b] = String(ref).trim().replace(/\\/g, '/').replace(/\(.*$/, '').split('#');
+  const archivo = b ? a : '';
+  const partes = (b || a).split(/\.|::/).filter(Boolean);
+  const n = partes[partes.length - 1];
+  const out = [];
+  for (const [f, [, sims]] of Object.entries(mapa)) {
+    if (archivo && f !== archivo && !f.endsWith(`/${archivo}`)) continue;
+    for (const s of sims) {
+      const p = s[0].split('.');
+      if (p[p.length - 1] === n && (partes.length < 2 || p[p.length - 2] === partes[partes.length - 2] || new RegExp(`\\(\\s*\\w*\\s*\\*?${partes[partes.length - 2]}\\b`).test(s[2]))) out.push({ f, n, l: s[1], completo: s[0], firma: s[2], clase: /\.go$/.test(f) ? (s[2].match(/^func\s*\(\s*\w*\s*\*?(\w+)/) || [])[1] || '' : p.length > 1 ? p[p.length - 2] : '', esClase: /\b(class|struct|interface|enum|trait|record)\s|^type\s/.test(s[2].split(n)[0]) });
+    }
+  }
+  // Con el archivo delante, el nombre completo manda: envolver no es Progreso.envolver
+  const exactas = archivo ? out.filter((d) => d.completo === (b || a)) : [];
+  return exactas.length === 1 ? exactas : out;
+}
+/** Cada línea que usa la definición: `seguro` si el código lo deja claro, si no, posible. Lo que apunta claramente a otra se descarta. */
+function usosDe(raiz, def, mapa = mapaCodigo(raiz), ctx = {}) {
+  const todas = definiciones(mapa, def.n);
+  const h = ctx.h || (ctx.h = herencias(mapa));
+  const textos = ctx.textos || (ctx.textos = new Map());
+  const familia = (c) => c && def.clase && (c === def.clase || ancestros(h, c).has(def.clase));
+  /** ¿Un objeto de la clase c llega a ESTA definición, o a otra más cercana que la reemplaza? */
+  const llega = (c) => {
+    if (!c) return null;
+    if (c === def.clase) return true;
+    const orden = [];
+    const cola = [c];
+    while (cola.length) {
+      const x = cola.shift();
+      if (orden.includes(x)) continue;
+      orden.push(x);
+      cola.push(...(h.get(x) || []));
+    }
+    const primera = orden.find((x) => todas.some((d) => d.clase === x));
+    if (primera) return primera === def.clase;
+    return h.has(c) && ![...orden].some((x) => !h.has(x) && x !== 'object') ? false : null;
+  };
+  const n = def.n.replace(/\$/g, '\\$');
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}_$])((?:[\\p{L}\\p{N}_$\\])]+(?:\\([^()]*\\))?\\s*(?:\\?\\.|\\.|->|::)\\s*)?)(${n})\\)?\\s*(?:<[\\w<>, ?]*>)?\\(`, 'gu');
+  const modulo = path.posix.basename(def.f).replace(/\.[^.]+$/, '');
+  const paquete = /^(__init__|index|mod)$/.test(modulo) ? path.posix.basename(path.posix.dirname(def.f)) : modulo;
+  const ext = path.posix.extname(def.f);
+  const parientes = /\.(m?[jt]sx?|cjs|cts|vue|svelte)$/i.test(ext) ? /\.(m?[jt]sx?|cjs|cts|vue|svelte)$/i : new RegExp(`\\${ext}$`, 'i');
+  const leer = (f) => {
+    if (!textos.has(f)) {
+      try {
+        textos.set(f, fs.readFileSync(path.join(raiz, f), 'utf8'));
+      } catch (e) {
+        textos.set(f, '');
+      }
+    }
+    return textos.get(f);
+  };
+  // Un paquete que reexporta la función también le da nombre: util.avisar(…) aunque viva en util/avisos.py
+  const paquetes = new Set([paquete]);
+  if (!def.clase)
+    for (const f of Object.keys(mapa)) {
+      if (!/(^|\/)(__init__|index|mod)\.\w+$/.test(f)) continue;
+      const t = leer(f);
+      if (new RegExp(`(?:import|export|from)\\b[^;]*?\\b${n}\\b`, 'u').test(t.replace(/\([^)]*\)/g, (x) => x.replace(/\s+/g, ' '))) || new RegExp(`from\\s+\\S*\\b${modulo}\\s+import\\s+\\*|export\\s+\\*\\s+from\\s+\\S*\\b${modulo}\\b`).test(t)) paquetes.add(path.posix.basename(path.posix.dirname(f)));
+    }
+  const usos = [];
+  for (const [f, [, sims]] of Object.entries(mapa)) {
+    if (!parientes.test(f)) continue;
+    const txt = leer(f);
+    if (!txt.includes(def.n)) continue;
+    const lineas = txt.split(/\r?\n/);
+    const orden = sims.filter((s) => s[0]).sort((a, b) => a[1] - b[1]);
+    const mismoPaquete = f === def.f || (/\.(go|java|kt|cs)$/.test(f) && path.posix.dirname(f) === path.posix.dirname(def.f));
+    const importa = new RegExp(`(?:import|require|use|from|export)[^;]*?\\b${n}\\b`, 'u').test(txt.replace(/\([^)]*\)/g, (x) => x.replace(/\s+/g, ' ')));
+    const propia = todas.some((d) => d.f === f && !d.clase && !(d.f === def.f && d.l === def.l));
+    let enTexto = false;
+    let bloque = false;
+    for (let i = 0; i < lineas.length; i++) {
+      const l = lineas[i];
+      const t = l.trim();
+      const comillas = (l.match(/"""|'''/g) || []).length;
+      const estaba = enTexto;
+      if (/\.py$/.test(f) && comillas % 2) enTexto = !enTexto;
+      if (!/\.py$/.test(f)) {
+        if (bloque) {
+          if (t.includes('*/')) bloque = false;
+          continue;
+        }
+        if (t.startsWith('/*') && !t.includes('*/')) {
+          bloque = true;
+          continue;
+        }
+      }
+      if (estaba || !l.includes(def.n) || /^(\/\/|\*|\/\*|#(?!\[)|""")/.test(t)) continue;
+      const aqui = orden.filter((s) => s[1] <= i + 1 && s[7] >= i + 1).pop();
+      const partes = aqui ? aqui[0].split('.') : [];
+      const claseAqui = /\.go$/.test(f) ? ((aqui && aqui[2].match(/^func\s*\(\s*\w*\s*\*?(\w+)/)) || [])[1] : partes.length > 1 ? partes[partes.length - 2] : h.has(partes[0]) ? partes[0] : '';
+      let mejor = null;
+      const anotar = (x) => { if (mejor !== true) mejor = x; };
+      if (def.esClase && new RegExp(`\\b(class|extends|implements|struct)\\b.*\\b${n}\\b`, 'u').test(l) && !(f === def.f && i + 1 === def.l)) anotar(true);
+      const codigo = l.replace(/\s(\/\/|#)\s.*$/, '');
+      for (const m of codigo.matchAll(re)) {
+        const antes = codigo.slice(0, m.index + m[1].length);
+        if (!m[2] && todas.some((d) => d.f === f && d.l === i + 1)) continue; // la definición misma
+        if (!m[2] && /\b(def|function\*?|fn|func|fun|class|interface|struct)\s*$/.test(antes)) continue;
+        if (!m[2] && /^\s*(?:(?:public|private|protected|static|final|abstract|async|override|synchronized|default)\s+)+[\w<>[\], ?]*\s*$/.test(antes)) continue;
+        const rec = m[2].replace(/\s*(\?\.|\.|->|::)\s*$/, '');
+        if (!rec && /(\.|->|::)\s*$/.test(antes)) {
+          anotar(todas.length === 1 && def.clase && !COMUNES.has(def.n.toLowerCase()) ? true : def.clase ? false : null);
+          continue;
+        }
+        if (def.esClase) {
+          anotar(!rec ? (mismoPaquete || importa || /\bnew\s+$/.test(antes) ? !propia || null : false) : rec === paquete || importa ? true : false);
+          continue;
+        }
+        if (!rec) {
+          if (def.clase) {
+            // Sin objeto delante solo es un método donde el lenguaje lo permite
+            if (/\.(java|kt|cs|scala|swift|cc|cpp|h|hpp|rb|dart|php)$/.test(f)) anotar(claseAqui ? llega(claseAqui) || (familia(claseAqui) ? true : null) : null);
+          } else if (f === def.f || importa || (/\.go$/.test(f) && mismoPaquete)) anotar(propia && f !== def.f ? null : true);
+          else if (!propia && /\.(c|cc|cpp|h|hpp|php|rb|lua|sh|ps1|gd|sql)$/.test(f)) anotar(todas.length === 1);
+          else if (!propia && new RegExp(`from\\s+\\S*${paquete}\\s+import\\s+\\*`).test(txt)) anotar(true);
+          continue;
+        }
+        if (/^(self|this|cls)$/.test(rec)) {
+          const r = def.clase ? llega(claseAqui) : null;
+          // Una clase base también llama a lo que sus hijas reemplazan
+          if (r === true) anotar(true);
+          else if (r === null && def.clase && (!claseAqui || familia(claseAqui))) anotar(false);
+          continue;
+        }
+        if (/^super(\(.*\))?$/.test(rec)) {
+          const padres = [...(h.get(claseAqui) || [])];
+          if (def.clase && padres.some((p) => llega(p))) anotar(true);
+          continue;
+        }
+        const r = rec.replace(/\(.*$/, '').replace(/[^\p{L}\p{N}_$]/gu, '');
+        if (!r) {
+          if (def.clase) anotar(todas.length === 1 && !COMUNES.has(def.n.toLowerCase()) ? true : false);
+          continue;
+        }
+        if (!def.clase) {
+          // modulo.funcion(…), o el alias con que se importó
+          if (/\.\s*$/.test(antes) && !antes.trim().split(/[^\w.$]/).pop().split('.').filter(Boolean).every((x) => def.f.includes(x))) continue;
+          const alias = paquetes.has(r) || [...paquetes].some((p) => new RegExp(`\\b${p}\\s+as\\s+${r}\\b`).test(txt)) || new RegExp(`\\b${paquete}["']?\\)?\\s*(?:as|;|$)[^\\n]*\\b${r}\\b|\\b(?:import|const|let|var)\\s+(?:\\* as )?${r}\\b[^\\n]*\\b${paquete}\\b|\\b${paquete}\\s+as\\s+${r}\\b`, 'mu').test(txt);
+          if (alias || (/\.go$/.test(f) && r === path.posix.basename(path.posix.dirname(def.f)))) anotar(true);
+          else if (/exports$/.test(r) && f === def.f) anotar(true);
+          continue;
+        }
+        if (h.has(r) || r === def.clase) {
+          const x = llega(r);
+          if (x !== false) anotar(x === true ? true : false);
+          continue;
+        }
+        // ¿Dice el archivo de qué clase es ese objeto? x: Clase · x = Clase(…) · Clase x · x Clase (Go)
+        const ambito = aqui ? lineas.slice(aqui[1] - 1, i + 1).join('\n') : txt;
+        let tipo = '';
+        for (const zona of [ambito, txt]) {
+          const rx = r.replace(/\$/g, '\\$');
+          const m2 =
+            zona.match(new RegExp(`\\b${rx}\\s*:\\s*["']?(?:[\\w.]+\\[)?(?:[\\w]+\\.)*([A-Z_]\\w*)`, 'u')) ||
+            zona.match(new RegExp(`\\b${rx}\\s*:?=\\s*(?:await\\s+|new\\s+|&)*(?:[\\w]+\\.)*([A-Z]\\w*)\\s*[({]`, 'u')) ||
+            (/\.(java|cs|kt|cc|cpp|h|hpp|dart)$/.test(f) && zona.match(new RegExp(`\\b([A-Z]\\w*)(?:<[^;()]*>)?\\s*[*&]?\\s+${rx}\\b`, 'u'))) ||
+            (/\.go$/.test(f) && zona.match(new RegExp(`\\b${rx}\\s+\\*?(?:\\w+\\.)?([A-Z]\\w*)`, 'u')));
+          if (m2) {
+            tipo = m2[1];
+            break;
+          }
+        }
+        if (tipo && h.has(tipo)) {
+          const x = llega(tipo);
+          if (x === true) anotar(true);
+          else if (x === null || ancestros(h, def.clase).has(tipo)) anotar(false);
+          continue;
+        }
+        const parecido = def.clase.toLowerCase().endsWith(r.replace(/_/g, '').toLowerCase()) && r.length > 2;
+        anotar(parecido || (todas.length === 1 && !COMUNES.has(def.n.toLowerCase())) ? true : false);
+      }
+      if (mejor !== null) usos.push({ archivo: f, linea: i + 1, en: aqui ? aqui[0] : '', texto: t.slice(0, 90), seguro: mejor === true });
+    }
+  }
+  return usos;
+}
+/** Las llamadas que llevan de una función a otra. Parte del final: quien usa a quien usa… hasta llegar al inicio. */
+function caminoCodigo({ desde, hasta, repo, proyecto } = {}) {
+  const r = repoActual({ repo, proyecto: proyecto || proyectoConectado(repo ? path.resolve(repo) : undefined) });
+  if (!r) return null;
+  const mapa = mapaCodigo(r.raiz);
+  const ini = definiciones(mapa, desde || '');
+  const fin = definiciones(mapa, hasta || '');
+  if (!ini.length || !fin.length) return null;
+  const muchas = [[desde, ini], [hasta, fin]].find(([, x]) => x.length > 1);
+  if (muchas) return `Hay ${muchas[1].length} con el nombre "${muchas[0]}". Repite con una de estas:\n${muchas[1].slice(0, 12).map((d) => `- ${d.f}#${nombreDe(d)}`).join('\n')}`;
+  const [A, B] = [ini[0], fin[0]];
+  const ctx = {};
+  const buscarlo = (dudosos) => {
+    const id = (f, l) => `${f}:${l}`;
+    const visto = new Set([id(B.f, B.l)]);
+    let cola = [{ d: B, sig: null }];
+    for (let salto = 0; salto < 12 && cola.length && visto.size < 1500; salto++) {
+      const otra = [];
+      for (const nodo of cola) {
+        // A un constructor se le llama con el nombre de su clase
+        const ctor = /^(__init__|__new__|constructor)$/.test(nodo.d.n) && definiciones(mapa, `${nodo.d.f}#${nodo.d.clase}`).find((d) => d.esClase);
+        for (const u of usosDe(r.raiz, ctor || nodo.d, mapa, ctx)) {
+          if (!u.seguro && !dudosos) continue;
+          if (!u.en) continue;
+          const s = mapa[u.archivo][1].filter((x) => x[0] === u.en && x[1] <= u.linea).pop();
+          if (!s || visto.has(id(u.archivo, s[1]))) continue;
+          if (s[1] === u.linea && s[6]) continue; // heredar no es llamar
+          visto.add(id(u.archivo, s[1]));
+          const d = definiciones(mapa, `${u.archivo}#${u.en}`).find((x) => x.l === s[1]);
+          if (!d) continue;
+          const paso = { d, sig: nodo, u };
+          if (d.f === A.f && (d.l === A.l || (A.esClase && d.completo.startsWith(`${A.completo}.`)))) return paso;
+          otra.push(paso);
+        }
+      }
+      cola = otra;
+    }
+    return null;
+  };
+  const paso = buscarlo(false) || buscarlo(true);
+  const de = (d) => `${d.f}:${d.l} ${nombreDe(d)}`;
+  if (!paso) return `No encuentro llamadas que lleven de ${de(A)} a ${de(B)}. Puede haber otra relación que las llamadas no muestran.`;
+  const L = [];
+  let dudas = 0;
+  for (let x = paso; x; x = x.sig) {
+    L.push(`${L.length ? '→ ' : ''}${de(x.d)}${x.u ? ` (llama en la línea ${x.u.linea}${x.u.seguro ? '' : ', posible'})` : ''}`);
+    if (x.u && !x.u.seguro) dudas++;
+  }
+  return `${L.length - 1} llamada(s)${dudas ? `, ${dudas} sin confirmar` : ''}:\n${L.join('\n')}`;
+}
+const nombreDe = (d) => (d.clase && /\.go$/.test(d.f) ? `${d.clase}.${d.n}` : d.completo);
+function usos({ funcion, repo, presupuesto_tokens, proyecto } = {}) {
+  if (!String(funcion || '').trim()) return 'Di qué función: usos login, usos Sesion.login o usos src/auth.js#login.';
+  const r = repoActual({ repo, proyecto: proyecto || proyectoConectado(repo ? path.resolve(repo) : undefined) });
+  if (!r) return 'No sé en qué repo buscar: ejecútalo desde la carpeta de la app o pasa --repo.';
+  const mapa = mapaCodigo(r.raiz);
+  const defs = definiciones(mapa, funcion);
+  if (!defs.length) return `No encuentro ninguna función o clase "${funcion}". Prueba con contexto "qué hace" para hallar su nombre.`;
+  if (defs.length > 1) return `Hay ${defs.length} con ese nombre. Repite con una de estas:\n${defs.slice(0, 15).map((d) => `- ${d.f}#${nombreDe(d)} (línea ${d.l})`).join('\n')}${defs.length > 15 ? `\n(y ${defs.length - 15} más)` : ''}`;
+  const d = defs[0];
+  const xs = usosDe(r.raiz, d, mapa);
+  const linea = (u) => `- ${u.archivo}:${u.linea}${u.en ? ` ${u.en}` : ''} · ${u.texto}`;
+  const seguros = xs.filter((u) => u.seguro);
+  const posibles = xs.filter((u) => !u.seguro);
+  const tope = Math.min(3000, Math.max(100, Number(presupuesto_tokens) || 800)) * 4;
+  const L = [`${d.f}:${d.l} ${d.completo}: ${seguros.length ? `${seguros.length} uso(s)` : 'ningún uso claro'}`];
+  let usado = L[0].length;
+  const poner = (lista, titulo) => {
+    let n = 0;
+    for (const u of lista) {
+      const t = linea(u);
+      if (usado + t.length > tope) break;
+      if (!n++ && titulo) L.push(titulo);
+      L.push(t);
+      usado += t.length + 1;
+    }
+    if (n < lista.length) L.push(`(${lista.length - n} más; pide más con --presupuesto)`);
+  };
+  poner(seguros);
+  if (posibles.length) poner(posibles, 'Posibles (el código no deja claro de qué objeto se trata):');
+  return L.join('\n');
 }
 const lineaCodigo = (c) => `- ${c.archivo}:${c.linea}${c.nombre ? ` ${c.firma}` : ''}${c.usan.length ? ` ← la usan ${c.usan.slice(0, 3).join(', ')}${c.usan.length > 3 ? ` y ${c.usan.length - 3} más` : ''}` : ''}`;
 /** Apuntes de la wiki, el estudio y la biblioteca que hablan de la tarea. El diario y lo personal no se ofrecen solos a una IA que programa. */
@@ -2613,7 +3550,7 @@ async function principal() {
       case 'explorar':
         return out(explorar(resto.join(' '), opcion('profundidad')));
       case 'camino':
-        return out(camino(resto[0], resto[1]));
+        return out(((proyectoConectado() || opcion('repo')) && caminoCodigo({ desde: resto[0], hasta: resto[1], repo: opcion('repo') })) || camino(resto[0], resto[1]));
       case 'datos':
         return out(datos({ desde: opcion('desde'), hasta: opcion('hasta'), columnas: opcion('columnas') }));
       case 'lecciones':
@@ -2630,6 +3567,12 @@ async function principal() {
         return out(marcarResultado({ nota: resto[0], resultado: resto[1], correccion: opcion('correccion') }));
       case 'contexto':
         return out(await contexto({ consulta: resto.join(' '), proyecto: opcion('proyecto'), alcance: opcion('alcance'), presupuesto_tokens: opcion('presupuesto'), archivo: opcion('archivo'), repo: opcion('repo') }));
+      case 'imagenes':
+        return out(imagenes());
+      case 'describir':
+        return out(describir(resto[0], resto.slice(1).join(' ')));
+      case 'usos':
+        return out(usos({ funcion: resto.join(' '), repo: opcion('repo'), proyecto: opcion('proyecto'), presupuesto_tokens: opcion('presupuesto') }));
       case 'conectar':
         return out(conectar({ carpeta: resto.join(' '), proyecto: opcion('proyecto'), resumen: opcion('resumen'), stack: opcion('stack') }));
       case 'desconectar':
@@ -2689,4 +3632,4 @@ async function principal() {
   }
 }
 if (require.main === module) principal();
-module.exports = { principal, conectar, desconectar, buscarCodigo, simbolosDe, bloqueCodigo, resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
+module.exports = { principal, textoPdf, usos, usosDe, definiciones, mapaCodigo, conectar, desconectar, buscarCodigo, simbolosDe, bloqueCodigo, resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };

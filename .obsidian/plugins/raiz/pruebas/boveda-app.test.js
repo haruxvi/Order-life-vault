@@ -46,7 +46,7 @@ caso('lo que se puede subir no lleva rutas del equipo', !leer(A, 'AGENTS.md').in
 let aj = JSON.parse(leer(A, LOCAL));
 caso('respeta los ajustes de Claude Code que había', aj.model === 'x' && aj.permissions.allow.includes('Bash(npm test)') && aj.permissions.deny[0] === 'Read(.env)' && aj.hooks.PreToolUse[0].hooks[0].command === 'mio.sh');
 caso('y suma los tres avisos', aj.hooks.SessionStart.length === 1 && aj.hooks.PostToolUse.length === 1 && aj.hooks.PreToolUse.length === 2);
-caso('solo permite sin preguntar contexto y memoria', aj.permissions.allow.length === 3 && aj.permissions.allow.slice(1).every((p) => /^Bash\(node \.raiz\/boveda\.cjs (contexto|memoria):\*\)$/.test(p)), JSON.stringify(aj.permissions));
+caso('solo permite sin preguntar lo que lee y la memoria', aj.permissions.allow.length === 5 && aj.permissions.allow.slice(1).every((p) => /^Bash\(node \.raiz\/boveda\.cjs (contexto|memoria|usos|camino):\*\)$/.test(p)), JSON.stringify(aj.permissions));
 const suben = execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: A, encoding: 'utf8' });
 caso('git no ve el puente ni los ajustes locales', !/\.raiz|settings\.local/.test(suben), suben);
 const foto = () => [leer(A, 'AGENTS.md'), leer(A, LOCAL), leer(A, PUENTE), leer(A, '.git/info/exclude')].join('\0');

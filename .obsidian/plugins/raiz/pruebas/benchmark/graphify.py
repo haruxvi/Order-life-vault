@@ -38,8 +38,59 @@ def sin_documentacion(txt):
     return "\n".join(lineas)
 
 
+DECLARA = {
+    ".go": r"^func\s*(?:\([^)]*\)\s*)?([A-Za-z_]\w*)\s*[(\[]",
+    ".java": r"^\s*(?:(?:public|protected|private|static|final|abstract|synchronized|default|native)\s+)*(?:<[^>]+>\s*)?[\w<>\[\],.? ]+\s+([a-z]\w*)\s*\(",
+    ".js": r"^\s*(?:export\s+(?:default\s+)?)?(?:static\s+)?(?:async\s+)?(?:function\*?\s+([\w$]+)\s*\(|(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function|\()|[\w$.]+\.([\w$]+)\s*=\s*(?:async\s+)?function|([\w$]+)\s*\([^;]*\)\s*\{)",
+}
+
+
+def casos_comentados(txt, rel, ext):
+    """Go, Java y JavaScript: borra todos los comentarios de línea completa y saca un caso de cada función documentada."""
+    lineas, casos, i = txt.split("\n"), [], 0
+    while i < len(lineas):
+        t = lineas[i].strip()
+        if not (t.startswith("/*") or t.startswith("//")):
+            i += 1
+            continue
+        j = i
+        if t.startswith("/*"):
+            while j < len(lineas) - 1 and "*/" not in lineas[j]:
+                j += 1
+        else:
+            while j + 1 < len(lineas) and lineas[j + 1].strip().startswith("//"):
+                j += 1
+        doc = lineas[i : j + 1]
+        if lineas[j].strip().endswith("*/") or t.startswith("//"):
+            for k in range(i, j + 1):
+                lineas[k] = ""
+        d = j + 1
+        while d < len(lineas) and lineas[d].strip().startswith("@"):
+            d += 1
+        m = re.match(DECLARA[ext], lineas[d]) if d < len(lineas) else None
+        nombre = next((g for g in m.groups() if g), None) if m else None
+        if nombre and nombre not in ("if", "for", "while", "switch", "return", "constructor") and (ext == ".go" or doc[0].strip().startswith("/**")):
+            frase = " ".join(re.sub(r"^\s*(/\*+|\*+/?|//)\s?|\*/\s*$", "", x).strip() for x in doc)
+            frase = re.sub(r"\{@\w+\s+([^}]*)\}", r"\1", frase.split(" @")[0])
+            frase = re.sub(r"\s+", " ", re.sub(r"<[^>]+>|[`*]", " ", frase)).strip()
+            frase = re.split(r"(?<=\.)\s", frase)[0]
+            frase = re.sub(rf"^{re.escape(nombre)}\s+(is\s+)?", "", frase)  # en Go la frase empieza con el nombre: sería regalarlo
+            if not frase.startswith("@") and 5 <= len(frase.split()) <= 30 and not re.search(rf"\b{re.escape(nombre)}\b", frase):
+                casos.append({"pregunta": frase, "archivo": rel, "nombre": nombre, "desde": i + 1, "hasta": d + 2})
+        i = j + 1
+    return "\n".join(lineas), casos
+
+
 def preparar(origen, destino, cuantas, azar):
     casos = []
+    for f in sorted(x for x in origen.rglob("*") if x.suffix in DECLARA and x.is_file()):
+        rel = f.relative_to(origen).as_posix()
+        if re.search(r"(^|/)(tests?|testing|examples?|dist|bin|node_modules)(/|_|\.)|_test\.go$|\.min\.", rel):
+            continue
+        limpio, nuevos = casos_comentados(f.read_text(encoding="utf8", errors="replace"), rel, f.suffix)
+        (destino / rel).parent.mkdir(parents=True, exist_ok=True)
+        (destino / rel).write_text(limpio, encoding="utf8")
+        casos += nuevos
     for f in sorted(origen.rglob("*.py")):
         rel = f.relative_to(origen).as_posix()
         if re.search(r"(^|/)(tests?|testing|examples?)(/|_|\.)", rel) or ".dist-info" in rel:
@@ -79,11 +130,15 @@ def main():
     ap.add_argument("--graphify", default="graphify")
     ap.add_argument("--preguntas", type=int, default=40)
     ap.add_argument("--presupuesto", type=int, default=600)
+    ap.add_argument("--traduccion", help="JSON {pregunta: traducción}: se pregunta con la traducción")
+    ap.add_argument("--solo-preguntas", help="escribe las preguntas en este archivo y termina")
     ap.add_argument("--salida")
     a = ap.parse_args()
     azar = random.Random(7)
     total = {"boveda": [], "graphify": []}
     detalle = []
+    otra = json.loads(pathlib.Path(a.traduccion).read_text(encoding="utf8")) if a.traduccion else {}
+    listado = []
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "RAIZ_BOVEDA_DATOS": tmp + "/datos", "RAIZ_VAULT": tmp + "/vault"}
         for d in ("datos", "vault"):
@@ -91,6 +146,12 @@ def main():
         for origen in sorted(p for p in pathlib.Path(a.src).iterdir() if p.is_dir()):
             repo = pathlib.Path(tmp) / origen.name
             casos = preparar(origen, repo, a.preguntas, azar)
+            listado += [c["pregunta"] for c in casos]
+            if a.solo_preguntas:
+                continue
+            for c in casos:
+                c["pregunta"] = otra.get(c["pregunta"], c["pregunta"])
+            subprocess.run(["git", "init", "-q"], cwd=repo)
             correr = lambda *c: subprocess.run(c, cwd=repo, env=env, capture_output=True, text=True, encoding="utf8", timeout=300).stdout
             herramientas = {
                 "boveda": (lambda q: correr("node", str(BOVEDA), "contexto", q, "--alcance", "codigo", "--repo", str(repo), "--presupuesto", str(a.presupuesto)), r"^- (.+?):(\d+)"),
@@ -110,6 +171,8 @@ def main():
                 total[h] += xs
                 resumen(h, xs)
             detalle += [{**c, "repo": origen.name, "boveda": x, "graphify": y} for c, x, y in zip(casos, res["boveda"], res["graphify"])]
+    if a.solo_preguntas:
+        return pathlib.Path(a.solo_preguntas).write_text(json.dumps(listado, ensure_ascii=False, indent=0), encoding="utf8")
     print(f"\nTOTAL: {len(detalle)} preguntas, hasta {a.presupuesto} tokens por respuesta")
     for h, xs in total.items():
         resumen(h, xs)

@@ -82,25 +82,38 @@ Resultado con `boveda` 1.4 y Haiku, 4 repeticiones por caso (24 sesiones, US$0.0
 - **El tercero comprueba que la memoria no estorbe:** el recuerdo viejo llegó marcado POR REVISAR y las 4 respuestas lo descartaron y lo dijeron.
 - **Límites:** 3 casos inventados y elegidos porque la razón solo está en la memoria, un modelo y 4 repeticiones. Demuestra que el recuerdo llega y se usa; no cuánto mejora un proyecto real, ni que ahorre tokens.
 
-## Encontrar código, frente a Graphify (`graphify.py`)
-160 funciones reales de SQLAlchemy, Click, Flask y Rich. Se borra toda la documentación del código y se pregunta con la primera frase de la documentación de cada función: acierta quien devuelva esa función. No usa modelos ni gasta tokens; las instrucciones están en el propio archivo.
+## Frente a Graphify
+`boveda` 1.6 y Graphify 0.9.132, 23 de diciembre de 2026. `boveda` se ajustó con SQLAlchemy, Click, Flask y Rich. Después se congeló y se midió con **once librerías que no se habían usado**: Werkzeug, Jinja2, HTTPX y NetworkX (Python); Axios, Express y Commander (JavaScript); Cobra y Gin (Go); Gson y jsoup (Java). Las respuestas correctas salen de la documentación original o de `jedi`, el analizador de los editores de Python, no de ninguna de las dos.
 
-Resultado con `boveda` 1.5 y Graphify 0.9.132 (solo código, sin modelos):
+| Tarea | `boveda` | Graphify | Guion |
+|---|---|---|---|
+| Hallar la función por lo que hace, en inglés (251) | **201 (80 %)**, 528 tokens | 144 (57 %), 1504 tokens | `graphify.py` |
+| Lo mismo, preguntando en español (251) | **169 (67 %)**, 542 tokens | 86 (34 %), 1783 tokens | `graphify.py --traduccion` |
+| Quién llama a una función (274 llamadas): las que halla | **97 %** | 69 % (100 % con las que sugiere su `rg`) | `usos.py` |
+| … y cuánto de lo que dice es cierto | 97 % | **99 %** (63 % con las que sugiere) | `usos.py` |
+| Cómo se llega de una función a otra (60 caminos que existen) | **54**, cada llamada confirmada | 27 con `chain`; `path` une 55, pero solo 26 por llamadas | `caminos.py` |
+| PDF: entrega el dato que responde (48) | **43**, 601 tokens | 10, 2363 tokens | `documentos.js` |
+| … y nombra el PDF correcto | 48 | 46 | `documentos.js` |
+| Imágenes: entrega el dato (12) | 12, 186 tokens | 11, 1272 tokens | `documentos.js` |
+| Preparar esos 4 PDF y 6 imágenes | PDF sin modelo; las imágenes, una mirada | 440 mil tokens de entrada con un modelo | `documentos.js` |
 
-| | Tope 600 tokens | Tope 2000 (el de fábrica de Graphify) |
-|---|---|---|
-| `boveda`: función correcta | **131 de 160 (82 %)**, 428 tokens | **131 de 160 (82 %)**, 434 tokens |
-| Graphify: función correcta | 93 de 160 (58 %), 521 tokens | 99 de 160 (62 %), 1613 tokens |
-| `boveda`: entre las 3 primeras | 87 | 87 |
-| Graphify: entre las 3 primeras | 45 | 45 |
+### Con Claude Code real: casi empate (`claude_codigo.py`)
+Haiku en Werkzeug y NetworkX, 48 preguntas por ronda: hallar una función, listar sus llamadas, explicar un camino.
 
-Con el tope de 2000, 44 las encontró solo `boveda` y 12 solo Graphify.
+| | Sin nada | `boveda` | Graphify |
+|---|---|---|---|
+| Ronda 1 | 42 de 48, US$ 0,117 | 42, US$ 0,148 | 43, US$ 0,136 |
+| Ronda 2, otras preguntas y mejores instrucciones en la app | 43, US$ 0,108 | 46, US$ 0,123 | 43, US$ 0,126 |
 
-**Qué no demuestra:**
-- Mide **una sola tarea**: hallar una función a partir de una descripción en inglés. No mide lo que mejor hace Graphify: relaciones entre partes lejanas, caminos, comunidades, PDF e imágenes, ni su extracción con modelos.
-- Solo Python. Una descripción se parece a su función más que una petición real.
-- La prueba la hizo el autor de una de las dos herramientas. El guion está completo para que cualquiera la repita o la discuta.
-- `boveda` busca palabras: si preguntas "cobro" y el código dice `payment`, no lo encuentra.
+**Para preguntas sueltas sobre librerías famosas, ninguna de las dos mejora de forma clara a Claude solo, y ambas cuestan algo más.** Claude ya las conoce y `grep` le basta. Donde `boveda` sí cambia el resultado es en lo que no está en el código: decisiones, errores ya vistos, en qué quedó el trabajo (ver las secciones de memoria).
+
+**Qué más conviene saber:**
+- Las pruebas las hizo el autor de `boveda`. Los guiones y las respuestas están completos en `resultados/` para repetirlas o discutirlas.
+- Llamadas y caminos se midieron solo en Python, el único con un juez independiente. Los otros lenguajes tienen pruebas propias, más cortas.
+- Graphify no entrega el texto de un PDF sino ideas y relaciones, y espera que el agente abra el archivo: por eso nombra bien el documento y pocas veces trae el dato.
+- La traducción del español es un glosario de programación, no un modelo. Fuera de él, busca con la palabra que usaría el código.
+- **No se midió, y Graphify lo hace:** comunidades, mapas visuales, video y audio, y relaciones entre ideas que un modelo deduce. `boveda` no lee el texto de un PDF escaneado.
+- Durante la medición se corrigieron dos errores del propio juez (repos con pruebas de más y `jedi` usado en paralelo). Las dos rondas se corrigieron de nuevo con el juez arreglado, para los tres por igual.
 
 ## La frase de siempre, con Claude Code real
 Una vez cada una, con Haiku, en una app vacía. Son demostraciones, no estadística:

@@ -69,6 +69,21 @@ deBoveda.push(...[
   ['el mapa no ve los cambios', 'if (antes[f] && antes[f][0] === firma)', 'if (antes[f])'],
   ['tras compactar no se vuelve a entregar', "    delete visto[e.session_id]; //", '    //'],
 ].map((m) => [...m, 'boveda-app']));
+muts.push(...[
+  ['una comilla suelta esconde funciones', "texto = !texto ? c[0] : texto === c[0] ? '' : texto;", "texto = texto ? '' : c[0];"],
+  ['mezcla métodos iguales de otras clases', 'if (primera) return primera === def.clase;', 'if (primera) return true;'],
+  ['lo dudoso se da por cierto', 'seguro: mejor === true', 'seguro: true'],
+  ['no ve los paquetes que reexportan', 'const alias = paquetes.has(r) ||', 'const alias = r === paquete ||'],
+  ['heredar cuenta como llamar', 'if (s[1] === u.linea && s[6]) continue;', ''],
+  ['no traduce del español', 'if (!PARECE_INGLES.test(consulta))', 'if (false)'],
+  ['traduce también lo que está en inglés', 'if (!PARECE_INGLES.test(consulta))', 'if (true)'],
+  ['un PDF de una nota privada sale', 'n.pdf && deNotaPrivada.has(', 'false && deNotaPrivada.has('],
+  ['no reconoce enlaces a PDF con paréntesis', '...pdfEnlazados(txt)', ''],
+  ['un PDF cifrado se lee como basura', 'if (trailer.Encrypt) throw', 'if (false) throw'],
+  ['el ahorro cuenta lo que pesa el PDF', '[n.rel, n.largo || n.bytes]', '[n.rel, n.bytes]'],
+  ['nombra imágenes de notas privadas', 'rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))))', 'rutas'],
+  ['reemplaza una página revisada', "if (/^revisado:\\s*(true|sí|si)\\s*$/im.test(partes[0])) throw", 'if (false) throw'],
+].map((m) => [...m, 'boveda-codigo']));
 const origBoveda = fs.readFileSync(BOVEDA, 'utf8').replace(/\r\n/g, '\n');
 const dir = carpetaTemporal('mutaciones');
 muts.push(...deBoveda);

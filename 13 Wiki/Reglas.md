@@ -17,6 +17,7 @@ En la terminal, desde la carpeta del vault, `…` es `node .obsidian/plugins/rai
 | Leer solo una parte de una nota | `seccion` | `… boveda.js seccion "Nota" "Título"` |
 | Enlaces de una nota y quién la enlaza | `vecinos` | `… boveda.js vecinos "Nota"` |
 | El vecindario de un tema, hasta 3 saltos | `explorar` | `… boveda.js explorar "Nota" --profundidad 2` |
+| Un dato dentro de un PDF (sale la página) | `buscar`, y `seccion` con `Página N` | `… boveda.js seccion "apunte.pdf" "Página 3"` |
 | Cómo se conectan dos notas | `camino` | `… boveda.js camino "Nota A" "Nota B"` |
 | Datos diarios (sueño, peso, metas, ánimo…) | `datos` | `… boveda.js datos --desde 2026-10-01 --columnas sueno,peso` |
 | Cuánto ahorraste (estimado) | `medicion` | `… boveda.js medicion` |
@@ -90,8 +91,14 @@ Respeta lo que ya hubiera en esos archivos. `desconectar "<carpeta>"` lo quita t
 ### Un solo contexto
 Dentro de una app conectada, `node .raiz/boveda.cjs contexto "lo que vas a hacer"` reúne en unos 900 tokens: el estado del proyecto, los recuerdos que tocan la tarea, **las funciones que más se le parecen** (con su línea y quién las usa) y, si las hay, notas de estudio, wiki o biblioteca. El diario y lo personal no se ofrecen por esta vía.
 
-- Busca por palabras: usa también las que usaría el código ("pago" y `payment`).
+- Puedes preguntar en español aunque el código esté en inglés: "cobrar" también busca `payment` y `charge`. Si no lo encuentra, prueba con la palabra que usaría el código.
+- `usos archivo#función` lista cada línea que la llama, y `camino A B` cómo se llega de una a otra. Lo que no es seguro sale como "posible".
 - `--alcance codigo` trae solo código. Si la app tiene un grafo de Graphify (`graphify-out/graph.json`), usa sus relaciones.
+
+### PDF e imágenes
+- **PDF:** no hay que hacer nada. `buscar` lee el texto de los PDF del vault y dice en qué página está. Un PDF escaneado no tiene texto.
+- **Imágenes:** la IA mira cada una una sola vez. `imagenes` dice cuáles faltan y `describir "imagen.png" "qué muestra y qué dice"` lo guarda en `13 Wiki/Imágenes.md`; desde entonces `buscar` las encuentra. Si la imagen cambia, `imagenes` avisa.
+- Lo enlazado desde una nota privada es privado: ni se busca ni se nombra.
 
 ### Recuerdos con evidencia
 - `memoria guardar … --evidencia "pasa la prueba X"`: deja dicho cómo se comprobó.
