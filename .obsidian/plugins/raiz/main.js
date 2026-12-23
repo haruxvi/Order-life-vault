@@ -1526,6 +1526,7 @@ module.exports = class RaizPlugin extends Plugin {
     this.addCommand({ id: 'generate-cards', name: 'Generar preguntas de repaso de esta nota', callback: () => this.run(() => this.generateCards()) });
     this.addCommand({ id: 'new-study-page', name: 'Estudio: nueva página', callback: () => this.newStudyPage() });
     this.addCommand({ id: 'new-project', name: 'Nuevo proyecto', callback: () => this.newProject() });
+    this.addCommand({ id: 'project-connect', name: 'Proyecto: conectar la carpeta de tu app', callback: () => this.run(() => this.connectApp()) });
     this.addCommand({ id: 'project-agent-snippet', name: 'Proyecto: copiar instrucciones para tu agente', callback: () => this.run(() => this.copyAgentSnippet()) });
     this.addCommand({ id: 'new-child', name: 'Página: nueva entrada dentro de la nota abierta', callback: () => this.run(() => this.newChild()) });
     this.addCommand({ id: 'insert-subpage', name: 'Insertar: nueva página enlazada aquí', editorCallback: () => this.run(() => this.insertSubpage()) });
@@ -6616,6 +6617,7 @@ module.exports = class RaizPlugin extends Plugin {
       '---',
       `# ${v.nombre.trim()}`,
       '```raiz-botones',
+      '🔌 Conectar la carpeta de tu app | comando: raiz:project-connect',
       '🤖 Instrucciones para tu agente | comando: raiz:project-agent-snippet | estilo: secundario',
       '```',
       '',
@@ -6634,6 +6636,26 @@ module.exports = class RaizPlugin extends Plugin {
       '%% Lo que conviene recordar la próxima vez: errores, trucos, comandos. %%',
       '',
     ].join('\n');
+  }
+  /** Elige la carpeta de una app y la une a su proyecto: boveda.js hace el trabajo, aquí solo se pregunta cuál. */
+  async connectApp(carpeta) {
+    if (!this.app.vault.adapter.getBasePath) throw new Error('Conectar una app solo funciona en el computador.');
+    const f = this.activeFile();
+    const nombre = f && this.fm(f).tipo === 'proyecto' ? f.basename : '';
+    const node = this.findBin('node');
+    if (!node) throw new Error('Falta Node.js para conectar tu app: instálalo desde nodejs.org y reinicia Obsidian.');
+    if (!carpeta) {
+      const { remote } = require('electron');
+      const r = await remote.dialog.showOpenDialog({ title: nombre ? `Carpeta de "${nombre}"` : 'Carpeta de tu app', properties: ['openDirectory', 'createDirectory'] });
+      if (r.canceled || !r.filePaths.length) return '';
+      carpeta = r.filePaths[0];
+    }
+    const base = this.app.vault.adapter.getBasePath();
+    const args = [`${base}/${this.app.vault.configDir}/plugins/raiz/boveda.js`, 'conectar', carpeta, '--raiz', base, ...(nombre ? ['--proyecto', nombre] : [])];
+    const salida = await new Promise((ok, no) => require('child_process').execFile(node, args, { windowsHide: true, timeout: 30000, encoding: 'utf8' }, (e, out) => (e && !out ? no(e) : ok(String(out).trim()))));
+    if (!salida.startsWith('Conectado')) throw new Error(salida);
+    new Notice(`🔌 ${salida}`, 15000);
+    return salida;
   }
   /** Lo que se pega en el AGENTS.md o CLAUDE.md del repo: el agente sabe dónde está la memoria del proyecto, esté donde esté el vault. */
   async copyAgentSnippet() {

@@ -47,14 +47,28 @@ const deBoveda = [
   ['la sangría cuenta como cambio', "createHash('sha1').update(codigo.replace(/\\s+/g, ''))", "createHash('sha1').update(codigo)"],
   ['no mira si faltan las palabras', "if (faltan.length) return { e: 'revisar'", "if (false) return { e: 'revisar'"],
   ['todo cambio es por revisar', "return { e: 'cambio', por:", "return { e: 'revisar', por:"],
-  ['confirmar no renueva la huella', '      m.anclas = e.anclas;\n    } else if (e.olvida)', '    } else if (e.olvida)'],
+  ['confirmar no renueva la huella', '      m.anclas = e.anclas;\n      m.fallos = 0;', '      m.fallos = 0;'],
   ['se puede salir del repo', "if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return", 'if (false) return'],
   ['mezcla repos', 'if (!rep.nombres.includes(a.r) ||', 'if ('],
   ['sin el repo lo da por viejo', "if (!raiz) return { e: 'sin'", "if (!raiz) return { e: 'revisar'"],
   ['el gancho repite', 'filter(({ m }) => !ya.has(m.id))', 'filter(() => true)'],
   ['el worktree mira el repo principal', 'return aqui.raiz;', 'return aqui.principal;'],
   ['guarda la dirección completa del remoto', "const nombre = remoto.replace(/\\/+$/, '').replace(/\\.git$/, '').split(/[/:\\\\]/).pop();", 'const nombre = remoto;'],
-].map((m) => [...m, 'boveda']);
+].map((m) => [...m, 'boveda-anclas']);
+// Las de boveda: la app conectada, la evidencia y el mapa del código
+deBoveda.push(...[
+  ['conectar duplica la sección', 'const limpio = quitarBloque(antes);', 'const limpio = antes;'],
+  ['conectar borra ganchos ajenos', "!String(h.command || '').includes(PUENTE)", 'false'],
+  ['toca ajustes subidos a git', '    seguido = true;', ''],
+  ['conecta el vault mismo', 'if (dentro(real, r.raiz) || dentro(r.raiz, real)) return', 'if (false) return'],
+  ['git ve el puente', "const suyas = ['/.raiz/',", "const suyas = ["],
+  ['un recuerdo que falla no se retira', '(m.fallos || 0) - (m.utiles || 0) >= 2', 'false'],
+  ['lo que sirvió no sube', 'm.refuerzos + (m.utiles || 0)', 'm.refuerzos'],
+  ['el código no tiene sitio reservado', "Math.min(al === 'codigo' ? 0 : tope * 0.4,", 'Math.min(0,'],
+  ['las pruebas pesan igual que el código', '!pidePruebas && depruebas.test(d.f) ? 0.4 : 1', 'false ? 0.4 : 1'],
+  ['el mapa no ve los cambios', 'if (antes[f] && antes[f][0] === firma)', 'if (antes[f])'],
+  ['tras compactar no se vuelve a entregar', "    delete visto[e.session_id]; //", '    //'],
+].map((m) => [...m, 'boveda-app']));
 const origBoveda = fs.readFileSync(BOVEDA, 'utf8').replace(/\r\n/g, '\n');
 const dir = carpetaTemporal('mutaciones');
 muts.push(...deBoveda);
@@ -68,7 +82,7 @@ for (const [n, a, b, de] of muts) {
     continue;
   }
   fs.writeFileSync(copia, base.replace(a, () => b));
-  const r = spawnSync(process.execPath, [path.join(__dirname, de ? 'boveda-anclas.test.js' : 'raiz.test.js')], { encoding: 'utf8', env: { ...process.env, [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
+  const r = spawnSync(process.execPath, [path.join(__dirname, de ? `${de}.test.js` : 'raiz.test.js')], { encoding: 'utf8', env: { ...process.env, [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
   const f = (String(r.stdout).match(/^FALLA/gm) || []).length;
   console.log(`${r.status === 0 ? 'NO DETECTADO' : 'detectado   '} ${n} (${f} fallas)`);
   if (r.status === 0) vivos++;
