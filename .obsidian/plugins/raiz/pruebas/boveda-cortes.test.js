@@ -76,8 +76,9 @@ const muchos = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`src/m$
   const apurado = { env: { RAIZ_BOVEDA_PLAZO: '0' } };
   const avisos = [1, 2, 3, 4].map((i) => correr(d, app, ['gancho'], { ...apurado, input: mensaje('revisa cómo calcular impuesto del monto', app, `s${i}`) }));
   caso('sin tiempo, un aviso responde igual con lo que alcanzó a leer', /calcularImpuesto/.test(recibido(avisos[0].t)) && /lleva 100 de los 250/.test(recibido(avisos[0].t)), avisos[0].t);
-  caso('el siguiente sigue desde ahí', /lleva 200 de los 250/.test(recibido(avisos[1].t)) && deCodigo(avisos[1].leidos) === 100, `${deCodigo(avisos[1].leidos)} ${avisos[1].t}`);
-  caso('hasta que termina y no vuelve a leer nada', /calcularImpuesto/.test(recibido(avisos[2].t)) && !/lleva/.test(avisos[2].t) && deCodigo(avisos[2].leidos) === 50 && deCodigo(avisos[3].leidos) === 0, avisos.map((x) => deCodigo(x.leidos)).join(' '));
+  const nuevos = (i, n) => deCodigo(avisos[i].leidos) >= n && deCodigo(avisos[i].leidos) <= n + 5; // y las 5 que muestra, por su comentario
+  caso('el siguiente sigue desde ahí', /lleva 200 de los 250/.test(recibido(avisos[1].t)) && nuevos(1, 100), `${deCodigo(avisos[1].leidos)} ${avisos[1].t}`);
+  caso('hasta que termina y no vuelve a leer nada más que lo que muestra', /calcularImpuesto/.test(recibido(avisos[2].t)) && !/lleva/.test(avisos[2].t) && nuevos(2, 50) && nuevos(3, 0), avisos.map((x) => deCodigo(x.leidos)).join(' '));
   r = correr(d, app, ['gancho'], { input: mensaje('¿quién llama a `calcularImpuesto7`?', app, 's9') });
   caso('en un aviso el proyecto se mira una sola vez', r.leidos.filter((f) => /\.codigo-/.test(f)).length === 1 && /calcularImpuesto7/.test(recibido(r.t)), r.t);
 

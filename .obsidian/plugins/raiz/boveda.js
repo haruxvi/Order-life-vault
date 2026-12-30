@@ -32,7 +32,7 @@ const fs = require('fs');
 const path = require('path');
 
 const VERSION = '1.8.0';
-const CACHE_VERSION = 13;
+const CACHE_VERSION = 14;
 const MAX_SALIDA = 6000; // caracteres por respuesta: el presupuesto duro
 const MAX_TEXTO = 3e6; // lo que se lee de una nota o de un documento: unas 500.000 palabras
 const SIEMPRE_FUERA = ['node_modules']; // y toda carpeta oculta (.git, .obsidian, .trash…)
@@ -390,6 +390,9 @@ function analizar(rel) {
     secciones: [],
   };
   if (nota.privada) return { ...nota, nombra: [...new Set([...archivosNombrados(txt), ...archivosEnlazados(txt)])] };
+  // Una transcripción dice de qué archivo es en su marca, y en el enlace de abajo, que Obsidian corrige si le cambias el nombre
+  const medio = cuerpo.match(/^%%(?:audio|pdf (\d+)) (.+?)%%[ \t]*$(?:\r?\n!?\[\[([^[\]|#\r\n]+))?/m);
+  if (medio) nota.medio = { de: medio.slice(2).filter(Boolean), bytes: Number(medio[1]) || 0 };
   if (cuerpo.length > MAX_TEXTO) nota.cortada = true;
   let actual = { titulo: base, nivel: 0, i: 0, L: [] };
   const pila = [];
@@ -400,9 +403,15 @@ function analizar(rel) {
     if (!partes.length && actual.nivel && nivel <= actual.nivel && sinAcentos(actual.titulo) !== sinAcentos(base)) partes.push([actual.i, '']);
     // Las palabras ya procesadas quedan en la caché: una consulta no vuelve a tokenizar el vault
     const kt = tokens(`${base} ${carpeta} ${actual.titulo} ${actual.titulo} ${uno(fm.resumen)} ${propias}`).join(' ');
-    partes.forEach(([i, texto], k) => nota.secciones.push({ titulo: k ? `${actual.titulo} (parte ${k + 1})` : actual.titulo, ...(k && { parte: k + 1 }), linea: lineasFm + (k ? i : actual.i) + 1, texto, k: tokens(texto).join(' '), kt }));
+    partes.forEach(([i, texto], k) => nota.secciones.push({ titulo: k ? `${actual.titulo} (parte ${k + 1})` : actual.titulo, ...(k && { parte: k + 1 }), ...(actual.de && { de: actual.de }), linea: lineasFm + (k ? i : actual.i) + 1, texto, k: tokens(texto).join(' '), kt }));
   };
   lineas.forEach((l, i) => {
+    const imagen = l.startsWith('%%imagen ') && !clases[i] && l.match(/^%%imagen \w+ (.+)%%\s*$/);
+    if (imagen) {
+      // La sección dice qué muestra una imagen: `de` es cuál, también por su marca y por su enlace
+      actual.de = [imagen[1], ...((lineas[i + 1] || '').match(/^!\[\[([^[\]|#]+)/) || []).slice(1)];
+      (nota.imagenes = nota.imagenes || []).push(...actual.de);
+    }
     if (clases[i] === 'panel' || clases[i] === 'comentario' || (!clases[i] && /^%%.*%%$/.test(l.trim()))) return;
     if (clases[i]) return void actual.L.push([i, l.trimEnd(), clases[i]]);
     const h = l.match(/^(#{1,6})\s+(.*)$/);
@@ -604,8 +613,8 @@ const utf16 = (b) => {
   return o;
 };
 const entero = (b) => [...b].reduce((n, c) => n * 256 + c.charCodeAt(0), 0);
-/** Texto de cada página de un PDF. Lanza un error si está cifrado o no se entiende. */
-function textoPdf(buf) {
+/** { texto, foto } de cada página de un PDF: `foto`, si una imagen cubre al menos la mitad. Lanza un error si está cifrado o no se entiende. */
+function paginasPdf(buf) {
   const s = buf.toString('latin1');
   if (!s.slice(0, 1024).includes('%PDF')) throw new Error('no es un PDF');
   const objs = new Map();
@@ -652,7 +661,8 @@ function textoPdf(buf) {
   const tipo = (v) => v && typeof v === 'object' && v.Type instanceof Nombre && v.Type.v;
   const paginas = [];
   const vistos = new Set();
-  const bajar = (ref, res, nivel) => {
+  const caja = (p) => (Array.isArray(de(p.MediaBox)) ? de(p.MediaBox).map((x) => Number(de(x))) : null);
+  const bajar = (ref, res, nivel, medida) => {
     if (nivel > 40 || paginas.length > 3000) return;
     if (ref instanceof Ref) {
       if (vistos.has(ref.n)) return;
@@ -661,12 +671,13 @@ function textoPdf(buf) {
     const p = de(ref);
     if (!p || typeof p !== 'object') return;
     const r = de(p.Resources) || res;
-    if (p.Kids) for (const k of de(p.Kids) || []) bajar(k, r, nivel + 1);
-    else paginas.push({ p, r });
+    const m = caja(p) || medida;
+    if (p.Kids) for (const k of de(p.Kids) || []) bajar(k, r, nivel + 1, m);
+    else paginas.push({ p, r, m });
   };
   const cat = de(trailer.Root) || [...objs.values()].map((o) => o.v).find((v) => tipo(v) === 'Catalog');
   if (cat) bajar(cat.Pages, null, 0);
-  if (!paginas.length) for (const o of objs.values()) if (tipo(o.v) === 'Page') paginas.push({ p: o.v, r: de(o.v.Resources) });
+  if (!paginas.length) for (const o of objs.values()) if (tipo(o.v) === 'Page') paginas.push({ p: o.v, r: de(o.v.Resources), m: caja(o.v) });
 
   const fuentes = new Map();
   const fuente = (ref) => {
@@ -791,6 +802,7 @@ function textoPdf(buf) {
       if (t) (est.x = z[4]), (est.y = z[5]);
     };
     const linea = (x, y) => (tm = lm = x2([1, 0, 0, 1, x, y], lm));
+    const imagen = () => (est.foto += Math.abs(g.ctm[0] * g.ctm[3] - g.ctm[1] * g.ctm[2])); // una imagen llena el cuadrado de lado 1
     for (let v; (v = L.valor(false)) !== FIN; ) {
       if (typeof v !== 'string') {
         if (pila.length < 200) pila.push(v);
@@ -824,6 +836,7 @@ function textoPdf(buf) {
         case 'BI': {
           const j = L.s.slice(L.i).search(/\sEI(?=\s|$)/);
           L.i = j < 0 ? L.s.length : L.i + j + 3;
+          imagen();
           break;
         }
         case 'Do': {
@@ -835,7 +848,7 @@ function textoPdf(buf) {
             } catch (e) {
               /* una figura dañada no impide leer la página */
             }
-          }
+          } else if (o && o.d && (de(o.v.Subtype) || {}).v === 'Image') imagen();
           break;
         }
         default:
@@ -844,9 +857,9 @@ function textoPdf(buf) {
     }
   };
   let total = 0;
-  return paginas.map(({ p, r }) => {
-    if (sobra(total)) return '';
-    const est = { out: [], x: 0, y: null };
+  return paginas.map(({ p, r, m: medida }) => {
+    if (sobra(total)) return { texto: '', foto: false };
+    const est = { out: [], x: 0, y: null, foto: 0 };
     let c = de(p.Contents);
     c = Array.isArray(c) ? c : [p.Contents];
     const partes = [];
@@ -872,7 +885,8 @@ function textoPdf(buf) {
       .trim()
       .normalize('NFC');
     total += t.length;
-    return t;
+    const [x1, y1, x3, y3] = medida || [];
+    return { texto: t, foto: est.foto >= (Math.abs((x3 - x1) * (y3 - y1)) || 612 * 792) / 2 };
   });
 }
 
@@ -1321,9 +1335,39 @@ function seccionesDeParrafos(ps, nombre) {
   cerrar();
   return out;
 }
+const textoPdf = (buf) => paginasPdf(buf).map((x) => x.texto);
+const VINETA = /^(?:[-•·*–—▪◦○●■□➢✓]\s?|\(?(?:\d{1,3}|\p{L})[.)]\s)/u;
+/** En una hoja las frases se cortan donde se acaba el papel. Se juntan las líneas de un mismo párrafo, para leer y encontrar la frase entera. */
+function enParrafos(texto) {
+  const lineas = texto.split('\n');
+  const largos = lineas.map((l) => l.length).sort((a, b) => a - b);
+  const ancho = largos[Math.floor(largos.length * 0.9)];
+  const prosa = (l) => (l.match(/(?<!\p{L})\p{Ll}{2,}(?!\p{L})/gu) || []).length >= 4;
+  const sigue = (a, b) => a.length >= ancho * 0.6 && !/[.:;!?…{}][\])"'»”’]*$/.test(a) && !VINETA.test(b) && (/^[\p{Ll}(¿¡«“"]/u.test(b) ? prosa(a) || prosa(b) : a.length >= ancho * 0.8 && prosa(a) && prosa(b));
+  let out = lineas[0];
+  for (let i = 1; i < lineas.length; i++) out += `${sigue(lineas[i - 1], lineas[i]) ? ' ' : '\n'}${lineas[i]}`;
+  return out;
+}
+/**
+ * Los números de las páginas que hay que leer con los ojos: en un PDF sin texto, todas. En uno con texto, las que son una foto y a lo más
+ * traen el sello del programa que las escaneó, si son tres seguidas o un tercio del total: la foto suelta de una presentación no es un escaneo.
+ */
+function paginasEscaneadas(paginas) {
+  if (!paginas.some((p) => p.texto)) return paginas.map((_, i) => i + 1);
+  const igual = (l) => l.replace(/\d+/g, '#');
+  const veces = new Map();
+  for (const p of paginas) for (const l of new Set(p.texto.split('\n').map(igual))) veces.set(l, (veces.get(l) || 0) + 1);
+  const sello = (l) => veces.get(igual(l)) > Math.max(1, paginas.length / 2) || /\bscan|escanead|firmad[oa] (?:digital|electr)|digitally signed/i.test(l) || !/\p{L}{3}/u.test(l);
+  const xs = paginas.flatMap((p, i) => (p.foto && p.texto.split('\n').every(sello) ? [i + 1] : []));
+  return xs.length * 3 >= paginas.length || xs.some((x, i) => xs[i + 2] === x + 2) ? xs : [];
+}
 /** [{ titulo, texto }] de cualquier documento. Lanza un error, en palabras que se le pueden mostrar a la persona, si no se puede leer. */
 function textoDocumento(ext, buf, nombre = 'Documento') {
-  if (ext === 'pdf') return textoPdf(buf).map((texto, i) => ({ titulo: `Página ${i + 1}`, texto }));
+  if (ext === 'pdf') {
+    const paginas = paginasPdf(buf);
+    const fotos = new Set(paginasEscaneadas(paginas));
+    return paginas.map(({ texto }, i) => ({ titulo: `Página ${i + 1}`, texto: enParrafos(texto), ...(fotos.has(i + 1) && { foto: true }) }));
+  }
   if (ext === 'txt' || ext === 'csv') {
     let t = buf[0] === 0xff && buf[1] === 0xfe ? buf.toString('utf16le') : buf.toString('utf8');
     if (t.includes('\ufffd')) t = buf.toString('latin1'); // un archivo antiguo de Windows
@@ -1372,16 +1416,45 @@ function analizarDocumento(rel, st) {
     const kt = tokens(`${donde} ${suyo} ${suyo}`).join(' ');
     enPartes(texto.split('\n').map((l) => [i, l, ''])).forEach(([, x], k) => nota.secciones.push({ titulo: k ? `${titulo} (parte ${k + 1})` : titulo, ...((k || parte) && { parte: k + (parte || 1) }), linea: i + 1, texto: x, k: tokens(x).join(' '), kt }));
   });
-  if (!nota.secciones.length) nota.omitida = nota.fm.clase === 'PDF' ? 'no tiene texto: parece escaneado' : 'no tiene texto';
+  if (!nota.secciones.length) nota.omitida = nota.fm.clase !== 'PDF' ? 'no tiene texto' : partes.length ? 'no tiene texto: parece escaneado' : 'parece dañado';
+  const fotos = partes.flatMap((x, i) => (x.foto ? [i + 1] : []));
+  if (fotos.length) nota.fotos = fotos;
   if (seCorto) nota.cortada = true;
   return nota;
 }
+/** Con qué se reconoce un archivo aunque lo muevan de carpeta. */
+const deMedio = (rel, bytes) => `${sinAcentos(path.basename(rel))} ${bytes}`;
+/** De un PDF escaneado que ya se leyó, la nota con su texto. Si tiene texto propio, solo para una página que no lo tenga. */
+function conSuTexto(idx, n, titulo) {
+  const t = n && n.fotos && idx.leidos.get(deMedio(n.rel, n.bytes));
+  return t && (!n.secciones.length || (titulo && !seccionesLlamadas(n, titulo).length && seccionesLlamadas(t, titulo).length)) ? t : n;
+}
+/** Las páginas escaneadas de un PDF que nadie ha leído. El texto de las otras está en una nota; si el archivo cambió, ya no vale. */
+function porTranscribir(n, idx) {
+  const t = idx.leidos.get(deMedio(n.rel, n.bytes));
+  const hechas = new Set(((t && t.secciones) || []).map((s) => Number((s.titulo.match(/Página (\d+)/) || [])[1])));
+  return (n.fotos || []).filter((p) => !hechas.has(p));
+}
+/** [1, 2, 3, 7] → "1 a 3, 7" */
+const rangos = (xs) => xs.filter((x, i) => xs[i - 1] !== x - 1).map((x) => { let y = x; while (xs.includes(y + 1)) y++; return y > x ? `${x} a ${y}` : `${x}`; }).join(', ');
 /** Por qué no se leyó un archivo, o no entero. Vacío si se leyó bien o si no hay nada escrito en él. */
-const sinLeer = (n) => (n.privada ? '' : n.cortada ? 'muy largo: solo leí el comienzo' : n.omitida === 'no tiene texto' ? '' : n.omitida || '');
+function sinLeer(n, idx) {
+  if (n.privada) return '';
+  if (n.cortada) return 'muy largo: solo leí el comienzo';
+  if (n.fotos) {
+    const xs = porTranscribir(n, idx);
+    return !xs.length ? '' : n.omitida && xs.length === n.fotos.length ? n.omitida : `páginas escaneadas: ${rangos(xs)}`;
+  }
+  return n.omitida === 'no tiene texto' ? '' : n.omitida || '';
+}
+/** Qué hacer con un PDF escaneado: el equipo lo lee, no la IA. */
+const comoLeerlo = (x) => `una vez, sin gastar tokens: \`transcribir "${path.basename(x)}"\``;
 /** Los archivos que `buscar` no conoce enteros. Se dice: si no, "no está en tus notas" sería falso. */
 function avisoSinLeer(idx, cuantos) {
-  const xs = idx.notas.filter(sinLeer);
-  return xs.length ? `${xs.length} archivo(s) no se pudieron leer enteros: ${xs.slice(0, cuantos).map((n) => `${corto(path.basename(n.rel), 80)} (${sinLeer(n)})`).join(', ')}${xs.length > cuantos ? ` y ${xs.length - cuantos} más` : ''}.` : '';
+  const xs = idx.notas.filter((n) => sinLeer(n, idx));
+  const van = xs.slice(0, cuantos);
+  const foto = van.find((n) => n.fotos && !n.cortada);
+  return xs.length ? `${xs.length} archivo(s) no se pudieron leer enteros: ${van.map((n) => `${corto(path.basename(n.rel), 80)} (${sinLeer(n, idx)})`).join(', ')}${xs.length > cuantos ? ` y ${xs.length - cuantos} más` : ''}.${foto ? ` Los escaneados se leen ${comoLeerlo(foto.rel)}.` : ''}` : '';
 }
 
 // ───────────── Leer mucho sin hacer esperar ─────────────
@@ -1465,8 +1538,12 @@ function cargarIndice() {
   MEMO = cache;
   // Un documento que cuelga de una nota privada es tan privado como ella. Mientras falten notas por leer, no se sabe: no sale ninguno
   const todas = rutas.map((r) => cache.notas[r]).filter(Boolean);
-  const deNotaPrivada = tanPrivados(todas.filter((n) => n.doc).map((n) => n.rel), todas);
-  const notas = todas.map((n) => (n.doc && (faltan || deNotaPrivada.has(sinAcentos(path.basename(n.rel)))) ? { ...n, privada: true, secciones: [] } : n));
+  // Tampoco su transcripción, ni lo que muestra una imagen suya
+  const origen = (n) => (n.doc ? [n.rel] : n.medio ? n.medio.de : []);
+  const deNotaPrivada = tanPrivados(todas.flatMap((n) => [...origen(n), ...(n.imagenes || [])]), todas);
+  const oculto = (xs) => xs.length > 0 && (faltan || xs.some((x) => deNotaPrivada.has(sinAcentos(path.basename(x)))));
+  const notas = todas.map((n) => (oculto(origen(n)) ? { ...n, privada: true, secciones: [] } : oculto(n.imagenes || []) ? { ...n, secciones: n.secciones.filter((s) => !oculto(s.de || [])) } : n));
+  const leidos = new Map(notas.flatMap((n) => (n.medio && n.medio.bytes && !n.privada ? n.medio.de.map((x) => [deMedio(x, n.medio.bytes), n]) : [])));
   const porNombre = new Map();
   for (const n of notas) {
     const k = sinAcentos(path.basename(n.rel, '.md'));
@@ -1475,7 +1552,7 @@ function cargarIndice() {
   // También por su alias, si ninguna nota se llama así
   for (const n of notas) for (const a of n.privada || !n.fm.alias ? [] : n.fm.alias.split(', ')) if (!porNombre.has(sinAcentos(a))) porNombre.set(sinAcentos(a), n);
   if (cambios) STAMP++;
-  return { notas, porNombre, cambios, stamp: STAMP, faltan };
+  return { notas, porNombre, leidos, cambios, stamp: STAMP, faltan };
 }
 /** Los archivos que nombra alguna nota privada: ni se buscan ni se nombran. */
 const tanPrivados = (rutas, notas) => new Set(buscadorDeArchivos(rutas)(notas.flatMap((n) => (n.privada && n.nombra) || [])));
@@ -1664,9 +1741,9 @@ function invertido(idx) {
       agregar(s, t.concat(extra, extra), partes);
     }
     // Una nota sin texto propio (solo paneles, o recién creada) igual se encuentra por su nombre y resumen
-    if (!n.secciones.length) {
+    if (!n.secciones.length && !(n.fotos && !sinLeer(n, idx))) {
       const t = tokens(`${nombre} ${nombre} ${n.fm.resumen} ${n.fm.alias || ''} ${n.fm.tags} ${n.fm.clase}`);
-      if (t.length) agregar({ titulo: nombre, linea: 1, texto: n.fm.resumen || `(${sinLeer(n) ? `no se pudo leer: ${sinLeer(n)}` : `nota sin texto propio${n.fm.clase ? `, ${n.fm.clase}` : ''}`})` }, t);
+      if (t.length) agregar({ titulo: nombre, linea: 1, texto: n.fm.resumen || `(${sinLeer(n, idx) ? `no se pudo leer: ${sinLeer(n, idx)}${n.fotos ? `. Se lee ${comoLeerlo(n.rel)}` : ''}` : `nota sin texto propio${n.fm.clase ? `, ${n.fm.clase}` : ''}`})` }, t);
     }
   }
   const conTexto = docs.filter((d) => d.s.texto); // los títulos solos no cambian cuánto mide una sección normal
@@ -1944,7 +2021,7 @@ function textoEntero(n) {
 function convieneEntera(n, mostrado, deInmediato = 0) {
   const cuenta = cuentaDeSesion();
   const [gastado, veces] = (cuenta && cuenta.notas[n.rel]) || [0, 0];
-  const texto = (gastado || deInmediato) && !sinLeer(n) ? textoEntero(n) : '';
+  const texto = (gastado || deInmediato) && !n.fotos && !sinLeer(n) ? textoEntero(n) : '';
   // Si después de entregarla se sigue buscando en ella, quizá la conversación se resumió: va otra vez, pero cada vez más tarde
   const toca = texto && (texto.length <= deInmediato || (gastado && texto.length <= MAX_ENTERA && gastado + VUELTA >= texto.length * 2 ** veces));
   if (cuenta) {
@@ -2100,7 +2177,7 @@ function seccionesLlamadas(n, titulo) {
 }
 function seccion(ref, titulo) {
   const idx = cargarIndice();
-  const n = buscarNota(idx, ref);
+  const n = conSuTexto(idx, buscarNota(idx, ref), titulo);
   if (!n) return noEncuentro(idx, ref);
   if (n.privada) return `"${n.rel}" es privada: no sale de la bóveda.`;
   const linea = lineaDe(ref);
@@ -2109,7 +2186,7 @@ function seccion(ref, titulo) {
   // La que tiene esa línea; si no, la de más afuera: "Decisiones" es la del proyecto, no la que está dentro de "Pagos"
   const hondo = (x) => x.titulo.split(' > ').length;
   const s = (linea && calzan.filter((x) => x.linea <= linea).pop()) || calzan.reduce((a, b) => (a && hondo(a) <= hondo(b) ? a : b), undefined);
-  if (!s) return recortar(`${aviso(n)}"${n.rel}" no tiene una sección "${titulo}". ${n.secciones.length ? `Sus secciones:\n${conPartes(n).map((x) => `- ${x.titulo}${n.doc ? '' : ` (línea ${x.linea})`}`).join('\n')}` : sinLeer(n) ? `No se pudo leer: ${sinLeer(n)}.` : 'No tiene texto propio.'}\nPara ver qué notas contiene o enlaza, usa \`vecinos\` o \`explorar\`.`);
+  if (!s) return recortar(`${aviso(n)}"${n.rel}" no tiene una sección "${titulo}". ${n.secciones.length ? `${n.fotos && sinLeer(n, idx) ? `Tiene ${sinLeer(n, idx)}. Se leen ${comoLeerlo(n.rel)}. ` : ''}Sus secciones:\n${conPartes(n).map((x) => `- ${x.titulo}${n.doc ? '' : ` (línea ${x.linea})`}`).join('\n')}` : sinLeer(n, idx) ? `No se pudo leer: ${sinLeer(n, idx)}.${n.fotos ? ` Se lee ${comoLeerlo(n.rel)}.` : ''}` : 'No tiene texto propio.'}\nPara ver qué notas contiene o enlaza, usa \`vecinos\` o \`explorar\`.`);
   // Lo que no va en la respuesta se dice: un agente que no lo sabe cree que leyó todo
   const sigue = n.secciones[n.secciones.indexOf(s) + 1];
   const partes = conPartes(n).filter((x) => x.linea <= s.linea).pop()?.partes;
@@ -2143,11 +2220,11 @@ function conPartes(n) {
 }
 function esqueleto(ref) {
   const idx = cargarIndice();
-  const n = buscarNota(idx, ref);
+  const n = conSuTexto(idx, buscarNota(idx, ref));
   if (!n) return noEncuentro(idx, ref);
   if (n.privada) return `"${n.rel}" es privada: no sale de la bóveda.`;
   const fm = propiedadesDe(n);
-  const L = [`${aviso(n)}${n.rel} (${n.bytes} bytes, ~${tok(n.largo || n.bytes)} tokens si la abrieras entera)${n.omitida ? ` · No se pudo leer: ${n.omitida}.` : n.cortada ? ` · Es muy largo: solo leí los primeros ${MAX_TEXTO / 1e6} millones de caracteres.` : ''}`, ...fm.map((x) => `  ${x}`), 'Secciones:', ...conPartes(n).map((s) => `- ${s.titulo} (${n.doc ? '' : `línea ${s.linea}, `}${s.largo ? `${s.largo} caracteres${s.partes > 1 ? ` en ${s.partes} partes` : ''}` : 'solo el título'})`)];
+  const L = [`${aviso(n)}${n.rel} (${n.bytes} bytes, ~${tok(n.largo || n.bytes)} tokens si la abrieras entera)${n.omitida ? ` · No se pudo leer: ${n.omitida}.${n.fotos ? ` Se lee ${comoLeerlo(n.rel)}.` : ''}` : n.cortada ? ` · Es muy largo: solo leí los primeros ${MAX_TEXTO / 1e6} millones de caracteres.` : !n.fotos ? '' : sinLeer(n, idx) ? ` · Tiene ${sinLeer(n, idx)}. Se leen ${comoLeerlo(n.rel)}.` : ` · Las páginas ${rangos(n.fotos)} están escaneadas: su texto está en ${idx.leidos.get(deMedio(n.rel, n.bytes)).rel}.`}`, ...fm.map((x) => `  ${x}`), 'Secciones:', ...conPartes(n).map((s) => `- ${s.titulo} (${n.doc ? '' : `línea ${s.linea}, `}${s.largo ? `${s.largo} caracteres${s.partes > 1 ? ` en ${s.partes} partes` : ''}` : 'solo el título'})`)];
   // Las páginas que cuelgan de esta (padre: [[esta]]) se ven en Obsidian con un bloque base, que es código y no se indexa
   // Se muestran dos niveles, como un árbol de carpetas: área → colección → asignaturas
   const porPadre = new Map();
@@ -2306,10 +2383,13 @@ function imagenes() {
     const m = pag.match(new RegExp(`%%imagen ([0-9a-f]+) ${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}%%`));
     if (!m || m[1] !== huellaDe(x)) faltan.push(`- ${x}${m ? ' (cambió desde que se describió)' : ''}${(usadas.get(sinAcentos(path.basename(x))) || []).length ? ` · en ${[...new Set(usadas.get(sinAcentos(path.basename(x))))].slice(0, 3).join(', ')}` : ''}`);
   }
-  if (!faltan.length) return visibles.length ? `Las ${visibles.length} imágenes ya tienen descripción. Se encuentran con buscar.` : 'No hay imágenes que describir.';
-  return `${faltan.length} imagen(es) sin describir. Abre cada una, y guarda qué muestra y el texto que contiene: describir "<imagen>" "…"\n${faltan.slice(0, 25).join('\n')}${faltan.length > 25 ? `\n(y ${faltan.length - 25} más)` : ''}`;
+  const pdf = escaneados().filter((x) => x.faltan.length);
+  const tambien = pdf.length ? `\n${pdf.length} PDF escaneado(s) sin leer (con transcribir "<archivo>", sin gastar tokens):\n${listaPdf(pdf)}` : '';
+  if (!faltan.length) return (visibles.length ? `Las ${visibles.length} imágenes ya tienen descripción. Se encuentran con buscar.` : 'No hay imágenes que describir.') + tambien;
+  return `${faltan.length} imagen(es) sin describir. Abre cada una, y guarda qué muestra y el texto que contiene: describir "<imagen>" "…"\n${faltan.slice(0, 25).join('\n')}${faltan.length > 25 ? `\n(y ${faltan.length - 25} más)` : ''}${tambien}`;
 }
-function describir(ref, texto) {
+function describir(ref, texto, pagina) {
+  if (ES_PDF.test(String(ref || '').trim().replace(/\]\]$/, ''))) return describirPdf(ref, texto, pagina);
   const t = String(texto || '').replace(/%%/g, '').replace(/^\s*#+\s*/gm, '').trim();
   if (t.length < 15) throw new Error('Escribe qué muestra la imagen y el texto que contiene.');
   const { visibles } = imagenesDelVault();
@@ -2331,6 +2411,211 @@ function describir(ref, texto) {
   fs.writeFileSync(`${abs}.tmp`, partes.join(''));
   fs.renameSync(`${abs}.tmp`, abs);
   return `Guardado en ${IMAGENES}. Desde ahora "${path.basename(x)}" se encuentra con buscar.`;
+}
+// ───────────── PDF escaneados: los lee el equipo una vez, sin gastar tokens, y desde entonces se encuentran por texto, con la página ──────────
+const ES_PDF = /\.pdf$/i;
+const TIEMPO_LEER = Number(process.env.RAIZ_BOVEDA_LEER || 90); // segundos por vez: un agente corta un comando a los dos minutos. Lo leído queda guardado y la próxima vez sigue
+/** Los PDF del vault con páginas escaneadas y las que faltan por leer. Los de notas privadas ni se nombran. */
+function escaneados() {
+  const idx = cargarIndice();
+  return idx.notas.filter((n) => n.fotos && !n.privada).map((n) => ({ n, rel: n.rel, faltan: porTranscribir(n, idx) }));
+}
+const listaPdf = (xs) => `${xs.slice(0, 25).map((x) => `- ${x.rel} (${x.faltan.length} página${x.faltan.length > 1 ? 's' : ''})`).join('\n')}${xs.length > 25 ? `\n(y ${xs.length - 25} más)` : ''}`;
+// Windows trae un lector de PDF y uno de texto en imágenes. Entran por el entorno la ruta y las páginas; sale una línea por página, en base64
+// para que ninguna tilde dependa de la consola. Sin comillas dobles, que se pierden al pasar por la línea de comandos
+const LECTOR_WINDOWS = `
+$ErrorActionPreference = 'Stop'
+$fin = (Get-Date).AddSeconds([int]$env:RAIZ_SEGUNDOS)
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+$null = [Windows.Storage.Streams.InMemoryRandomAccessStream, Windows.Storage.Streams, ContentType = WindowsRuntime]
+$null = [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType = WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
+$null = [Windows.Globalization.Language, Windows.Globalization, ContentType = WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+$tareas = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 }
+$conValor = $tareas | Where-Object { $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*1' } | Select-Object -First 1
+$sinValor = $tareas | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } | Select-Object -First 1
+function Espera($x, $tipo) { $t = $conValor.MakeGenericMethod($tipo).Invoke($null, @($x)); $t.Wait(); $t.Result }
+$motor = [Windows.Media.Ocr.OcrEngine]
+if ($env:RAIZ_IDIOMA) { $ocr = $motor::TryCreateFromLanguage([Windows.Globalization.Language]::new($env:RAIZ_IDIOMA)) } else { $ocr = $motor::TryCreateFromUserProfileLanguages() }
+if (-not $ocr) { 'SIN IDIOMA'; exit 3 }
+$archivo = Espera ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:RAIZ_PDF)) ([Windows.Storage.StorageFile])
+$pdf = Espera ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($archivo)) ([Windows.Data.Pdf.PdfDocument])
+foreach ($n in $env:RAIZ_PAGINAS.Split(',')) {
+  $p = $pdf.GetPage([uint32]$n - 1)
+  $s = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
+  $o = New-Object Windows.Data.Pdf.PdfPageRenderOptions
+  $k = [Math]::Min([int]$env:RAIZ_LARGO, $motor::MaxImageDimension) / [Math]::Max($p.Size.Width, $p.Size.Height)
+  $o.DestinationWidth = [uint32]($p.Size.Width * $k)
+  $o.DestinationHeight = [uint32]($p.Size.Height * $k)
+  $sinValor.Invoke($null, @($p.RenderToStreamAsync($s, $o))).Wait()
+  $d = Espera ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $b = Espera ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $r = Espera ($ocr.RecognizeAsync($b)) ([Windows.Media.Ocr.OcrResult])
+  $t = ($r.Lines | ForEach-Object { $_.Text }) -join [char]10
+  $n + ' ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t))
+  $p.Dispose(); $s.Dispose()
+  if ((Get-Date) -gt $fin) { break }
+}`;
+const IDIOMAS = { es: 'spa', en: 'eng', pt: 'por', fr: 'fra', it: 'ita', de: 'deu', ca: 'cat' };
+const LARGO_FOTO = 3500; // píxeles del lado más largo: una hoja carta queda a 300 por pulgada y un afiche no llena la memoria
+/** { textos: Map(página → texto), con } de las páginas que alcanzó a leer, con lo que trae Windows o con Tesseract. Nada sale del equipo. */
+async function leerFotos(abs, paginas, idioma, segundos = TIEMPO_LEER) {
+  const os = require('os');
+  const correr = (p, args, { env, espera = segundos + 60 } = {}) =>
+    new Promise((listo) => {
+      require('child_process').execFile(p, args, { encoding: 'utf8', maxBuffer: 1e8, windowsHide: true, timeout: espera * 1000, env: { ...process.env, ...env } }, (error, stdout, stderr) => listo({ error, stdout, stderr }));
+    });
+  const porque = (r) => corto(String(r.stderr || r.stdout || (r.error && r.error.message) || '').trim().split('\n')[0], 200) || 'sin detalle';
+  const textos = new Map();
+  if (process.platform === 'win32' && !process.env.RAIZ_TESSERACT) {
+    const r = await correr(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', LECTOR_WINDOWS], { env: { RAIZ_PDF: abs, RAIZ_PAGINAS: paginas.join(','), RAIZ_IDIOMA: idioma || '', RAIZ_SEGUNDOS: String(segundos), RAIZ_LARGO: String(LARGO_FOTO) } });
+    for (const m of r.stdout.matchAll(/^(\d+) (\S*)\r?$/gm)) textos.set(Number(m[1]), Buffer.from(m[2], 'base64').toString('utf8'));
+    if (/SIN IDIOMA/.test(r.stdout)) throw new Error(`A Windows le falta el idioma${idioma ? ` "${idioma}"` : ''} para leer imágenes: Configuración > Hora e idioma > Idioma > Agregar un idioma, con "Reconocimiento óptico de caracteres".`);
+    if (!textos.size) throw new Error(`El lector de Windows no pudo con el archivo: ${porque(r)}.`);
+    return { textos, con: 'el lector de Windows' };
+  }
+  const tesseract = process.env.RAIZ_TESSERACT || 'tesseract';
+  const instalar = 'Falta un programa que lea imágenes en tu equipo sin subir nada. Instálalo una vez: `brew install tesseract tesseract-lang poppler` en Mac, `sudo apt install tesseract-ocr tesseract-ocr-spa poppler-utils` en Linux.';
+  const l = await correr(tesseract, ['--list-langs']);
+  if (l.error) throw new Error(instalar);
+  const hay = new Set(`${l.stdout}\n${l.stderr}`.split(/\s+/));
+  const pide = idioma ? [IDIOMAS[idioma] || idioma] : ['spa', 'eng'];
+  const lenguas = pide.filter((x) => hay.has(x));
+  if (!lenguas.length) throw new Error(`Tesseract no tiene el idioma "${pide[0]}": \`brew install tesseract-lang\` en Mac, \`sudo apt install tesseract-ocr-${pide[0]}\` en Linux.`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'boveda-pdf-'));
+  const fin = Date.now() + segundos * 1000;
+  const cola = [...paginas];
+  let fallo = '';
+  const lector = async () => {
+    // Al menos una página cada vez: si no, con poco tiempo no se avanzaría nunca
+    for (let p; !fallo && (p = cola.shift()); ) {
+      const foto = path.join(dir, String(p));
+      const a = await correr(process.env.RAIZ_PDFTOPPM || 'pdftoppm', ['-scale-to', String(LARGO_FOTO), '-gray', '-png', '-singlefile', '-f', String(p), '-l', String(p), abs, foto], { espera: 40 });
+      // Un hilo por página: con varias a la vez, los de Tesseract se estorban y tarda diez veces más
+      const b = a.error ? a : await correr(tesseract, [`${foto}.png`, '-', '-l', lenguas.join('+')], { espera: 40, env: { OMP_THREAD_LIMIT: '1' } });
+      if (!b.error) textos.set(p, b.stdout);
+      else if (b.error.killed) textos.set(p, ''); // una foto con miles de puntos: se dice que no se entiende, y se sigue con las demás
+      else fallo = b.error.code === 'ENOENT' ? instalar : `No se pudo leer la página ${p}: ${porque(b)}.`;
+      fs.rmSync(`${foto}.png`, { force: true });
+      if (Date.now() > fin) break;
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length - 1)) }, lector));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  if (!textos.size) throw new Error(fallo);
+  return { textos, con: 'Tesseract' };
+}
+/** El texto de una página listo para una nota: sin nada que Obsidian tome por un título, un comentario o un bloque de código. */
+const textoPagina = (t) =>
+  enParrafos(String(t || '')
+    .replace(/[\u0000-\u0008\u000b-\u001f\ufffd]/g, '')
+    .replace(/%%/g, '')
+    .replace(/(\p{Ll})[-¬]\n(\p{Ll})/gu, '$1$2')
+    .split('\n')
+    .map((l) => l.replace(/^\s*(?:#+\s*|`{3,}|~{3,})/, '').trim())
+    .filter((l) => /[\p{L}\p{N}]/u.test(l))
+    .join('\n')
+    .slice(0, 20000)
+    .normalize('NFC'));
+/** Casi nada parece una palabra: una foto, letra a mano, una página girada o en blanco. */
+function noSeLee(t) {
+  const xs = t.split(/\s+/).filter(Boolean);
+  return xs.filter((x) => /^\P{L}{0,2}\p{L}{3,}\P{L}{0,2}$/u.test(x)).length < Math.max(5, xs.length * 0.3);
+}
+/** Guarda el texto de esas páginas, cada una en su sección. Lo demás que haya en la nota no se toca, salvo lo leído de una versión anterior del archivo. */
+function guardarPaginas(n, paginas, con, desdeCero) {
+  const nombre = path.basename(n.rel);
+  const marca = `%%pdf ${n.bytes} ${n.rel}%%`;
+  const idx = cargarIndice();
+  const vivos = new Set(idx.notas.flatMap((x) => (x.doc ? [deMedio(x.rel, x.bytes)] : [])));
+  // La nota que quedó de un archivo que ya no está se aprovecha: es una versión anterior de este, u otro que borraste
+  const libre = (r) => {
+    const x = idx.notas.find((y) => y.rel === r);
+    return x ? x.medio && x.medio.bytes && !x.medio.de.some((y) => vivos.has(deMedio(y, x.medio.bytes))) : !fs.existsSync(path.join(RAIZ, r));
+  };
+  // Dos archivos con el mismo nombre en carpetas distintas: el segundo lleva la suya
+  const nombres = [notaDeAudio(n.rel), notaDeAudio(n.rel).replace(/\)\.md$/, `, ${path.basename(path.dirname(n.rel))}).md`)];
+  const rel = (idx.leidos.get(deMedio(n.rel, n.bytes)) || {}).rel || nombres.find(libre);
+  if (!rel) throw new Error(`${nombres[1]} ya existe y es de otro archivo.`);
+  const abs = path.join(RAIZ, rel);
+  const previa = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n') : '';
+  if (/^revisado:\s*(true|sí|si)\s*$/im.test(previa)) throw new Error(`${rel} está revisada por la persona: no la cambio.`);
+  const inicio = `---\ntipo: transcripcion\nresumen: ${JSON.stringify(`Texto de ${nombre}, que está escaneado`)}\n---\n# ${nombre}\n${marca}\n[[${n.rel}]]\nLeído con ${con}: puede tener errores en nombres y cifras.\n\n`;
+  const numero = (x) => Number((x.match(/^## Página (\d+)\s*$/m) || [])[1]);
+  let partes = previa ? previa.split(/^(?=## )/m) : [inicio];
+  const otro = previa && Number(previa.match(/^%%pdf (\d+)/m)[1]) !== n.bytes;
+  if ((otro || desdeCero) && partes.some(numero)) {
+    // Puede ser el único texto que quedaba de un archivo borrado: va a la papelera de Obsidian, no se pierde
+    let copia = '';
+    for (let i = 1; !copia || fs.existsSync(copia); i++) copia = path.join(RAIZ, '.trash', path.basename(rel).replace(/\.md$/, i > 1 ? ` ${i}.md` : '.md'));
+    fs.mkdirSync(path.dirname(copia), { recursive: true });
+    fs.copyFileSync(abs, copia);
+    partes = partes.filter((x) => !numero(x));
+  }
+  if (previa) partes[0] = partes[0].replace(/^%%pdf .+%%\s*$/m, () => marca).replace(/^\[\[.+\]\]$/m, () => `[[${n.rel}]]`);
+  for (const [p, t] of [...paginas].sort((a, b) => a[0] - b[0])) {
+    const nueva = `## Página ${p}\n${t || '(sin texto)'}\n\n`;
+    const i = partes.findIndex((x) => numero(x) === p);
+    const j = partes.findIndex((x) => numero(x) > p);
+    if (i > -1) partes[i] = nueva;
+    else partes.splice(j > -1 ? j : partes.length, 0, nueva);
+  }
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(`${abs}.tmp`, partes.map((x) => x.replace(/\n*$/, '\n')).join('\n'));
+  fs.renameSync(`${abs}.tmp`, abs);
+  return rel;
+}
+/** El PDF que nombra la persona o el agente, entre los que puede ver. */
+function cualPdf(ref) {
+  const r = String(ref || '').trim().replace(/^!?\[\[|\]\]$/g, '').replace(/\\/g, '/');
+  const xs = cargarIndice().notas.filter((n) => n.doc && ES_PDF.test(n.rel) && !n.privada && (n.rel === r || sinAcentos(path.basename(n.rel)) === sinAcentos(r)));
+  const n = xs.find((x) => x.rel === r) || xs[0];
+  if (!n) throw new Error(`No encuentro "${r}" en el vault, o pertenece a una nota privada.`);
+  if (xs.length > 1 && n.rel !== r) throw new Error(`Hay varios con ese nombre: ${xs.map((x) => x.rel).join(', ')}. Usa la ruta.`);
+  return n;
+}
+async function transcribirPdf(ref, { idioma, rehacer } = {}) {
+  const n = cualPdf(ref);
+  const nombre = path.basename(n.rel);
+  if (!n.fotos) throw new Error(n.omitida ? `${n.rel}: ${n.omitida}.` : `${n.rel} ya tiene texto: buscar lo encuentra.`);
+  if (!/^[\w-]*$/.test(String(idioma || ''))) throw new Error('Idioma no válido.');
+  const paginas = rehacer ? n.fotos : porTranscribir(n, cargarIndice());
+  if (!paginas.length) return `Ya está leído: ${(cargarIndice().leidos.get(deMedio(n.rel, n.bytes)) || {}).rel}. Para repetirlo: --rehacer.`;
+  const mirar = (p) => `describir "${nombre}" --pagina ${p} "el texto, tal cual"`;
+  let leido;
+  try {
+    leido = await leerFotos(path.join(RAIZ, n.rel), paginas, idioma);
+  } catch (e) {
+    throw new Error(`${e.message}\nO míralo tú, página por página (${rangos(paginas)}), y guarda lo que dice: ${mirar(paginas[0])}`);
+  }
+  const textos = new Map([...leido.textos].sort((a, b) => a[0] - b[0]).map(([p, t]) => [p, textoPagina(t)]));
+  const rel = guardarPaginas(n, textos, leido.con, rehacer);
+  const quedan = paginas.filter((p) => !textos.has(p));
+  const malas = [...textos].filter(([, t]) => noSeLee(t)).map(([p]) => p);
+  const muestra = [...textos.values()].find((t) => !noSeLee(t)) || '';
+  return [
+    `Guardado en ${rel}: ${textos.size} página(s), con ${leido.con}. Desde ahora se encuentra con buscar, con la página.`,
+    quedan.length && `Falta${quedan.length > 1 ? 'n' : ''} ${quedan.length} de ${n.fotos.length}: repite el comando${rehacer ? ', sin --rehacer,' : ''} para seguir.`,
+    muestra && `Empieza: "${corto(muestra.replace(/\s+/g, ' '), 160)}"`,
+    malas.length && `Casi sin texto que se entienda: ${malas.length > 1 ? 'páginas' : 'página'} ${rangos(malas)}. Si importa${malas.length > 1 ? 'n' : ''}, mírala${malas.length > 1 ? 's' : ''} tú y guarda lo que dice${malas.length > 1 ? 'n' : ''}: ${mirar(malas[0])}`,
+  ].filter(Boolean).join('\n');
+}
+/** Lo que la IA leyó en una o varias páginas: con --pagina, o con "## Página 3" antes de cada una. */
+function describirPdf(ref, texto, pagina) {
+  const n = cualPdf(ref);
+  const partes = String(texto || '').split(/^#{1,6}[ \t]*Página[ \t]+(\d+)[^\n]*$/gimu);
+  const una = Number(pagina) || (n.fotos || []).length === 1 && n.fotos[0];
+  const textos = new Map(partes.length > 1 ? partes.slice(1).flatMap((x, i, xs) => (i % 2 ? [] : [[Number(x), textoPagina(xs[i + 1])]])) : una ? [[una, textoPagina(partes[0])]] : []);
+  if (!textos.size) throw new Error('¿De qué página? Agrega --pagina 3, o escribe "## Página 3" antes del texto de cada una.');
+  if ([...textos.values()].some((t) => t.length < 15)) throw new Error('Escribe el texto de la página, tal cual.');
+  const rel = guardarPaginas(n, textos, 'una IA');
+  const quedan = (n.fotos || []).filter((p) => !textos.has(p) && porTranscribir(n, cargarIndice()).includes(p));
+  return `Guardado en ${rel}. Desde ahora se encuentra con buscar, con la página.${quedan.length ? ` Faltan: ${rangos(quedan)}.` : ''}`;
 }
 // ───────────── Audio y video: se transcriben una vez en este equipo y desde entonces se encuentran por texto, con el minuto ──────────
 const TRANSCRIPCIONES = '13 Wiki/Transcripciones';
@@ -2355,12 +2640,18 @@ function leerSubtitulos(txt) {
 }
 const notaDeAudio = (rel) => `${TRANSCRIPCIONES}/${path.basename(rel).replace(/\.(\w+)$/, ' ($1)')}.md`;
 function transcribir({ audio, modelo, idioma, rehacer } = {}) {
+  if (ES_PDF.test(String(audio || '').trim().replace(/\]\]$/, ''))) return transcribirPdf(audio, { idioma, rehacer });
   const todos = audiosDelVault();
   const r = String(audio || '').trim().replace(/^!?\[\[|\]\]$/g, '').replace(/\\/g, '/');
   const hecho = (x) => fs.existsSync(path.join(RAIZ, notaDeAudio(x)));
   if (!r) {
     const faltan = todos.filter((x) => !hecho(x));
-    return faltan.length ? `${faltan.length} sin transcribir (transcribir "<archivo>"):\n${faltan.slice(0, 25).map((x) => `- ${x}`).join('\n')}${faltan.length > 25 ? `\n(y ${faltan.length - 25} más)` : ''}` : todos.length ? `Los ${todos.length} audios y videos ya están transcritos.` : 'No hay audios ni videos en el vault.';
+    const pdf = escaneados();
+    const sinTexto = pdf.filter((x) => x.faltan.length);
+    const L = [];
+    if (faltan.length) L.push(`${faltan.length} sin transcribir (transcribir "<archivo>"):`, ...faltan.slice(0, 25).map((x) => `- ${x}`), ...(faltan.length > 25 ? [`(y ${faltan.length - 25} más)`] : []));
+    if (sinTexto.length) L.push(`${sinTexto.length} PDF escaneado(s) sin leer (transcribir "<archivo>"):`, listaPdf(sinTexto));
+    return L.join('\n') || (todos.length || pdf.length ? `Los ${todos.length + pdf.length} archivos con audio o escaneados ya tienen su texto.` : 'No hay audio, video ni PDF escaneados.');
   }
   const cual = todos.filter((x) => x === r || sinAcentos(path.basename(x)) === sinAcentos(r));
   if (!cual.length) throw new Error(`No encuentro "${r}" en el vault, o pertenece a una nota privada.`);
@@ -3479,34 +3770,16 @@ function ganchoPedido(e) {
   const visto = leerJson(VISTO) || {};
   const clave = e.session_id || '';
   const ya = new Set(visto[clave] || []);
-  const L = [];
   let aviso2 = '';
   let entero = false; // la respuesta exacta a lo que pregunta: no se recorta como el resto
   const largo = completo.length > 400; // un error pegado nombra de todo
-  const p = buscarProyecto(cargarIndice(), nombre);
-  const pr = p && path.basename(p.rel, '.md');
-  if (pr) {
-    const items = recuerdosDe(pr);
-    const puntos = puntuarRecuerdos(items, pedido);
-    const orden = items.map((m) => ({ m, s: puntos(m) * ((m.fallos || 0) > (m.utiles || 0) ? 0.4 : 1) })).filter((x) => x.s && x.m.van > 1).sort((a, b) => b.s - a.s);
-    const cerca = nuevosAntes(orden.filter((x) => x.s >= orden[0].s * 0.35).slice(0, 24).map((x) => x.m));
-    const xs = cerca.filter((m) => !ya.has(m.id));
-    const muchos = items.length > MUCHOS;
-    // Un error pegado, o un tema del que ningún recuerdo habla: solo unos pocos, por si acaso
-    const pocos = largo || (muchos && puntos.conoce < 0.5);
-    const { enteras, breves } = pocos ? { enteras: xs.slice(0, 5).map((m) => lineaRecuerdo(m, { pr })), breves: [] } : repartirRecuerdos(xs, muchos ? 1500 : 2400, (m) => lineaRecuerdo(m, { pr }));
-    if (enteras.length) L.push('Decisiones y errores anteriores que quizá toca (ignora lo que no venga al caso):', ...enteras);
-    if (breves.length) L.push('También (enteros: `memoria ver <id> <id>`):', ...breves);
-    for (const m of xs.slice(0, enteras.length)) ya.add(m.id);
-    if (L.some((l) => l.includes('⚠ POR REVISAR'))) L.push(AVISO_REVISAR);
-    // Con muchos recuerdos, el que decide puede estar escrito con otras palabras. Se pide una vez por tema, no en cada mensaje
-    if (muchos && !largo && xs.length * 2 >= cerca.length) aviso2 = `Hay ${items.length} recuerdos y estos son los que más se parecen a tus palabras, pero la regla que manda suele estar escrita con otras. Salvo que solo pregunten por el código o sea un cambio trivial, antes de responder ejecuta UNA vez \`node ${PUENTE} memoria mas "8 a 14 sinónimos y términos formales de lo pedido" --de ${(clave.match(/^[\w-]{6}/) || ['x'])[0]}\`: trae solo los que faltan. Aplica la regla que corresponda y dila.`;
-  }
+  const C = [];
+  let hallado = [];
   const r = repoDe(dir);
   if (r) {
     if (PIDE_PANORAMA.test(pedido)) {
       const t = partesCodigo(r.raiz, 1600);
-      if (t) L.push(t);
+      if (t) C.push(t);
     } else {
       const llano = sinAcentos(pedido);
       const camino = !largo && PIDE_CAMINO.test(llano) && cadenaPedida(r.raiz, nombradas(r.raiz, pedido, PIDE_CAMINO, 2));
@@ -3521,14 +3794,43 @@ function ganchoPedido(e) {
       }
       entero = Boolean(camino || (pide && suyas.length));
       // Se dice antes de la lista, y así de claro: si no, la IA la vuelve a buscar con grep y gasta el doble
-      if (entero && exacto.every((t) => t.includes(COMPROBADO))) L.push(`RESPUESTA YA COMPROBADA, recién calculada sobre el código actual${exacto.some((t) => t.includes(MENOS)) ? ', menos lo que dice "posible"' : ''}: contesta con esto, sin usar herramientas para repetirlo.`);
-      L.push(...exacto);
-      const hallado = suyas.length || camino ? [] : buscarCodigo(r.raiz, completo, largo ? 8 : 5);
-      const xs = hallado.filter((c) => hallado[0].van > 1 && c.sc >= hallado[0].sc * 0.5 && !ya.has(`${c.archivo}:${c.nombre}`));
-      if (xs.length) L.push(`Código que más se le parece (línea y función ← quién la usa${porLeer(r.raiz) ? `; ${porLeer(r.raiz)}` : ''}):`, ...lineasCodigo(xs));
+      if (entero && exacto.every((t) => t.includes(COMPROBADO))) C.push(`RESPUESTA YA COMPROBADA, recién calculada sobre el código actual${exacto.some((t) => t.includes(MENOS)) ? ', menos lo que dice "posible"' : ''}: contesta con esto, sin usar herramientas para repetirlo.`);
+      C.push(...exacto);
+      hallado = suyas.length || camino ? [] : buscarCodigo(r.raiz, completo, largo ? 8 : 5);
+      // Con una sola palabra que calce es casualidad, salvo que pregunten por una función o un archivo
+      const viene = hallado.length > 0 && (hallado[0].van > 1 || (!largo && PREGUNTA_DONDE.test(pedido) && DE_CODIGO.test(pedido)));
+      const xs = hallado.filter((c) => viene && c.sc >= hallado[0].sc * 0.5 && !ya.has(`${c.archivo}:${c.nombre}`));
+      // Con una candidata muy por encima de las demás, la lista acierta casi siempre: otra búsqueda sobra. Con un empate hay que mirar
+      const clara = !largo && xs[0] === hallado[0] && !(hallado[1] && hallado[1].sc > hallado[0].sc * 0.9) && !porLeer(r.raiz) && PREGUNTA_DONDE.test(pedido);
+      if (xs.length) C.push(`Código que más se le parece, leído recién (línea y función · qué dice de sí misma ← quién la usa${porLeer(r.raiz) ? `; ${porLeer(r.raiz)}` : ''})${clara ? '. Si una es la que preguntan, contesta con esa línea, sin buscarla otra vez' : ''}:`, ...lineasCodigo(xs, r.raiz));
       for (const c of xs) ya.add(`${c.archivo}:${c.nombre}`);
     }
   }
+  const L = [];
+  const p = buscarProyecto(cargarIndice(), nombre);
+  const pr = p && path.basename(p.rel, '.md');
+  if (pr) {
+    const items = recuerdosDe(pr);
+    // Quién la usa, cómo se llega o dónde está: lo contesta el código. De la memoria va solo lo que habla de lo mismo
+    const preguntaCodigo = !largo && (entero || (hallado.length > 0 && PREGUNTA_DONDE.test(pedido) && DE_CODIGO.test(pedido) && !PIDE_CAMBIO.test(pedido)));
+    const puntos = puntuarRecuerdos(items, preguntaCodigo ? sinRodeos(pedido) : pedido);
+    const minimo = largo ? 3 : preguntaCodigo ? 2 : 0; // palabras en común, además del significado
+    const orden = items.map((m) => ({ m, s: puntos(m) * ((m.fallos || 0) > (m.utiles || 0) ? 0.4 : 1) })).filter((x) => x.s && x.m.van > 1 && x.m.iguales >= minimo).sort((a, b) => b.s - a.s);
+    const cerca = nuevosAntes(orden.filter((x) => x.s >= orden[0].s * 0.35).slice(0, 24).map((x) => x.m));
+    const xs = cerca.filter((m) => !ya.has(m.id));
+    const muchos = items.length > MUCHOS;
+    // Un error pegado, o un tema del que ningún recuerdo habla: solo unos pocos, por si acaso
+    const pocos = largo || preguntaCodigo || (muchos && puntos.conoce < 0.5);
+    const { enteras, breves } = pocos ? { enteras: xs.slice(0, preguntaCodigo ? 2 : 5).map((m) => lineaRecuerdo(m, { pr })), breves: [] } : repartirRecuerdos(xs, muchos ? 1500 : 2400, (m) => lineaRecuerdo(m, { pr }));
+    if (enteras.length) L.push('Decisiones y errores anteriores que quizá toca (ignora lo que no venga al caso):', ...enteras);
+    if (breves.length) L.push('También (enteros: `memoria ver <id> <id>`):', ...breves);
+    for (const m of xs.slice(0, enteras.length)) ya.add(m.id);
+    if (L.some((l) => l.includes('⚠ POR REVISAR'))) L.push(AVISO_REVISAR);
+    // Con muchos recuerdos, el que decide puede estar escrito con otras palabras. Se pide una vez por tema, no en cada mensaje,
+    // y no si la memoria casi no conoce las palabras del mensaje: habla de otra cosa
+    if (muchos && !largo && !preguntaCodigo && puntos.conoce >= 0.25 && xs.length * 2 >= cerca.length) aviso2 = `Hay ${items.length} recuerdos y estos son los que más se parecen a tus palabras, pero la regla que manda suele estar escrita con otras. Salvo que solo pregunten por el código o sea un cambio trivial, antes de responder ejecuta UNA vez \`node ${PUENTE} memoria mas "8 a 14 sinónimos y términos formales de lo pedido" --de ${(clave.match(/^[\w-]{6}/) || ['x'])[0]}\`: trae solo los que faltan. Aplica la regla que corresponda y dila.`;
+  }
+  L.push(...C);
   if (!L.length && !aviso2) return '';
   anotarVisto(clave, ya, pedido);
   const additionalContext = `${recortar(`Del vault, para este mensaje:\n${L.join('\n')}`, entero ? 9000 : 3600)}${aviso2 ? `\n${aviso2}` : ''}`;
@@ -3732,7 +4034,7 @@ function compactarMemoria() {
       return 'No hay memoria todavía.';
     }
     const antes = leerJsonl(abs).length;
-    const items = [...recuerdos().values()].map(({ k, pal, van, ...m }) => m); // sin lo que se calcula al buscar
+    const items = [...recuerdos().values()].map(({ k, pal, van, iguales, ...m }) => m); // sin lo que se calcula al buscar
     respaldar(abs, 'memoria.jsonl');
     const tmp = `${abs}.boveda-tmp`;
     fs.writeFileSync(tmp, items.map((m) => JSON.stringify(m)).join('\n') + (items.length ? '\n' : ''));
@@ -5023,6 +5325,29 @@ const GLOSARIO = [
   'rapido velocidad rendimiento:fast speed performance|caer cae caida:crash down outage|horario agenda:schedule|panel tablero:dashboard panel|integracion integrar:integration integrate',
   'diseño maqueta:design layout|galeria carrusel:gallery carousel|documento:document|tienda negocio:store shop|repetir repetido duplicado:duplicate repeat|migracion migrar:migration migrate',
   'serializar:serialize|completar completa autocompletar:complete completion|sugerir sugiere sugerencia:suggest suggestion|ejemplo:example|version:version|hash:hash',
+  'hermano hermana:sibling|digito:digit|booleano:boolean bool|verdadero cierto:true|falso:false|nulo:null none nil|conjunto:set|diccionario:dictionary dict|indexar indexa:index',
+  'posicion:position|puntero:pointer|referencia:reference ref|disco:disk|insertar inserta:insert|establecer establece fijar fija:set|poner pone:put set|multiplicar multiplica:multiply',
+  'parsear parsea:parse|terminar termina finalizar finaliza:end finish|dormir duerme:sleep|despertar despierta:wake|descifrar descifra:decrypt|semilla:seed|traza:trace',
+  'depurar depura depuracion depurador:debug debugger|consola:console|atributo:attribute attr|propiedad:property|constante:constant const|estatico:static|dinamico:dynamic',
+  'abstracto:abstract|interfaz:interface|implementar implementa implementacion:implement|renombrar renombra:rename|invertir invierte inverso:reverse invert|rotar rota:rotate',
+  'distancia:distance|mediana:median|varianza:variance|interseccion:intersection|subconjunto:subset|emparejar emparejamiento:match pair|comunidad:community|ponderado:weighted',
+  'cerrojo candado:lock|semaforo:semaphore|oyente:listener|promesa:promise|asincrono:async|sincrono:sync|temporizador:timer|reloj:clock|bufer:buffer|fragmento trozo pedazo:chunk fragment',
+  'renderizar renderiza:render|icono:icon|casilla:checkbox|desplegable:dropdown select|pestaña:tab|arrastrar arrastra:drag|desplazar desplaza desplazamiento:scroll shift offset',
+  'pulsar pulsa:press click|tecla:key|teclado:keyboard|raton:mouse|foco enfocar:focus|proveedor:provider supplier|suscripcion:subscription|perfil:profile|turno:turn shift',
+  'ubicacion:location|coordenada:coordinate|esquema:schema|transaccion:transaction|restaurar restaura:restore|sincronizar sincroniza sincronizacion:sync synchronize',
+  'compilar compila compilacion:compile|empaquetar empaqueta:bundle package|instalar instala instalacion:install|dependencia:dependency|subcomando:subcommand|comodin:wildcard',
+  'comilla:quote|mayuscula:uppercase upper capital|minuscula:lowercase lower|tilde acento:accent|mascara:mask|signo:sign|truncar trunca:truncate|probabilidad:probability',
+  'entrenar entrena entrenamiento:train|modelo:model|capa:layer|gradiente:gradient|perdida:loss|predecir predice prediccion:predict|origen:origin source|destino:target destination',
+  'subproceso:subprocess thread|recargar recarga recargador:reload|marcador:marker bookmark placeholder|ancla:anchor|umbral:threshold|cuota:quota|tasa:rate|interrumpir interrumpe interrupcion:interrupt',
+  'dominio:domain|protocolo:protocol|certificado:certificate cert|confianza confiable confiar:trust|malicioso:malicious|inyectar inyecta inyeccion:inject|desinfectar sanear:sanitize|puente:bridge',
+  'descomprimir descomprime:decompress unzip|incrustar incrusta:embed|excluir excluye:exclude|izquierda izquierdo:left|derecha derecho:right|arriba superior:top up upper|abajo inferior:bottom down lower',
+  'centro centrar centra:center|sombra:shadow|opacidad transparencia:opacity transparency|resaltar resalta:highlight|seleccionar selecciona seleccion:select|desbloquear desbloquea:unlock',
+  'prohibir prohibe prohibido:forbid forbidden|confirmar confirma confirmacion:confirm|deshacer deshace:undo|rehacer rehace:redo|historial:history|reciente:recent|favorito:favorite',
+  'compartir comparte:share|invitar invita invitacion:invite|seguir sigue seguidor:follow|evaluar evalua evaluacion:evaluate eval|medir mide medicion:measure|metrica:metric',
+  'optimizar optimiza optimizacion:optimize|reducir reduce reduccion:reduce|aumentar aumenta incrementar incrementa:increase increment|disminuir disminuye decrementar decrementa:decrease decrement',
+  'inicializar inicializa:initialize init|reservar reserva:reserve allocate booking|miembro:member|empresa compañia:company|organizacion:organization|contacto:contact|calle:street|ciudad:city|pais:country',
+  'codigo:code|parentesis:parenthesis|corchete:bracket|ecuacion:equation|potencia:power|logaritmo:logarithm|angulo:angle|radio:radius|superficie:surface|perimetro:perimeter|lado:side|vertice:vertex',
+  'esquina:corner|curva:curve|muestra muestreo:sample|señal:signal|primo:prime|oculto:hidden hide|recorrido:traversal path|corte cortar corta:cut',
 ].join('|');
 /** Quita la terminación para que cobro, cobrar, cobra y cobrando sean la misma palabra. */
 const raizEspanola = (t) => sinAcentos(t).replace(/(?<=.{2}[lnrdjz])es$/, '').replace(/(?<=.{3})(amientos?|imientos?|aciones|acion|iciones|icion|ando|iendo|ad[oa]s?|id[oa]s?|aron|ieron|aban?|[aei]ran?|[aei]r|[aei]n|[aeo]s|[aeo]|s)$/, '');
@@ -5040,6 +5365,12 @@ function enIngles(palabra) {
   }
   return EN_INGLES.get(raizEspanola(palabra)) || [];
 }
+/** Muchas palabras técnicas son la misma en los dos idiomas: "excentricidad" y "eccentricity", "parámetro" y "parameter". Las escribe igual. */
+const formaComun = (p) => [
+  [/ph/g, 'f'], [/th/g, 't'], [/y/g, 'i'], [/xc(?=[ei])/g, 'c'], [/[cq]u(?=en)|ch|ck|qu(?=[ei])|[kq]/g, 'c'], [/xion/, 'cion'], [/^e(?=s[bcdfglmnpqt])/, ''], [/(.)\1/g, '$1'],
+  [/s$/, ''], [/(?:mente|li)$/, ''], [/c?[ct]ione?$/, 'ct'], [/i[dt](?:ad|i)e?$/, 'it'], [/[ae]nc(?:ia|i|e)$/, 'nc'], [/i[sz](?:a[ct](?:e|ion)?|ador|adora|ar|ad[oa]|er|e|a|o)$/, 'iz'],
+  [/ic(?:al|o|a)$/, 'ic'], [/ou$/, 'o'], [/(?:er|um|u[sm])$/, (x) => (x === 'er' ? 'r' : '')], [/(?:ador|ator|ad[oa]|ar|ate?|or)$/, ''], [/[aeiou]+$/, ''],
+].reduce((x, [re, por]) => x.replace(re, por), sinAcentos(p));
 const PARECE_INGLES = /\b(the|of|to|is|are|and|with|for|from|if|when|that|this|an|by|it|its|be|or|on|in|into|as|which|whether|how|where|what)\b/i;
 /** Lo que se dice al pedir algo, pero no dice de qué trata. */
 const DE_PEDIR = new Set('oye haz hacer hazlo mete meter pon poner ponle quiero quiere necesito necesita puedes podemos podria deja dejar arregla arreglalo arreglar revisa revisalo revisar ajusta ajustalo ajustar ajustamos agrega agregar cambia cambiar mejora mejorar implementa implementar crea crear favor ahora sale salga salgan hoy cuando porque dice ver vea esta este esto aca ahi asi solo bien mal algo cosa'.split(' ').map((t) => raizEspanola(t)));
@@ -5061,6 +5392,7 @@ function raices(p) {
   if (!r) RAICES.set(p, (r = [raizEspanola(p), raizInglesa(raizDe(p))]));
   return r;
 }
+const LARGO_RECUERDO = 40; // palabras distintas; un recuerdo de una o dos frases tiene unas 14
 /**
  * Puntúa recuerdos contra una tarea. Cada palabra de la tarea vale por la que mejor calce en el recuerdo: ella misma, otra forma
  * ("cobrar", "cobro"), su traducción o una de significado cercano. Además cuenta el parecido del recuerdo entero.
@@ -5081,8 +5413,10 @@ function puntuarRecuerdos(items, consulta) {
   const prom = largos.reduce((x, y) => x + y, 0) / N || 1;
   const idf = (n) => Math.log(1 + (N - n + 0.5) / (n + 0.5));
   const vocab = [...post].map(([w, l]) => ({ w, l, r: raices(w), id: sig ? sig.id(w) : -1, x: idf(l.length / 2) }));
+  const diluye = largos.map((l) => 1 + Math.max(0, l - LARGO_RECUERDO) / LARGO_RECUERDO); // un texto largo habla de todo: calza más sin responder mejor
   const puntos = new Float64Array(items.length);
   const van = new Uint8Array(items.length);
+  const iguales = new Uint8Array(items.length); // sin contar las que solo se parecen por su significado
   const qv = sig && new Float32Array(sig.dim);
   const suma = (v, o, u, x) => {
     for (let j = 0; j < u.length; j++) v[o + j] += x * u[j];
@@ -5100,25 +5434,29 @@ function puntuarRecuerdos(items, consulta) {
     const calzan = [];
     for (const v of vocab) {
       const misma = v.w === w || v.r[0] === es || v.r[1] === en;
-      let c = misma ? 1 : trad.has(v.r[1]) ? 0.5 : 0;
+      const literal = misma || trad.has(v.r[1]);
+      let c = misma ? 1 : literal ? 0.5 : 0;
       if (!misma && id > -1 && v.id > -1) {
         const x = sig.parecido(id, v.id);
         if (x >= 0.4) c = Math.max(c, x ** 1.5);
       }
       if (misma) df = Math.min(N, df + v.l.length / 2);
-      if (c) calzan.push([v, c, misma]);
+      if (c) calzan.push([v, c, misma, literal]);
     }
     if (df) conocidas++;
     const propia = idf(df);
     const mejor = new Map();
-    for (const [v, c, misma] of calzan) {
+    const estan = new Set();
+    for (const [v, c, misma, literal] of calzan) {
       const peso = comun * c * (misma ? propia : df ? Math.min(v.x, propia) : v.x);
       for (let k = 0; k < v.l.length; k += 2) {
+        if (literal) estan.add(v.l[k]);
         const x = (peso * v.l[k + 1] * 1.6) / (v.l[k + 1] + 0.6 * (0.9 + (0.1 * largos[v.l[k]]) / prom));
         const y = mejor.get(v.l[k]);
         if (!y || x > y[0]) mejor.set(v.l[k], [x, c]);
       }
     }
+    if (!/^\d{1,2}$/.test(w)) for (const i of estan) iguales[i]++; // el 21 de "index.js:21:9" calza con cualquier 21
     for (const [i, [x, c]] of mejor) {
       puntos[i] += x;
       if (c >= 0.35) van[i]++;
@@ -5126,7 +5464,7 @@ function puntuarRecuerdos(items, consulta) {
     if (id > -1) suma(qv, 0, sig.fila(id), comun * idf(df || 2));
   }
   let tope = 0;
-  for (let i = 0; i < puntos.length; i++) if ((puntos[i] *= 1 + 0.3 * Math.max(0, van[i] - 1)) > tope) tope = puntos[i];
+  for (let i = 0; i < puntos.length; i++) if ((puntos[i] *= (1 + 0.3 * Math.max(0, van[i] - 1)) / diluye[i]) > tope) tope = puntos[i];
   if (sig && tope) {
     const d = sig.dim;
     const M = new Float32Array(items.length * d);
@@ -5138,7 +5476,7 @@ function puntuarRecuerdos(items, consulta) {
       puntos[i] += 0.7 * tope * Math.max(0, sig.punto(qv, v) / (nq * largo(v)));
     }
   }
-  const de = new Map(items.map((m, i) => ((m.van = van[i]), [m, puntos[i]])));
+  const de = new Map(items.map((m, i) => (Object.assign(m, { van: van[i], iguales: iguales[i] }), [m, puntos[i]])));
   return Object.assign((m) => de.get(m) || 0, { conoce: conocidas / (vistas.size || 1) }); // qué parte de sus palabras sale en algún recuerdo
 }
 /** Qué parte de sus palabras comparten dos recuerdos, de 0 a 1. */
@@ -5186,12 +5524,42 @@ function pistasDe(texto) {
   }
   return { traza: traza.slice(-40), rutas: [...rutas].slice(0, 40), modulos, nombres };
 }
+// "¿En qué archivo está la función que valida el cupón?": solo "valida el cupón" dice qué se busca. Lo demás ("archivo", "línea") sale en cualquier código y confunde
+const [COSA, PEDIR, DEL_REPO] = [
+  'funci[oó]n(?:es)?|func|m[eé]todos?|rutinas?|c[oó]digo|archivos?|ficheros?|l[ií]neas?|partes?|m[oó]dulos?|nombres?|path|ruta|ubicaci[oó]n|l[oó]gica|lugar(?:es)?|sitios?|cosas?|pedazo|trozo|functions?|methods?|files?|filename|lines?|code(?:base)?|modules?|names?|location|logic|routines?|piece|bit|thing|stuff|place|spot|implementation',
+  'busc(?:a|á|ar|ame|áme|alo)|encuentr(?:a|ame)|encontr(?:á|ar|ame|áme)|ub[ií]c(?:a|á|ar|ame|áme)|localiz(?:a|á|ar|ame)|mu[eé]str(?:a|ame)|mostr(?:á|ar|ame|áme)|d[aeé]me|d[ií]me|dec[ií]me|p[aá]same|ind[ií]ca(?:me)?|f[ií]jate|necesito|quiero|solo|show|find|locate|tell|give|point|get|need|grep|search|look(?:ing)?|jump|take|open|resp[oó]nd[ea](?:me)?|cont[eé]sta(?:me)?|c[ií]ta(?:me)?|answer|reply|respond|cite',
+  '(?:en|de|del|of|in|from|inside)\\s+(?:(?:el|la|los|este|mi|the|this|our|my)\\s+)?(?:c[oó]digo|repo(?:sitorio|sitory)?|proyecto|app|codebase|code|project|here)',
+].map((x) => `(?:${x})`);
+const RODEOS = [
+  // qué función, en qué parte del código, cuál es el nombre del archivo, which file
+  [`(?:(?:en|in|de)\\s+)?(?:qu[eé]|cu[aá]l(?:es)?|which|what|alg[uú]na?|ning[uú]na?|any|(?:cu[aá]l(?:es)?\\s+(?:es|son)|what(?:['’]?s|\\s+is))(?:\\s+(?:la|el|the))?)\\s+${COSA}(?:\\s+(?:de|del|of)(?:\\s+(?:la|el|the))?\\s+${COSA})?`, '\0'],
+  // la función que, la línea donde, el código encargado de, the code that. Solo la primera: en "la que sube el archivo que elijo", el archivo importa
+  [`(?:(?:la|el|las|los|lo|una?|the|a|some)\\s+)?${COSA}(?:\\s+(?:de|del|of|con|with|y|and)(?:\\s+(?:la|el|the))?\\s+${COSA})*\\s*(?:que|q|donde|that|which|where|encargad[ao]s?\\s+de|responsables?\\s+de|responsible\\s+for|in\\s+charge\\s+of)`, '\0', 'iu'],
+  // …y dime el archivo y la línea. Responde con archivo:línea
+  [`(?:(?:y|and|then)\\s+)?${PEDIR}\\s+(?:(?:me|solo|only|just|to|for|at|con|with|as|en|in)\\s+)*(?:(?:el|la|the|su|its)\\s+)?${COSA}(?:\\s*(?:y|e|,|and|[+:/])\\s*(?:(?:el|la|the|su|its)\\s+)?${COSA})*(?=\\s*(?:[.,;:?!)]|$))`, ' '],
+  [DEL_REPO, ' '],
+  ["where(?:\\s+in\\s+here)?\\s+(?:do|does|did)\\s+(?:(?:the|this|our|my)\\s+)?(?:code(?:base)?|project|app(?:lication)?|program|system|repo|it|we|i)", '\0'],
+  ['(d?[oó]nde|where)((?:\\s+(?:se|est[aá]n?|is|are|it|this|that|es))*)\\s+(?:define[ns]?|definid[ao]s?|declara[ns]?|implementa[ns]?|program[oó]|hacen?|viven?|andan?|quedan?|encuentran?|defined|declared|located|implemented|lives?)', '$1$2'],
+  ['(?:se\\s+)?encargan?\\s+de|hacen?\\s+(?:esto|eso)|does\\s+(?:this|that)|(?:is\\s+)?responsible\\s+for|(?:es\\s+)?responsable\\s+de', '\0'],
+  // busca, muéstrame… si lo que sigue ya se quitó
+  [`${PEDIR}(?:\\s+(?:me|a|to|for|at|out))*(?=\\s*(?:\0|(?:la|el|the|lo)\\s*\0|d?[oó]nde|where|if|si))`, ' '],
+  ["oye|hola|porfa(?:vor)?|por\\s+favor|xfa|please|pls|plz|hey|(?:can|could)\\s+(?:you|u)|help\\s+me|ay[uú]dame|me\\s+ayudas\\s+a|puedes|pod[eé]s|podr[ií]as|where(?:['’]?s|\\s+(?:is|are|exactly|would))*", ' '],
+].map(([re, por, modo = 'giu']) => [new RegExp(`(?<![\\p{L}\\p{N}])(?:${re})(?![\\p{L}\\p{N}])`, modo), por]);
+const PREGUNTA_DONDE = new RegExp(`(?<![\\p{L}\\p{N}])(?:d?[oó]nde|where|which|(?:qu[eé]|cu[aá]l|what|alg[uú]na?|any)\\s+${COSA}|(?:name|nombre|path|ruta|ubicaci[oó]n|location)\\s+(?:of|de|del|to)|${PEDIR}\\s+(?:(?:me|the|la|el|lo|out)\\s+)*${COSA}\\s+(?:que|q|that|which|donde|where)|(?:funci[oó]n|func|fn|m[eé]todo|rutina|c[oó]digo|l[oó]gica|function|method|routine|code|logic)\\s+(?:que|q|that|which))(?![\\p{L}\\p{N}])`, 'iu');
+const DE_CODIGO = /(?<![\p{L}\p{N}])(?:funci[oó]n|func|fn|m[eé]todo|rutina|clase|c[oó]digo|archivo|fichero|l[ií]nea|m[oó]dulo|function|method|routine|class|code|file|line|module)(?:e?s)?(?![\p{L}\p{N}])/iu;
+const PIDE_CAMBIO = new RegExp(`(?:^|[.,;:!?¿¡\\n]\\s*|(?<![\\p{L}\\p{N}])(?:y|and|then|luego|despu[eé]s)\\s+)(?:[\\p{L}\\p{N}]+\\s+){0,3}?(?:agr[eé]g|a[ñn][aá]d|camb[ií]|modif|arr[eé]gl|corr[ií][gj]|qu[ií]t|elim[ií]n|b[oó]rr|implem|cr[eé]a|haz|hac[eé]|hag|refact|renom|m[uú]ev|mov|optim|mej[oó]r|actual[ií]|p[oó]n|sub[eí]|b[aá]j|reempl|perm[ií]t|evit|add|chang|fix|remov|delet|updat|creat|mak|renam|improv|replac|allow|support|prevent)[\\p{L}]*(?![\\p{L}\\p{N}])|(?:quiero|necesito|debe|deber[ií]a|para)\\s+que|(?<![\\p{L}])(?:should|must|so\\s+that)(?![\\p{L}])`, 'iu');
+/** Un mensaje corto que pregunta dónde está algo, sin las palabras con que lo pregunta. Si no queda nada, tal como vino. */
+function sinRodeos(texto) {
+  if (texto.length > 400 || !PREGUNTA_DONDE.test(texto)) return texto;
+  const t = RODEOS.reduce((x, [re, por]) => x.replace(re, por), texto).replace(/\0/g, ' ');
+  return tokensCodigo(t).length ? t : texto;
+}
 /**
  * Las funciones que más se parecen a la tarea, con su línea, su firma y quién las usa. Suma tres cosas: las palabras (ellas mismas, su
  * traducción o una de significado cercano), lo que el mensaje nombra con exactitud y lo bien que calza el archivo entero.
  */
 function buscarCodigo(raiz, consulta, limite = 8) {
-  const texto = String(consulta).slice(0, 60000).replace(/<!--[\s\S]*?-->/g, ' ').slice(0, 20000);
+  const texto = sinRodeos(String(consulta).slice(0, 60000)).replace(/<!--[\s\S]*?-->/g, ' ').slice(0, 20000);
   const docs = [];
   const porArchivo = new Map();
   const porNombre = new Map();
@@ -5241,6 +5609,17 @@ function buscarCodigo(raiz, consulta, limite = 8) {
   const traducir = !PARECE_INGLES.test(texto);
   const sig = significado();
   let vocab = null;
+  let comunes = null;
+  const trad = (t, p) => {
+    const es = enIngles(p);
+    const c = es.length ? '' : formaComun(p);
+    if (c.length < 5) return es;
+    if (!comunes) {
+      comunes = new Map();
+      for (const k of post.keys()) if (k.length > 5) comunes.set(formaComun(k), [...(comunes.get(formaComun(k)) || []), k]);
+    }
+    return comunes.get(c) || es;
+  };
   orden.forEach(({ t, w }, puesto) => {
     const mejor = new Map();
     const sumar = (k, c, x) => {
@@ -5254,7 +5633,7 @@ function buscarCodigo(raiz, consulta, limite = 8) {
     const propia = post.has(t) ? rareza(t) : Infinity;
     if (post.has(t)) sumar(t, 1, propia);
     const p = forma.get(t);
-    if (traducir && p) for (const e of enIngles(p)) if (e !== t && post.has(e)) sumar(e, 0.9, rareza(e));
+    if (traducir && p) for (const e of trad(t, p)) if (e !== t && post.has(e)) sumar(e, 0.9, rareza(e));
     const id = sig && p && puesto < 25 ? sig.id(p) : -1;
     if (id > -1) {
       if (!vocab) vocab = [...post.keys()].map((k) => [k, sig.id(k, RAIZ_CODIGO)]).filter((v) => v[1] > -1);
@@ -9828,8 +10207,56 @@ function firmaCorta({ nombre, firma }) {
   const clase = (firma.slice(0, i).match(/\b(class|struct|interface|type|enum|trait|impl|object|record|module|protocol|extension)\b/) || [''])[0];
   return `${clase ? `${clase} ` : ''}${nombre}${firma.slice(i + n.length).replace(/^\((self|cls)(, ?|(?=\)))/, '(')}`;
 }
+/** La primera frase de lo que una función dice de sí misma: el comentario de encima o, en Python, el texto con que empieza. */
+function queHace(raiz, f, l, max = 110) {
+  let lineas;
+  try {
+    lineas = leerFuente(raiz, f).split(/\r?\n/);
+  } catch (e) {
+    return '';
+  }
+  const dice = [];
+  if (/\.(?:pyx?|pyi|gd)$/.test(f)) {
+    let i = l - 1;
+    let hondo = 0;
+    for (; i < Math.min(lineas.length, l + 40); i++) {
+      const t = lineas[i].replace(/#.*$/, '').trim();
+      for (const c of t) hondo += '([{'.includes(c) ? 1 : ')]}'.includes(c) ? -1 : 0;
+      if (hondo <= 0 && t.endsWith(':')) break;
+    }
+    for (i++; i < lineas.length && !lineas[i].trim(); i++);
+    const m = (lineas[i] || '').match(/^\s*[rRuUbB]{0,2}("{3}|'{3}|"|')(.*)$/);
+    if (!m) return '';
+    const fin = (t) => t.split(m[1])[0].trim();
+    for (let t = m[2], k = i; k < i + 5; t = lineas[++k] || '') {
+      if (fin(t)) dice.push(fin(t));
+      else if (dice.length) break;
+      if (t.includes(m[1])) break;
+    }
+  } else {
+    let i = l - 2;
+    while (i >= 0 && /^\s*(?:@[\w.]+(?:\(.*\))?|\[[^\]]*\]|#\[.*\])\s*$/.test(lineas[i])) i--;
+    const es = (t) => /^\s*(?:\/\/|\/\*|\*|#(?![!\[]|\s*(?:include|define|if|endif|pragma))|--|%|;;|''')/.test(t);
+    let j = i;
+    while (j >= 0 && i - j < 60 && es(lineas[j])) j--;
+    for (const t of lineas.slice(j + 1, i + 1)) {
+      const x = t.trim().replace(/^(?:\/\*+!?|\/\/+!?|\*+(?!\/)|#+|--+|%+|;;+|'''+)\s?/, '').replace(/\*+\/\s*$/, '').replace(/<\/?(?:summary|p|remarks)>/g, '').trim();
+      if (/^[@\\]\w|^-{3,}|^={3,}/.test(x)) { if (dice.length) break; continue; }
+      if (x) dice.push(x);
+      else if (dice.length) break;
+    }
+  }
+  const t = dice.join(' ').replace(/\s+/g, ' ');
+  if (/copyright|licen[sc]e|eslint|prettier|^\W*$/i.test(t)) return '';
+  const frase = (t.match(/^.*?[.!?](?=\s+[\p{Lu}`*(<]|\s*$)/u) || [t])[0];
+  return frase.length > max ? `${frase.slice(0, max).replace(/\s+\S*$/, '')}…` : frase;
+}
 /** Funciones agrupadas por archivo, como las muestra ripgrep: la ruta se escribe una vez. */
-function lineasCodigo(xs) {
+function lineasCodigo(xs, raiz) {
+  const dice = (c) => {
+    const t = raiz && c.nombre ? queHace(raiz, c.archivo, c.linea) : '';
+    return t && ` · ${t}`;
+  };
   const grupos = new Map();
   for (const c of xs) (grupos.get(c.archivo) || grupos.set(c.archivo, []).get(c.archivo)).push(c);
   const out = [];
@@ -9837,7 +10264,7 @@ function lineasCodigo(xs) {
     if (cs.length > 1) out.push(`- ${f}`);
     for (const c of cs) {
       const usan = c.usan.slice(0, 2).map((u) => (u.startsWith(`${f}#`) ? u.slice(f.length + 1) : u));
-      out.push(`${cs.length > 1 ? '  ' : `- ${f}:`}${c.linea}${c.nombre ? ` ${firmaCorta(c)}` : ''}${usan.length ? ` ← ${usan.join(', ')}${c.usan.length > 2 ? ` y ${c.usan.length - 2} más` : ''}` : ''}`);
+      out.push(`${cs.length > 1 ? '  ' : `- ${f}:`}${c.linea}${c.nombre ? ` ${firmaCorta(c)}` : ''}${dice(c)}${usan.length ? ` ← ${usan.join(', ')}${c.usan.length > 2 ? ` y ${c.usan.length - 2} más` : ''}` : ''}`);
     }
   }
   return out;
@@ -10294,9 +10721,9 @@ async function principal() {
       case 'imagenes':
         return out(imagenes());
       case 'describir':
-        return out(describir(resto[0], resto.slice(1).join(' ')));
+        return out(describir(resto[0], resto.slice(1).join(' '), opcion('pagina')));
       case 'transcribir':
-        return out(transcribir({ audio: resto.join(' '), modelo: opcion('modelo'), idioma: opcion('idioma'), rehacer: process.argv.includes('--rehacer') }));
+        return out(await transcribir({ audio: resto.join(' '), modelo: opcion('modelo'), idioma: opcion('idioma'), rehacer: process.argv.includes('--rehacer') }));
       case 'partes':
         return out(partes({ repo: opcion('repo') }));
       case 'usos':
@@ -10355,7 +10782,7 @@ async function principal() {
             'Código de tu app: contexto <qué hace> --alcance codigo · usos <archivo#función> · camino <función> <función> · partes\n' +
             'Proyectos y agentes: proyecto lista|ver <nombre>|crear <nombre> [--resumen --repo --stack a,b] · memoria contexto <consulta> [--proyecto --presupuesto 600] · memoria mas <sinónimos> · memoria guardar <tipo> <texto> [--cuando "cómo lo pediría alguien" --archivo ruta#función --reemplaza <id> --proyecto --agente] · memoria ver <id> · memoria archivo <ruta> · memoria sirvio <id> · memoria fallo <id> <motivo> · memoria confirmar <id> · memoria olvidar <id> · memoria revisar · memoria compactar\n' +
             'Ejecuciones: ejecucion iniciar <meta> [--tope 10 --plazo 07:40 --proyecto] · evento <id> <agente> <tipo> <texto> [--costo --entrada --salida --ms] · estado <id> · cerrar <id> <hecha|fallida|cancelada|detenida> <resumen> · lista\n' +
-            'Imágenes y audio: imagenes · describir <imagen> <texto> · transcribir <audio> [--idioma es]\n' +
+            'Imágenes, audio y PDF escaneados: imagenes · describir <imagen|pdf> <texto> [--pagina 3] · transcribir <audio|pdf> [--idioma es]\n' +
             'Otros: medicion · costo [--dias 30 --carpeta <ruta>] · estado · mcp [--perfil vault|proyectos|agente|orquestador|todo] [--herramientas a,b]'
         );
     }
