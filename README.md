@@ -222,7 +222,7 @@ En cerca de un minuto comprueban el plugin y la herramienta para agentes sin abr
 | `15 Agentes` | Ejecuciones, registros y memoria de tus agentes |
 
 ### Qué no se sube a este repositorio
-Tus API keys, las fuentes de `13 Wiki/Fuentes` y los datos de `13 Wiki/Datos`, tus imágenes de `06 Plantillas/Portadas`, las portadas descargadas de la biblioteca, tus fuentes propias, el índice de la IA (`vectores.json`), la caché y la medición de `boveda`, tus proyectos y la memoria y los registros de tus agentes (solo se suben sus paneles), las direcciones de tus equipos y tus ajustes de privacidad, tu registro de consumo y el estado de tu espacio de trabajo.
+Tus API keys, las fuentes de `13 Wiki/Fuentes` y los datos de `13 Wiki/Datos`, tus imágenes de `06 Plantillas/Portadas`, las portadas descargadas de la biblioteca, tus fuentes propias, el índice de la IA (`vectores.json`), la caché y la medición de `boveda`, el texto de tus audios, PDF escaneados e imágenes, tus proyectos y la memoria y los registros de tus agentes (solo se suben sus paneles), las direcciones de tus equipos y tus ajustes de privacidad, tu registro de consumo y el estado de tu espacio de trabajo.
 
 ### Aviso sobre software de terceros
 Los plugins de la comunidad que vienen en `.obsidian/plugins` **no son de mi autoría**. Pertenecen a sus autores y se incluyen sin modificaciones, cada uno con su licencia original. Los servicios y programas de IA externos se rigen por sus propios términos. El detalle está en **[TERCEROS.md](TERCEROS.md)**.
@@ -447,7 +447,7 @@ In about a minute they check the plugin and the agent tool without opening Obsid
 | `15 Agentes` | Your agents' runs, logs and memory |
 
 ### What is not in this repository
-Your API keys, the sources in `13 Wiki/Fuentes` and the data in `13 Wiki/Datos`, your images in `06 Plantillas/Portadas`, library covers downloaded from external services, your own font files, the AI index (`vectores.json`), the cache and measurements of `boveda`, your projects and your agents' memory and logs (only their panels are included), your machines' addresses and your privacy settings, your usage log and your workspace state.
+Your API keys, the sources in `13 Wiki/Fuentes` and the data in `13 Wiki/Datos`, your images in `06 Plantillas/Portadas`, library covers downloaded from external services, your own font files, the AI index (`vectores.json`), the cache and measurements of `boveda`, the text of your audio, scanned PDFs and images, your projects and your agents' memory and logs (only their panels are included), your machines' addresses and your privacy settings, your usage log and your workspace state.
 
 ### Third-party software notice
 The community plugins bundled in `.obsidian/plugins` were **not written by me**. They belong to their respective authors and are included unmodified, each under its original license. External AI services and programs are governed by their own terms. Details are in **[THIRD_PARTY.md](THIRD_PARTY.md)**.

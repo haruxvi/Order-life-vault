@@ -39,6 +39,10 @@
 .obsidian/plugins/raiz/.boveda-gancho.json
 .obsidian/plugins/raiz/.boveda-sesion.json
 
+# El texto de tus audios, PDF escaneados e imágenes: sale de archivos tuyos y puede ser personal
+13 Wiki/Transcripciones/
+13 Wiki/Imágenes.md
+
 # Proyectos y agentes: tu trabajo y la memoria de tus agentes son personales (se suben solo los paneles)
 14 Proyectos/*
 !14 Proyectos/Proyectos.md

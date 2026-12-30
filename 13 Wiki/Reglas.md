@@ -18,6 +18,7 @@ En la terminal, desde la carpeta del vault, `…` es `node .obsidian/plugins/rai
 | Enlaces de una nota y quién la enlaza | `vecinos` | `… boveda.js vecinos "Nota"` |
 | El vecindario de un tema, hasta 3 saltos | `explorar` | `… boveda.js explorar "Nota" --profundidad 2` |
 | Un dato dentro de un PDF, Word, PowerPoint, Excel o EPUB | `buscar`, y `seccion` con la página, el título, la diapositiva o la hoja | `… boveda.js seccion "apunte.pdf" "Página 3"` |
+| El texto de un PDF escaneado, un audio o un video (una vez por archivo) | — | `… boveda.js transcribir "contrato.pdf"` |
 | Cómo se conectan dos notas | `camino` | `… boveda.js camino "Nota A" "Nota B"` |
 | Datos diarios (sueño, peso, metas, ánimo…) | `datos` | `… boveda.js datos --desde 2026-10-01 --columnas sueno,peso` |
 | Cuánto ahorraste (estimado) | `medicion` | `… boveda.js medicion` |
@@ -100,7 +101,8 @@ Dentro de una app conectada, `node .raiz/boveda.cjs contexto "lo que vas a hacer
 - `--alcance codigo` trae solo código. Si la app tiene un grafo de Graphify (`graphify-out/graph.json`), usa sus relaciones.
 
 ### Documentos, imágenes y audio
-- **PDF, Word, PowerPoint, Excel, LibreOffice, EPUB, CSV y texto:** no hay que hacer nada ni instalar nada. `buscar` lee lo que dicen y te da la página, el título, la diapositiva o la hoja; de una planilla, cada fila sale con el nombre de sus columnas. Un PDF escaneado no tiene texto, y un `.doc`, `.xls` o `.ppt` antiguo hay que guardarlo como `.docx`, `.xlsx` o `.pptx`.
+- **PDF, Word, PowerPoint, Excel, LibreOffice, EPUB, CSV y texto:** no hay que hacer nada ni instalar nada. `buscar` lee lo que dicen y te da la página, el título, la diapositiva o la hoja; de una planilla, cada fila sale con el nombre de sus columnas. Un `.doc`, `.xls` o `.ppt` antiguo hay que guardarlo como `.docx`, `.xlsx` o `.pptx`.
+- **PDF escaneados (páginas que son fotos):** `transcribir "contrato.pdf"` los lee una vez en tu equipo, sin subir nada ni gastar tokens, y deja el texto en `13 Wiki/Transcripciones`; desde entonces `buscar` los encuentra, con la página. `transcribir` solo, dice cuáles faltan. En Windows no hay que instalar nada; en Mac, `brew install tesseract tesseract-lang poppler`; en Linux, `sudo apt install tesseract-ocr tesseract-ocr-spa poppler-utils`. Puede fallar en nombres y cifras: para un dato delicado, abre la página. La letra a mano casi no la entiende: ahí la IA mira la página y la guarda con `describir "contrato.pdf" --pagina 3 "el texto, tal cual"`.
 - **Imágenes:** la IA mira cada una una sola vez. `imagenes` dice cuáles faltan y `describir "imagen.png" "qué muestra y qué dice"` lo guarda en `13 Wiki/Imágenes.md`; desde entonces `buscar` las encuentra. Si la imagen cambia, `imagenes` avisa.
 - **Audio y video:** `transcribir "clase.mp3"` escribe el texto en `13 Wiki/Transcripciones`, y `buscar` da la frase con su minuto. Usa Whisper en tu equipo, sin subir nada (`pip install openai-whisper` y ffmpeg; agrega `--idioma es`; `--modelo base` tarda la mitad y se equivoca más), o un `.srt` o `.vtt` con el mismo nombre. De un video solo transcribe lo que se dice.
 - Lo enlazado desde una nota privada es privado: ni se busca ni se nombra.

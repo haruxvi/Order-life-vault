@@ -35,7 +35,11 @@ GitHub las corre solas en cada cambio, en Linux y en Windows, con Node 22 y 24 (
 | `boveda-documentos.test.js` | Lo que hay dentro de un Word, PowerPoint, Excel, LibreOffice, EPUB, CSV o texto; también dañados, con contraseña, privados o hechos para llenar la memoria. |
 | `boveda-hostil.test.js` | Archivos, notas y mensajes rotos o hechos para colgar la herramienta. Cada grupo corre aparte y con límite de tiempo. |
 | `boveda-cortes.test.js` | Lo que pasa cuando no alcanza el tiempo: lee lo que puede, lo guarda, lo dice y sigue en el próximo mensaje. También un archivo bloqueado y un proyecto con más archivos de los que lee. |
-| `mutaciones.js` | 665 errores puestos a propósito, 37 en `main.js` y 628 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba, que antes tiene que pasar con el programa intacto. |
+| `boveda-sesion.test.js` | Una nota corta que se consulta varias veces en la misma sesión: va entera una vez, cuando seguir buscando en ella ya costaría más que leerla. Las largas, las privadas y las otras sesiones siguen igual. |
+| `boveda-mensaje.test.js` | Lo que llega solo con tu mensaje cuando preguntas quién llama a una función o cómo se llega de una a otra, dicho de muchas formas, y que no se confunda cuando hablas de otra cosa. |
+| `boveda-hallar.test.js` | Preguntar por una función con tus palabras ("¿dónde se calcula el envío?"), recuperar la frase exacta de una conversación larga y no traer recuerdos de otros temas. |
+| `boveda-escaneado.test.js` | PDF escaneados: cuáles lo son, leerlos una vez, encontrarlos por página, no perder lo que ya se leyó, y lo privado. En Windows usa el lector que trae el sistema; en los demás, uno simulado. |
+| `mutaciones.js` | 800 errores puestos a propósito, 37 en `main.js` y 763 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba, que antes tiene que pasar con el programa intacto. |
 
 Y estas, solo sobre el código (qué define cada archivo y quién usa cada función):
 
