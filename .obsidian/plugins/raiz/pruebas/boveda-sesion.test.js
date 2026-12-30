@@ -54,6 +54,8 @@ fs.writeFileSync(archivo, '{"b":{"t":1');
 caso('con el archivo de la cuenta dañado, se busca igual', /Las Tejuelas/.test(en('b', 'buscar', 'viaje Chiloé alojamiento hostal')));
 fs.writeFileSync(archivo, JSON.stringify({ b: { t: Date.now() } }));
 caso('y si le falta una parte, también', /Las Tejuelas/.test(en('b', 'buscar', 'viaje Chiloé alojamiento hostal')));
+fs.writeFileSync(archivo, JSON.stringify({ b: { t: Date.now(), notas: null } }));
+caso('o si está vacía', /Las Tejuelas/.test(en('b', 'buscar', 'viaje Chiloé alojamiento hostal')));
 for (let i = 0; i < 34; i++) en(`muchas-${i}`, 'seccion', 'Otro viaje', 'Pasajes');
 caso('se conservan solo las 30 sesiones más recientes', Object.keys(JSON.parse(fs.readFileSync(archivo, 'utf8'))).length === 30);
 
@@ -84,6 +86,9 @@ caso('un proyecto corto se entrega entero', ENTERA.test(s) && /make subir/.test(
 caso('con su estado, su resumen y su repo', /estado: activo/.test(s) && /Un diario con fotos/.test(s) && /github\.com\/x\/corto/.test(s), s);
 s = en('h', 'proyecto', 'ver', 'Largo');
 caso('de uno largo va el resumen, y dice que lo es', !ENTERA.test(s) && /las 6 últimas de 90/.test(s) && /Esto es un resumen/.test(s) && s.length < 4200, `${s.length} ${s}`);
+fs.writeFileSync(path.join(V, '12 Conocimiento/Medidor.txt'), `El medidor marcó 40 litros en marzo.\n${'\n'.repeat(3.1e6)}El medidor marcó 90 litros en abril.\n`);
+s = [1, 2, 3].map(() => en('medidor', 'buscar', 'medidor litros marzo')).join('\n');
+caso('una que solo se leyó hasta la mitad no se da por entera', /marcó 40 litros/.test(s) && !ENTERA.test(s), s);
 s = require('child_process').execFileSync(process.execPath, ['-e', `const b=require(${JSON.stringify(BOVEDA)});(async()=>{for(const q of ['a','b','c'])console.log(await b.buscar('viaje Chiloé '+q))})()`], { encoding: 'utf8', env });
 caso('usada como biblioteca no lleva cuenta', !ENTERA.test(s), s);
 

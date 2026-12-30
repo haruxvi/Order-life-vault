@@ -535,7 +535,7 @@ deBoveda.push(
 deBoveda.push(...[
   ['si no caben todos, entran por orden alfabético', 'return todos.length > MAX_ARCHIVOS ? [0, 1, 2].flatMap((x) => todos.filter((f) => orden(f) === x)).slice(0, MAX_ARCHIVOS) : todos;', 'return todos.slice(0, MAX_ARCHIVOS);'],
   ['una página le quita el lugar a una prueba', 'const orden = (f) => (PAGINA.test(f) ? 2 : DE_PRUEBAS.test(f) ? 1 : 0);', 'const orden = (f) => (PAGINA.test(f) ? 0 : DE_PRUEBAS.test(f) ? 1 : 0);'],
-  ['usos no dice que faltan archivos', '  if (ojoMapa(r.raiz)) L.push(ojoMapa(r.raiz));\n  return L.join', '  return L.join'],
+  ['usos no dice que faltan archivos', '  if (ojoMapa(r.raiz)) L.push(ojoMapa(r.raiz));\n  // Sin nada', '  if (ojoMapa(r.raiz)) ;\n  // Sin nada'],
   ['quién importa no dice que faltan archivos', '    if (ojoMapa(r.raiz)) L.push(ojoMapa(r.raiz));\n', ''],
   ['"no encuentro" no dice que faltan archivos', 'para hallar su nombre. ${ojoMapa(r.raiz)}`.trim();', 'para hallar su nombre.`;'],
   ['camino no dice que faltan archivos', 'que las llamadas no muestran. ${ojoMapa(r.raiz)}`.trim();', 'que las llamadas no muestran.`;'],
@@ -711,6 +711,54 @@ muts.push(...[
   ['dos apartados iguales de un documento no se distinguen', 'if (veces.get(propio) > 1) titulo = ', 'if (false) titulo = '],
   ['un título enorme de un documento se pierde', '      if (entero.length <= MAX_TITULO) continue;', '      continue;'],
 ].map((m) => [...m, 'boveda-documentos']));
+// Preguntar por el código en un mensaje: la lista entera, y dicho que es exacta solo cuando lo es
+muts.push(...[
+  ['de una palabra corriente no reconoce la función', '  if (pide && out.length < cuantas) {', '  if (false) {'],
+  ['toma cualquier palabra que sea una función', 'for (const { x } of sueltas.sort((a, b) => lejos(a.i) - lejos(b.i)))', 'for (const { x } of sueltas)'],
+  ['un nombre con ñ se parte', "const LETRA = '[\\\\p{L}\\\\p{N}_$]';", "const LETRA = '[\\\\w$]';"],
+  ['de varias con el mismo nombre toma todas', 'ds.length <= (pide ? 3 : 1)', 'ds.length <= 99'],
+  ['de varias con el mismo nombre no toma ninguna', 'ds.length <= (pide ? 3 : 1)', 'ds.length <= 1'],
+  ['no mira de qué clase ni de qué archivo se habla', '    if (dichas.length) ds = dichas;\n', ''],
+  ['solo mira de qué archivo se habla', 'texto.includes(d.f) || palabras.includes(d.clase)', 'texto.includes(d.f)'],
+  ['solo mira de qué clase se habla', 'texto.includes(d.f) || palabras.includes(d.clase)', 'palabras.includes(d.clase)'],
+  ['una lista cortada se da por entera', 'else if (seguros.length && !cortada) L.push(`${COMPROBADO}', 'else if (seguros.length) L.push(`${COMPROBADO}'],
+  ['sin ningún uso seguro se da por comprobada', 'else if (seguros.length && !cortada) L.push(`${COMPROBADO}', 'else if (!cortada) L.push(`${COMPROBADO}'],
+  ['lo posible se da por seguro', "archivos de código${posibles.length ? MENOS : ':", "archivos de código${false ? MENOS : ':"],
+  ['dice que está comprobada sin estarlo', 'if (entero && exacto.every((t) => t.includes(COMPROBADO))) L.push', 'if (entero) L.push'],
+  ['no dice que está comprobada', 'if (entero && exacto.every((t) => t.includes(COMPROBADO))) L.push', 'if (false) L.push'],
+  ['la lista pedida va a medias', 'presupuesto_tokens: pide ? Math.round(1500 / suyas.length) : 300', 'presupuesto_tokens: 300'],
+  ['la lista que nadie pidió va entera', 'presupuesto_tokens: pide ? Math.round(1500 / suyas.length) : 300', 'presupuesto_tokens: 1500'],
+  ['la lista pedida se recorta al final', 'entero ? 9000 : 3600', '3600'],
+  ['un mensaje largo cuenta como pregunta', 'const suyas = (largo || camino ? []', 'const suyas = (camino ? []'],
+  ['un mensaje largo pide un camino', 'const camino = !largo && PIDE_CAMINO', 'const camino = PIDE_CAMINO'],
+  ['la lista se manda en cada mensaje', '        ya.add(vista(d));\n', ''],
+  ['lo que llegó a medias cuenta como entero', "`${pide ? 'todos los ' : ''}usos ${d.f}:${d.completo}`", '`usos ${d.f}:${d.completo}`'],
+  ['el camino solo se busca en el orden en que se nombran', 'of [[as, bs], [bs, as]])', 'of [[as, bs]])'],
+  ['un camino con dos dudas se da por bueno', 'if (t && dudas < 2) return `De ', 'if (t) return `De '],
+  ['un camino con una duda no se da', 'if (t && dudas < 2) return `De ', 'if (t && !dudas) return `De '],
+  ['la duda de un camino no se dice', "llamada por llamada${dudas ? MENOS : ''})`", 'llamada por llamada)`'],
+  ['dos funciones con el mismo nombre', "const MENOS = ', menos lo posible';\n", "const MENOS = ', menos lo posible';\nfunction sobra() {}\nfunction sobra() {}\n"],
+].map((m) => [...m, 'boveda-mensaje']));
+// Una nota corta va entera cuando buscar en ella ya costó lo mismo que leerla: ni antes, ni otra vez, ni lo privado
+muts.push(...[
+  ['la primera consulta ya trae la nota entera', '|| [0, 0];\n  const texto = (gastado', '|| [VUELTA, 0];\n  const texto = (gastado'],
+  ['nunca va entera', '  return toca ? `■ ${n.rel} · Va entera', '  return false ? `■ ${n.rel} · Va entera'],
+  ['una enorme también va entera', '(gastado && texto.length <= MAX_ENTERA && ', '(gastado && '],
+  ['va entera una y otra vez', 'toca ? [0, veces + 1] :', 'toca ? [gastado, 0] :'],
+  ['si se insiste, no vuelve a ir', 'texto.length * 2 ** veces', 'texto.length * 99 ** veces'],
+  ['no cuenta lo que cuesta pedir', 'gastado + VUELTA >= texto.length', 'gastado >= texto.length'],
+  ['una leída a medias va entera', '(gastado || deInmediato) && !sinLeer(n) ?', '(gastado || deInmediato) ?'],
+  ['lo gastado ayer cuenta hoy', 'if (!CUENTA.notas || t - (CUENTA.t || 0) > PAUSA_SESION)', 'if (!CUENTA.notas)'],
+  ['una cuenta sin notas no deja buscar', 'if (!CUENTA.notas || t - (CUENTA.t || 0) > PAUSA_SESION)', 'if (t - (CUENTA.t || 0) > PAUSA_SESION)'],
+  ['una cuenta dañada no deja buscar', '(leerJson(GASTADO) || {})[CUENTA.clave]', 'leerJson(GASTADO)[CUENTA.clave]'],
+  ['guarda las sesiones de siempre', 'Object.entries(todas).slice(-29), [clave, { t, notas }]', 'Object.entries(todas), [clave, { t, notas }]'],
+  ['por MCP deja un archivo', "function guardarCuenta({ clave, t, notas }) {\n  if (!clave) return;\n", 'function guardarCuenta({ clave, t, notas }) {\n'],
+  ['como biblioteca también lleva cuenta', 'let CUENTA = null;', 'let CUENTA = { notas: {} };'],
+  ['la entera va sin sus propiedades', "return [propiedadesDe(n).join(' · '), ...partes]", 'return [...partes]'],
+  ['la entera no dice en qué línea va cada parte', "${n.doc ? '' : ` (línea ${s.linea})`}`;\n    return [titulo, s.texto]", '`;\n    return [titulo, s.texto]'],
+  ['leer por secciones no cuenta', 'const entera = convieneEntera(n, suya.length);', "const entera = '';"],
+  ['un proyecto corto va resumido', 'convieneEntera(p, resumen.length, MAX_SALIDA - 400) || resumen', 'resumen'],
+].map((m) => [...m, 'boveda-sesion']));
 // Escribir: en la sección que se pidió, nunca vacío y sin adivinar
 muts.push(...[
   ['sin título reemplaza la primera sección', "  if (!r.length) throw new Error('Falta el título de la sección, así que no cambié nada.');\n", ''],
