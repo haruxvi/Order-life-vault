@@ -47,7 +47,13 @@ const pdf = (paginas, { medida = [612, 792], imagen = { w: 8, h: 1, datos: Buffe
     const c = zlib.deflateSync(Buffer.from(p, 'latin1')).toString('latin1');
     o.push(`<< /Type /Page /Parent 2 0 R /Contents ${o.length + 2} 0 R >>`, `<< /Length ${c.length} /Filter /FlateDecode >>\nstream\n${c}\nendstream`);
   }
-  return Buffer.from(`%PDF-1.4\n${o.map((x, i) => `${i + 1} 0 obj\n${x}\nendobj\n`).join('')}trailer << /Root 1 0 R >>\n%%EOF`, 'latin1');
+  let b = '%PDF-1.4\n';
+  const indice = o.map((x, i) => {
+    const d = b.length;
+    b += `${i + 1} 0 obj\n${x}\nendobj\n`;
+    return `${String(d).padStart(10, '0')} 00000 n \n`;
+  });
+  return Buffer.from(`${b}xref\n0 ${o.length + 1}\n0000000000 65535 f \n${indice.join('')}trailer << /Size ${o.length + 1} /Root 1 0 R >>\nstartxref\n${b.length}\n%%EOF`, 'latin1');
 };
 const fotos = (paginas, op) => textoDocumento('pdf', pdf(paginas, op)).flatMap((x, i) => (x.foto ? [i + 1] : [])).join(' ');
 const prosa = (n) => texto(`La clausula ${n} dice que el arrendatario debe pagar la renta`, `dentro de los primeros cinco dias de cada mes, sin aviso ${n}.`);

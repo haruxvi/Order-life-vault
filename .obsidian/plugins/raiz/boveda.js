@@ -2441,7 +2441,8 @@ $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsR
 $tareas = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 }
 $conValor = $tareas | Where-Object { $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*1' } | Select-Object -First 1
 $sinValor = $tareas | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } | Select-Object -First 1
-function Espera($x, $tipo) { $t = $conValor.MakeGenericMethod($tipo).Invoke($null, @($x)); $t.Wait(); $t.Result }
+function Termina($t) { try { $t.Wait() } catch { throw $_.Exception.GetBaseException().Message } }
+function Espera($x, $tipo) { $t = $conValor.MakeGenericMethod($tipo).Invoke($null, @($x)); Termina $t; $t.Result }
 $motor = [Windows.Media.Ocr.OcrEngine]
 if ($env:RAIZ_IDIOMA) { $ocr = $motor::TryCreateFromLanguage([Windows.Globalization.Language]::new($env:RAIZ_IDIOMA)) } else { $ocr = $motor::TryCreateFromUserProfileLanguages() }
 if (-not $ocr) { 'SIN IDIOMA'; exit 3 }
@@ -2454,7 +2455,7 @@ foreach ($n in $env:RAIZ_PAGINAS.Split(',')) {
   $k = [Math]::Min([double]$env:RAIZ_LARGO, [double]$motor::MaxImageDimension) / [Math]::Max([double]$p.Size.Width, [double]$p.Size.Height)
   $o.DestinationWidth = [uint32]($p.Size.Width * $k)
   $o.DestinationHeight = [uint32]($p.Size.Height * $k)
-  $sinValor.Invoke($null, @($p.RenderToStreamAsync($s, $o))).Wait()
+  Termina ($sinValor.Invoke($null, @($p.RenderToStreamAsync($s, $o))))
   $d = Espera ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])
   $b = Espera ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
   $r = Espera ($ocr.RecognizeAsync($b)) ([Windows.Media.Ocr.OcrResult])
