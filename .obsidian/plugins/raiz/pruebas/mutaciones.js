@@ -1,10 +1,12 @@
 // Errores puestos a propósito: se rompe una línea de main.js o de boveda.js a la vez y las pruebas tienen que notarlo.
 // Si una mutación pasa sin que nada falle, a las pruebas les falta comprobar eso.
 // Cada entrada: [qué se rompe, el texto exacto de main.js, por qué se reemplaza].
+// node mutaciones.js · node mutaciones.js boveda-llamadas (solo las de esa suite) · node mutaciones.js --revisar (solo mira que cada línea siga ahí)
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
-const { MAIN, BOVEDA, carpetaTemporal } = require('./lib/comun');
+const os = require('os');
+const { spawn } = require('child_process');
+const { MAIN, BOVEDA, PLUGIN, carpetaTemporal } = require('./lib/comun');
 const orig = fs.readFileSync(MAIN, 'utf8').replace(/\r\n/g, '\n');
 const muts = [
   ['la VPN acepta 100.128', 'b >= 64 && b <= 127', 'b >= 64 && b <= 128'],
@@ -41,6 +43,55 @@ const muts = [
   ['el bloque junta IAs distintas', 'textoDestino(a) === textoDestino(b) && a.quien === b.quien;', 'textoDestino(a) === textoDestino(b);'],
   ['auto elige cloud', 'const propios = chat.filter((m) => !esModeloNube(m.name));', 'const propios = chat;'],
 ];
+// Contenido hostil: si vuelve una expresión sin tope, la prueba tiene que notarlo
+muts.push(['una nota con miles de < congela Obsidian', "txt = txt.replace(/<[^<>]+>/g, '');", "txt = txt.replace(/<[^>]+>/g, '');"], ['una nota con miles de [[ congela Obsidian', "txt.replace(/!\\[\\[[^[\\]]*\\]\\]/g, '')", "txt.replace(/!?\\[\\[[^\\]]*\\]\\]/g, '')"]);
+muts.push(...[
+  ['un punto de R cuelga la búsqueda de llamadas', "${ext === 'r' ? sep : `", "${false ? sep : `"],
+  ['una nota con miles de [ cuelga el índice', String.raw`txt.matchAll(/\[\[([^[\]|#^\n]+?)`, String.raw`txt.matchAll(/\[\[([^\]|#^]+)`],
+  ['un log pegado con <!-- cuelga el contexto', 'String(consulta).slice(0, 60000)', 'String(consulta)'],
+].map((m) => [...m, 'boveda-hostil']));
+// Lo privado: cada forma de marcar una nota y de nombrar un archivo
+muts.push(['solo privado: true exacto protege', "/^(privad[oa]|private)$/i).some((v) => /^(true|s[ií]|yes)(?![\\p{L}\\p{N}_])/iu.test(v))", "/^privado$/).some((v) => v === 'true')"], ['la etiqueta en el texto no protege', '...((c && getAllTags(c)) || [])', '']);
+muts.push(...[
+  ['tags: [a, privado] no protege', String.raw`x.split(/[\s,[\]"']+/)`, '[x]'],
+  ['#privado en el texto no protege', 'privada: esPrivada(fm, cuerpo)', 'privada: esPrivada(fm)'],
+  ['#privado dentro de código protege por error', "=== 'comentario').join('\\n').replace(/`[^`\\n]*`/g, '');", "=== 'comentario').join('\\n');"],
+  ['una marca BOM quita la protección', String.raw`.replace(/^\uFEFF/, '');
+  const { fm, cuerpo,`, ';\n  const { fm, cuerpo,'],
+  ['un %20 quita la protección', 'return decodeURIComponent(x);\n      } catch (e) {\n        return x;', 'return x;\n      } catch (e) {\n        return x;'],
+  ['protege también el archivo con un nombre más largo', "&& !/[\\p{L}\\p{N}_-]/u.test(t[t.length - k.length - 1] || '')", ''],
+  ['una nota privada enorme deja de proteger lo que nombra', '  if (nota.privada) return {', '  if (nota.privada && st.size < MAX_BYTES_NOTA) return {'],
+  ['los documentos de una nota privada salen', '{ ...n, privada: true, secciones: [] } : n', 'n : n'],
+  ['las imágenes de una nota privada salen', 'const privadas = tanPrivados(rutas, idx.notas);', 'const privadas = new Set();'],
+  ['los audios de una nota privada salen', 'const privadas = tanPrivados(rutas, cargarIndice().notas);', 'const privadas = new Set();'],
+  ['#etiqueta no es la misma palabra que etiqueta', "t.replace(/^#+(?=[a-zñ])/, '')", 't'],
+  ['no se busca por alias ni etiqueta', '${actual.titulo} ${actual.titulo} ${uno(fm.resumen)} ${propias}`', '${actual.titulo} ${actual.titulo} ${uno(fm.resumen)}`'],
+  ['no se abre una nota por su alias', "if (!porNombre.has(sinAcentos(a))) porNombre.set(sinAcentos(a), n);", ';'],
+  ['alias: [a, b] no se entiende', 'fm[clave] = lista ?', 'fm[clave] = false ?'],
+  ['las propiedades no se buscan', 'if (suyas) {', 'if (false) {'],
+  ['los adornos de una nota se buscan', '.filter(([k]) => !DE_SISTEMA.test(k))', ''],
+  ['los números del diario llenan los resultados', "(!PERIODICAS.test(tipo) || v.split(/\\s+/).length > 2)", 'true'],
+  ['la pregunta automática del diario llena los resultados', "k !== 'pregunta' || ", 'true || '],
+  ['no se sabe qué hay pendiente', 'if (!PIDE_TAREAS.test(sinAcentos(consulta))) return null;', 'return null;'],
+  ['las tareas privadas salen', "if (n.privada || n.doc || n.fm.tipo === 'wiki-sistema' || DE_RAIZ_SUELTAS.test(n.rel)) continue;\n    for (const s of n.secciones)", "if (n.doc || n.fm.tipo === 'wiki-sistema') continue;\n    for (const s of n.secciones)"],
+  ['los eventos que ya pasaron salen', "&& de('fecha').slice(0, 10) >= hoy) todas", ') todas'],
+  ['lo vencido hace mucho tapa lo de esta semana', 'faltan(t.fecha) >= -30 ? 0 : 2', '0'],
+  ['un enlace dentro de una tabla no se reconoce', String.raw`([^[\]|#^\n]+?)\\?(?:`, String.raw`([^[\]|#^\n]+?)(?:`],
+  ['un enlace al estilo Markdown no se reconoce', '...dobles, ...simples.map(', '...dobles, ...[].map('],
+  ['un enlace con .md no se reconoce', String.raw`.pop().replace(/\.md$/i, '')).filter(Boolean)`, '.pop()).filter(Boolean)'],
+  ['una página web cuenta como enlace', String.raw`!/^[a-z][\w+.-]*:/i.test(x) && `, ''],
+  ['una dirección de Obsidian no protege el código', '/^obsidian:/i.test(x) ?', 'false ?'],
+  ['una dirección de Obsidian sin corchetes no cuenta', '(?:file|vault|obsidian):', '(?:file|vault):'],
+  ['el código que enlaza una nota privada sale', ', ...archivosEnlazados(txt)])]', '])]'],
+  ['de un archivo enlazado con título no se sabe su nombre', 'matchAll(/\\.[\\p{L}\\p{N}_]{1,12}(?!\\S)/gu)', 'matchAll(/\\.[\\p{L}\\p{N}_]{1,12}$/gu)'],
+  ['un enlace con %23 se corta antes de su nombre', '      x = decodeURIComponent(x);\n    } catch (e) {\n      /* un % suelto */\n    }\n', '      x = decodeURIComponent(x).replace(/#.*$/, "");\n    } catch (e) {\n      /* un % suelto */\n    }\n'],
+  ['un <object> sin comillas no cuenta', '|([^"\'\\s>]{1,500}))|', '|(~))|'],
+  ['file:/// no cuenta como enlace', '(?:file|vault|obsidian):', '(?:vault|obsidian):'],
+  ['"a.c" es muy corto para reconocerlo', 'const fines = [5, 4, 3];', 'const fines = [5];'],
+  ['lo privado se busca con la ruta escrita y no con la real', '  const real = carpetaReal(RAIZ);', '  const real = RAIZ;'],
+  ['en un repo dentro del vault sale todo', '  const entero = bajando(real, raiz) !== null;', "  const entero = vault === '';"],
+  ['fuera del vault se esconde lo que se llama igual', '(vault && f.startsWith(`${vault}/`));', '!!vault;'],
+].map((m) => [...m, 'boveda-notas']));
 // Las de boveda: recuerdos anclados al código
 const deBoveda = [
   ['la huella no cambia nunca', "createHash('sha1').update(codigo.replace(/\\s+/g, ''))", "createHash('sha1').update('')"],
@@ -64,59 +115,692 @@ deBoveda.push(...[
   ['git ve el puente', "const suyas = ['/.raiz/',", "const suyas = ["],
   ['un recuerdo que falla no se retira', '(m.fallos || 0) - (m.utiles || 0) >= 2', 'false'],
   ['el código no tiene sitio reservado', "Math.min(al === 'codigo' ? 0 : tope * 0.4,", 'Math.min(0,'],
-  ['las pruebas pesan igual que el código', '!pidePruebas && depruebas.test(d.f) ? 0.4 : 1', 'false ? 0.4 : 1'],
+  ['las pruebas pesan igual que el código', '!pidePruebas && DE_PRUEBAS.test(f) ? 0.25 : 1', '1'],
   ['el mapa no ve los cambios', 'if (antes[f] && antes[f][0] === firma)', 'if (antes[f])'],
   ['tras compactar no se vuelve a entregar', "    delete visto[e.session_id]; //", '    //'],
+  ['unos ajustes con marca BOM parecen rotos', String.raw`.replace(/^\uFEFF/, '');
+  if (!txt.trim()) return {};`, ';\n  if (!txt.trim()) return {};'],
+  ['un grafo de Graphify nombra archivos que boveda no lee', ".filter((x) => leidos.has(x.split('#')[0]))", ''],
 ].map((m) => [...m, 'boveda-app']));
 muts.push(...[
-  ['una comilla suelta esconde funciones', "texto = !texto ? c[0] : texto === c[0] ? '' : texto;", "texto = texto ? '' : c[0];"],
-  ['mezcla métodos iguales de otras clases', 'if (primera) return primera === def.clase;', 'if (primera) return true;'],
+  ['mezcla métodos iguales de otras clases', 'if (m) return esEsta(m) ? true : !exacta', 'if (m) return true ? true : !exacta'],
   ['lo dudoso se da por cierto', 'seguro: mejor === true', 'seguro: true'],
   ['no ve los paquetes que reexportan', 'const alias = paquetes.has(r) ||', 'const alias = r === paquete ||'],
   ['heredar cuenta como llamar', 'if (s[1] === u.linea && s[6]) continue;', ''],
-  ['no traduce del español', 'if (!PARECE_INGLES.test(consulta))', 'if (false)'],
-  ['traduce también lo que está en inglés', 'if (!PARECE_INGLES.test(consulta))', 'if (true)'],
-  ['un PDF de una nota privada sale', 'n.pdf && deNotaPrivada.has(', 'false && deNotaPrivada.has('],
-  ['no reconoce enlaces a PDF con paréntesis', '...pdfEnlazados(txt)', ''],
+  ['no traduce del español', 'const traducir = !PARECE_INGLES.test(texto);', 'const traducir = false;'],
+  ['un PDF de una nota privada sale', '(faltan || deNotaPrivada.has(sinAcentos(path.basename(n.rel))))', 'faltan'],
   ['un PDF cifrado se lee como basura', 'if (trailer.Encrypt) throw', 'if (false) throw'],
   ['el ahorro cuenta lo que pesa el PDF', '[n.rel, n.largo || n.bytes]', '[n.rel, n.bytes]'],
-  ['nombra imágenes de notas privadas', 'rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))))', 'rutas'],
+  ['nombra imágenes de notas privadas', 'const visibles = rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))));', 'const visibles = rutas;'],
   ['reemplaza una página revisada', "if (/^revisado:\\s*(true|sí|si)\\s*$/im.test(partes[0])) throw", 'if (false) throw'],
 ].map((m) => [...m, 'boveda-codigo']));
 muts.push(...[
   ['una decisión vieja pierde peso', ": m.tipo === 'hecho' ? 0.6 + 0.4 * Math.pow(0.5, dias / 120) : 1;", ': Math.pow(0.5, dias / 20);'],
-  ['no relaciona sinónimos', ': 0.6 * Math.max(0, ...cs.filter', ': 0 * Math.max(0, ...cs.filter'],
-  ['la decisión vieja va antes', 'const ordenados = nuevosAntes(elegidos);', 'const ordenados = elegidos;'],
+  ['la decisión vieja va antes', 'recordados = nuevosAntes(elegidos);', 'recordados = elegidos;'],
   ['lo nuevo pasa aunque haya fallado', 'if ((L[i].fallos || 0) > (L[i].utiles || 0)) continue;', ''],
   ['reemplazar no retira la vieja', 'for (const v of viejos) anexar(', 'for (const v of []) anexar('],
   ['entrega recuerdos de otro proyecto', '!retirado(m) && (!m.proyecto || m.proyecto === pr))', '!retirado(m))'],
-  ['repite lo ya entregado', '.map((x) => x.m)).filter((m) => !ya.has(m.id));', '.map((x) => x.m));'],
+  ['repite lo ya entregado', 'const xs = cerca.filter((m) => !ya.has(m.id));', 'const xs = cerca;'],
   ['habla aunque no haya nada que decir', "if (n < 2) return '';", "if (n < 2) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'x', additionalContext: '' } });"],
   ['un índice junta todos los temas', 'grado(n.rel) <= max && grado(v) <= max', 'true'],
-  ['nombra notas privadas en los temas', '!n.privada && !n.pdf && !DE_RAIZ_SUELTAS', '!DE_RAIZ_SUELTAS'],
+  ['nombra notas privadas en los temas', '!n.privada && !n.doc && !DE_RAIZ_SUELTAS', '!DE_RAIZ_SUELTAS'],
   ['lo que sirvió no sube', 'm.refuerzos + (m.utiles || 0)', 'm.refuerzos'],
   ['las partes salen en cualquier tarea', 'repoTarea && PIDE_PANORAMA.test(consulta) ?', 'repoTarea ?'],
   ['nombra audios de notas privadas', 'rutas.filter((x) => !privadas.has(sinAcentos(path.basename(x))));\n}\n/** Subtítulos', 'rutas;\n}\n/** Subtítulos'],
   ['pisa una transcripción revisada', "si)\\s*$/im.test(previa)) throw", "si)\\s*$/im.test('')) throw"],
+  ['las carpetas no dicen qué va junto', 'f, w * media);', 'f, 0);'],
 ].map((m) => [...m, 'boveda-largo']));
+muts.push(...[
+  ['lo borrado en Word sale', "new Set('Fallback moveFrom del tabs", "new Set('Fallback tabs"],
+  ['un estilo propio no es un título', 'x.nivel || nivel(x.base, saltos + 1)', 'x.nivel'],
+  ['las diapositivas salen desordenadas', 'return orden.filter(Boolean).flatMap((ruta, i)', 'return orden.filter(Boolean).sort().flatMap((ruta, i)'],
+  ['el pie de cada diapositiva sale', '!fuera && !adorno && (', '!fuera && ('],
+  ['una fecha de Excel sale como número', 'if (/[dy]/i.test(f) || ', 'if ('],
+  ['inventa los nombres de las columnas', 'return segura || cols.some(', 'return true || cols.some('],
+  ['un Excel hostil llena la memoria', 'if (sobra(total) || sobra(filas.length > MAX_FILAS ? Infinity : 0)) return;', ''],
+  ['un Word que se infla llena la memoria', 'Math.max(1, Math.min(6e7, queda))', '4e9'],
+  ['el libro no sigue su orden de lectura', "else if (n === 'itemref') orden.push(archivos.get(atributo(t, 'idref')));", "if (n === 'item') orden.push(atributo(t, 'href'));"],
+  ['lee la marca de Word abierto', '!NO_ES_DOCUMENTO.test(n)', 'true'],
+  ['un título sin nada debajo se pierde', 'if (nivel && i + 1 < ps.length && !(ps[i + 1].nivel && ps[i + 1].nivel <= nivel)) {', 'if (nivel) {'],
+].map((m) => [...m, 'boveda-documentos']));
+muts.push(...[
+  ['un diccionario dañado se usa igual', " || b.length !== ini + (n * dim) / 2) return SIG;", ') return SIG;'],
+  ['no relaciona notas por significado', 'process.env.RAIZ_SIN_SIGNIFICADO', 'true'],
+  ['no relaciona recuerdos por significado', 'if (x >= 0.4) c = Math.max(c, x ** 1.5);', ''],
+  ['la segunda nota de la respuesta no sube', 'if (suben.has(p.d.n.rel) && !primeras.has(p.d.n.rel)) p.sc =', 'if (false) p.sc ='],
+  ['un final repetido elige por ti', 'n ? id.slice(-n) : id;', 'id.slice(-4);'],
+  ['los cortos no caben', 'total <= tope ? tope : tope * 0.85', 'tope'],
+  ['compactar guarda lo calculado al buscar', 'map(({ k, pal, van, ...m }) => m)', 'map(({ k, ...m }) => m)'],
+  ['la segunda mirada repite', '.filter((x) => x.s && !ya.has(x.m.id))', '.filter((x) => x.s)'],
+  ['la segunda mirada no se anota', 'anotarVisto(clave, [...ya, ...xs.map((m) => m.id)], pide || q);', ''],
+  ['la segunda mirada olvida el mensaje', '0.6 * (delMensaje[i] || 0)', '0'],
+  ['la segunda mirada se pide en cada mensaje', ' && xs.length * 2 >= cerca.length) aviso2', ') aviso2'],
+  ['se pide aunque haya pocos recuerdos', 'const MUCHOS = 60;', 'const MUCHOS = 0;'],
+  ['se pide al pegar un error', 'if (muchos && !largo && xs', 'if (muchos && xs'],
+  ['un error pegado trae todos los recuerdos', 'const pocos = largo || ', 'const pocos = '],
+  ['un tema ajeno trae todos los recuerdos', ' || (muchos && puntos.conoce < 0.5);', ';'],
+  ['contexto no recuerda lo que entregó', 'anotarVisto(claveSuelta(), recordados.slice(0, enteras.length).map((m) => m.id), consulta);', ''],
+  ['el cuándo no ayuda a encontrar', "${m.texto} ${m.cuando || ''} ${", '${m.texto} ${'],
+  ['el cuándo acepta claves', '[txt, ev, cu].some(', '[txt, ev].some('],
+  ['reforzar pierde el cuándo', '      if (e.cuando) m.cuando = e.cuando;\n', ''],
+  ['lo primero de la traza pesa más', '0.4 + (0.6 * (i + 1)) / traza.length;', '1 - (0.6 * (i + 1)) / traza.length;'],
+  ['no mira las rutas que nombra el mensaje', 'alArchivo(f, 18 / Math.sqrt(h.length));', ''],
+  ['no entiende los módulos con puntos', 'if (d.s[0].endsWith(cola)) d.extra += 12;', ''],
+  ['un archivo enorme tapa a los demás', '(c < Math.max(3, limite * 0.45) ? elegidos : repetidos)', 'elegidos'],
+  ['la ruta se repite en cada función', 'if (cs.length > 1) out.push(`- ${f}`);', ''],
+].map((m) => [...m, 'boveda-significado']));
+// El motor que lee cada lenguaje: qué define un archivo y dónde termina cada cosa
+muts.push(...[
+  ['un texto con su propia marca parece código', "if (typeof pila[pila.length - 1] !== 'string') marca = marcaDe(t, ext);", ''],
+  ['la anotación de la misma línea esconde la función', "if (L.anota) codigo[i] = cruda.replace(ANOTACION, '$1');", ''],
+  ['el implementation de Pascal queda dentro de la clase', 'if (L.cierraClase && L.cierraClase.test(t))', 'if (false)'],
+  ['la llave en su propia línea cierra la función', 'const SIGUE = /^(?:', 'const SIGUE = /(?!)^(?:'],
+  ['la marca invisible del inicio esconde la primera línea', String.raw`txt.replace(/^\uFEFF/, '')`, 'txt'],
+  ['en un cuaderno lee también los textos y las salidas', "if (!fuente || !codigo) return '';", "if (!fuente) return '';"],
+  ['en Svelte lee el HTML como código', 'let guion = !/^(vue|svelte|astro)$/.test(ext);', 'let guion = true;'],
+  ['distingue mayúsculas donde el lenguaje no', 'const igual = (POR_EXTENSION.get(ext) || {}).igual;', 'const igual = false;'],
+].map((m) => [...m, 'boveda-lenguajes']));
+// Quién usa cada función
+muts.push(...[
+  ['una sobrecarga sale varias veces', 'if (otra) otra.tambien.push(s[1]);', 'if (otra) out.set(k + s[1], d);'],
+  ['lo que declara un .h cuenta aparte', "!(d.firma.endsWith(';') && DE_LLAVES", '!(false && DE_LLAVES'],
+  ['en C, declarar parece llamar', 'DECLARA.test(antes) && !ANTES_DE_LLAMAR.test(antes)) continue;', 'false) continue;'],
+  ['en C, "a && f()" parece una declaración', String.raw`|\s&&\s*$|(?:^|\s)(?:await|yield`, String.raw`|(?:^|\s)(?:await|yield`],
+  ['un static de C sale de su archivo', '|| (soloAqui && f !== def.f && ', '|| (false && f !== def.f && '],
+  ['una variable con el mismo nombre parece la función', 'if (e === null || TRAE_MODULO.test(e)) return undefined;', 'return undefined;'],
+  ['nombrarla parece llamarla', 'seguro: mejor === true, ...(nombrada ? { valor: true } : {}) }', 'seguro: mejor === true || nombrada }'],
+  ['importarla cuenta como usarla', 'if (acceso.test(antes) || enImport(lineas, i)) break;', 'if (acceso.test(antes)) break;'],
+  ['no ve las propiedades', 'const propiedad = def.clase && (', 'const propiedad = false && ('],
+  ['no ve los decoradores', "const conArroba = !propiedad && (", 'const conArroba = false && ('],
+  ['no ve <Caja />', String.raw`deJs && /^\p{Lu}/u.test(def.n) ?`, 'false ?'],
+  ['no ve lo que llama la plantilla de Vue', 'let nombrada = Boolean(enTexto && plantillas', 'let nombrada = Boolean(false && plantillas'],
+  ['no lee el código que va dentro de un texto', "const dentro = (x) => (mete ? ", "const dentro = (x) => (false ? "],
+  ['una comilla en una expresión regular esconde el resto', "if (es('js mjs cjs jsx ts mts cts tsx vue svelte astro rb rake cr pl pm t groovy gradle')) xs.push(", 'if (false) xs.push('],
+  ['una lista de palabras de Ruby parece código', "if (es('rb rake cr gemspec')) {", 'if (false) {'],
+  ['con dos iguales no mira de dónde se importa', 'if (siguen && !encadenado && !pasado && (rec || f !== def.f)) {', 'if (false) {'],
+  ['un import dentro de una función vale en todo el archivo', 'if (en && !saltos && !(aqui && aqui[1] < en && aqui[7] >= en)) continue;', ''],
+  ['no sigue los que reexportan todo', 'for (const x of saltos < 4 ? todo : []) {', 'for (const x of []) {'],
+  ['no usa el tipo que devuelve la función', 'const devuelve = (x, objeto, prof = 0, llamada) => {', 'const devuelve = (x, objeto, prof = 0, llamada) => {\n    return null;'],
+  ['un objeto de una clase ajena parece de esta', "if (c && !(def.agrega && ext === 'cs')) return llega(c, T.estatica);", "if (c && !(def.agrega && ext === 'cs')) return true;"],
+  ['lo que sale de una cadena parece de la primera clase', 'else T = miembro(T, x, prof, f, i);', ''],
+  ['una variable llamada parent parece la clase de arriba', String.raw`: /^super(\(.*\))?$/).test(rec)`, String.raw`: /^(super|parent)(\(.*\))?$/).test(rec)`],
+  ['no ve una macro sin paréntesis', "/^exs?$/.test(ext) ? `|", "false ? `|"],
+  ['no ve un infix de Kotlin', String.raw`/\binfix\b/.test(def.firma)`, 'false'],
+  ['una clave de Ruby parece una llamada', 'const claro = !simbolo ||', 'const claro = true ||'],
+  ['en OCaml el archivo no es un módulo', 'if (/^mli?$|^fsx?$/.test(extDe(d.f))) base = base.replace(/^./, (x) => x.toUpperCase());', ''],
+  ['en R no conoce su propio paquete', "if (ext === 'r') paquetes.add(", 'if (false) paquetes.add('],
+  ['lo que va tras la flecha de un caso parece un método', 'const flecha = CON_FLECHA.test(ext);', 'const flecha = true;'],
+  ['las comillas triples simples no abren un texto', `['py pyx ipynb ex exs gd', { largas: ['"""', "'''"]`, `['py pyx ipynb ex exs gd', { largas: ['"""']`],
+  ['no ve lo que importa un archivo de Go', "(/\\.go$/.test(g) && n !== '.' && c.endsWith(`/${n}`)) ||", ''],
+  ['confunde dos archivos con el mismo nombre', "(c.includes('/') || !repetido) &&", ''],
+  ['los puntos de Lua no son carpetas', "if (/\\.luau?$/.test(g)) citas = citas.map((c) => c.replace(/\\./g, '/'));", 'if (false) ;'],
+  ['de una clase muy usada da cada línea', 'if (valores.length && valores.length <= 5)', 'if (valores.length)'],
+  ['func (nada) Cobrar pierde su receptor', String.raw`(?:\w+\s+)?\*?(\w+)/;`, String.raw`\w*\s*\*?(\w+)/;`],
+  ['cobros.py:12 no dice qué función es', 'if (enLinea) {', 'if (false) {'],
+  ['cobros.py::calcular no se entiende', 'if (separada && (mapa[separada[1]]', 'if (false && (mapa[separada[1]]'],
+  ['cobros.calcular no se entiende', '[donde ? [] : porModulo(x), heredados(x, partes)]', '[[], heredados(x, partes)]'],
+  ['caja.Caja.Cobrar no elige por la carpeta', '[porModulo(x), heredados(x, partes), out].find((y) => y.length);', '[heredados(x, partes), out].find((y) => y.length);'],
+  ['tienda::Fila no mira el namespace', "rutas.push(s[0].replace(/\\./g, '/'));", ''],
+  ['app.servicios.cobros no dice quién lo importa', 'if (suyos.length === 1 && ruta !== pedido) return usos(', 'if (false) return usos('],
+  ['sesion.calcular no ofrece las que hay', 'const iguales = n && n !== pedido ? definiciones(mapa, n) : [];', 'const iguales = [];'],
+  ['ModelAdmin.get_queryset no busca en la clase madre', '.find((y) => y.length) || [];\n    else if (!donde', '.slice(0, 1)[0] || [];\n    else if (!donde'],
+  ['app.caja.Caja.cobrar no busca en la clase madre', '[porModulo(x), heredados(x, partes), out].find((y) => y.length);', '[porModulo(x), out].find((y) => y.length);'],
+  ['en Ruby el módulo que se mezcla no cuenta', String.raw`d.esClase || /^module\s/.test(d.firma)`, 'd.esClase'],
+  ['el heredado solo mira la madre y no la abuela', 'const y = suyos.length ? suyos : sube(m);', 'const y = suyos;'],
+  ['dos clases que heredan una de otra no se cortan', "if (vistas.has(k) || vistas.size > 20) return [];", "if (vistas.size > 20) throw new Error('vuelta');"],
+  ['el heredado no sale entre los que hay para elegir', 'out = out.concat(heredados(x, partes));', 'out = out.concat([]);'],
+  ['"def cobrar" no se entiende', ".slice(0, 500).replace(DEFINE_ALGO, '')", '.slice(0, 500)'],
+].map((m) => [...m, 'boveda-llamadas']));
+// De qué clase es cada cosa
+muts.push(...[
+  ['un alias que dice toda la ruta se toma por otra clase', "[grupo, m[2] || m[3]].filter(Boolean).join('.')", "(m[2] || m[3]).split(/[.:\\\\]/).pop()"],
+  ['en Rust no mira de qué módulo es la clase', 'const suya = deModulo(f, partes, xs);', 'const suya = undefined;'],
+  ['dos struct de Rust con el mismo nombre son uno', '!a.virtual && !b.virtual', 'false'],
+  ['un texto puede ser de cualquier clase', 'clases.has(t.n) || PRIMITIVO.test(t.n)', 'clases.has(t.n)'],
+  ['no distingue dos clases de Java por su paquete', 'if (m) return cercana(f, xs.filter((c) => id(c) === `${m[1]}.${n}`))', 'if (false) return cercana(f, xs.filter((c) => id(c) === `${m[1]}.${n}`))'],
+  ['de una lista no sabe qué sale', 'if (T.el) return T.el;', ''],
+  ['un canal de Go no dice qué trae', 'if (canal) return { t: canal[1], f: T.f, l: T.l };', ''],
+  ['type Cajas []Caja no es una lista', "return lista ? elemento({ t: lista[1]", 'return false ? elemento({ t: lista[1]'],
+  ['map parece dar la misma lista', "return U ? con({ el: /^(?:flat|selectMany)/i.test(s.n) ? elemento(U) || U : U }) : null;", 'return con(T);'],
+  ['un stream juntado olvida qué trae', String.raw`!/^collect:.*\bto(?:Unmodifiable|Immutable)?(?:List|Set)\(\)\s*$/.test(` + '`${s.n}:${s.args}`)', 'true'],
+  ['xs["b"][0] saca uno solo', 'for (let k = 0; R && k < veces; k++) R = elemento(R);', 'if (R && veces) R = elemento(R);'],
+  ['de zip no sabe cuál es cuál', 'for (let k = 0; k < primera.pos; k++) resto = resto.slice', 'for (let k = 0; k < 0; k++) resto = resto.slice'],
+  ['una variante de Rust no dice qué lleva', 'T = deVariante(primera, f, i);', 'T = null;'],
+  ['un switch de Go no cambia el tipo', 'const rama = enRama(r, f, i) ||', 'const rama ='],
+  ['una cascada de Dart se le pide a lo anterior', 'if (x.cascada) continue;', ''],
+  ['un campo que es función no dice qué da', "if (tipo === 'fn') return { da: primera, f, l: i + 1 };", "if (tipo === 'fn') continue;"],
+  ['lo que devuelve self no se sigue', "if (/^\\??(?:self|static|Self|\\$?this)\\s*(?:$|[;{|])/.test(String(t || '').trim())) return { mismo: true };", ''],
+  ['no lee lo que dice el comentario', "const T = { t: m[1] || m[2] || m[3] || m[4], f, l };", 'return null;\n        const T = { t: 1 };'],
+  ['un parámetro sin tipo toma el del archivo', 'const esRecibida = (n, f, i) => recibida(', 'const esRecibida = (n, f, i) => (() => false)('],
+  ['no sigue una instancia de otro archivo', 'if (!T && ds.every(deRequire)) T = importada(', 'if (false) T = importada('],
+  ['en Go no ve las variables del paquete', 'return dir ? enPaquete(`${dir}|${n}`) : null;', 'return null;'],
+  ['un fixture de pytest no dice qué da', 'return x ? devuelve(x, null, 1) : null;', 'return null;'],
+  ['Map m = new Caja() es de fuera', 'if (c && claseDelTipo(c)) return c;\n        }', '}'],
+  ['no busca el campo en la clase de arriba', 'for (const p of linaje(c)) {\n      if (p.fuera) continue;', 'for (const p of [c]) {'],
+  ['lo que hereda un hijo no cuenta', 'if (mia && tipos.hereda(mia, c)) return false;', ''],
+  ['super() llama a cualquiera', "return madres.some((p) => llega(p) === true) ? true : unica && !aquiEn.length ? false : null;", 'return true;'],
+  ['una función de módulo parece un método', "if (modulo && !modulo.includes('|') && mapa[modulo][1].some((s) => s[0] === def.n)) return null;", ''],
+  ['Django no da el modelo', "if (!linaje(c).some((x) => x.fuera)) return null; // solo si hereda", 'return null; // solo si hereda'],
+  ['el Repository de Spring no dice de qué es', "if (e) return /^(?:findAll|saveAll", "if (false) return /^(?:findAll|saveAll"],
+  ['un namespace de C++ parece una clase', "for (const x of s[0].split('.')) espacios.add(x);", ''],
+  ['un trait de Rust no se suma a la clase', 'suma.get(impl[2]).push([f, impl[1]]);', ''],
+  ['type Pago = Caja no se sigue', 'apodos.get(apodo[1]).push({ t: apodo[2], f, l: s[1] });', ''],
+  ['la ruta entera no manda sobre el use del archivo', 'directa && partes.length > 1 ? [[partes], rutas] : [rutas]', '[rutas]'],
+  ['from app import cobros no sigue el __init__', 'if (nombre !== buscado && de !== f && saltos < 4) {', 'if (false) {'],
+  ['no sigue los índices que reexportan', 'return saltos < 4 && de !== f ?', 'return false ?'],
+  ['no ve lo que se agrega a una clase ajena', 'return unica || Boolean(t && t.n.toLowerCase() === agregado)', 'return unica'],
+  ['los it anidados de Kotlin se confunden', 'corte = { f, i: j, antes }; // lo que va antes', 'if (prof > 12) return null; // lo que va antes'],
+  ['una clase reabierta pierde a sus padres', 'return (c.padres = [...new Set([c, ...partes].flatMap(propios))]);', 'return (c.padres = propios(c));'],
+  ['dos Caja de C++ en namespaces distintos son la misma', 'if (p === q || (p && q)) return p === q ||', 'if (p === q || (p && q)) return true ||'],
+  ['en C++ no se busca de dentro afuera', 'for (let k = desde.length; k >= 0; k--) { // de dentro', 'for (let k = 0; k >= 0; k--) { // de dentro'],
+  ['using namespace no abre nada', 'const abre = xs.filter((c) => usados(f).some(', 'const abre = xs.filter((c) => [].some('],
+  ['using tienda::Caja no la trae', "|| new RegExp(`^\\\\s*using\\\\s+(?:::)?${literal(entero(c)", "|| (() => ({ test: () => false }))(`^\\\\s*using\\\\s+(?:::)?${literal(entero(c)"],
+  ['namespace t = tienda no se sigue', 'const pedida = [...(alias ?', 'const pedida = [...(false ?'],
+  ['el namespace de una macro parece de fuera', "const tapadas = partes[0] === 'std' ? [] :", 'const tapadas = true ? [] :'],
+  ['std::Caja parece la del repo', "const tapadas = partes[0] === 'std' ? [] :", 'const tapadas = false ? [] :'],
+  ['Base::cobrar() llega a la de una hija', "if (c && !(def.agrega && ext === 'cs')) return llega(c, T.estatica);", "if (c && !(def.agrega && ext === 'cs')) return llega(c);"],
+  ['base es una palabra reservada en todos', "(n === 'base' ? extDe(f) === 'cs' :", "(n === 'base' ? true :"],
+  ['forEachIndexed da el elemento primero', "return pos === (/^(?:reduce|fold|runningFold|runningReduce)/.test(metodo) ? 2 : 1) ? E : null;", 'return pos === 0 ? E : null;'],
+  ['el yield de Scala no ve lo que recorre', "&& !(tipo === 'en' && enYield(x, i, ultima))", ''],
+  ['el _ de Scala no se sabe qué es', "T = k < 0 ? null : con(deLambda(corte.antes.slice(0, k + 1)", "T = true ? null : con(deLambda(corte.antes.slice(0, k + 1)"],
+  ['@type no manda sobre el valor', 'if (dicho) return dicho;\n      const T = prof', 'const T = prof'],
+  ['un fixture con yield no dice qué presta', 'if (r && !(a.tipo[k] & (COMENTA | TEXTO))) lineas.push([r[1], k]);\n    }\n    if (/^(?:rb|rake|cr)$/', '}\n    if (/^(?:rb|rake|cr)$/'],
+  ['la variable de una lambda de Python es la de afuera', 'if (!(m[1].match(/\\w+/g) || []).includes(r)) return false;', 'return false;'],
+  ['with a() as x, b() as y pierde el segundo', "(?:.*\\\\bas\\\\s+\\\\w+\\\\s*,\\\\s*)?(.+?)\\\\s+as", '(.+?)\\\\s+as'],
+  ['array $cajas tapa al comentario', "T = documentado(f, s[1], 'param', r) || T;", ''],
+  ['app.viejo.Cuentas.restar no usa el paquete', 'if (c) [segs, T] = [segs.slice(k), { c }];', ''],
+  ['una firma dentro de un tipo parece una llamada', "(DE_FIRMA.test(antes) || /[{;,]\\s*$/.test(antes)) && /^(?:\\s*\\{|\\??:)/", "DE_FIRMA.test(antes) && /^(?:\\s*\\{|\\??:)/"],
+  ['un use anidado de Rust no dice de qué módulo es', 'const suya = m && m.ruta.length > 1 ?', 'const suya = false ?'],
+].map((m) => [...m, 'boveda-tipos']));
+// Las muchas maneras de escribir lo mismo
+muts.push(...[
+  ['lo de .storybook y .vitepress no se lee', '(?:github|vitepress|storybook)', '(?:github)'],
+  ['lo que guarda .vitepress se lee como código', String.raw`\.vitepress\/cache|`, ''],
+  ['Caja.prototype.cobrar = function no es una definición', "if ((m = l.match(EN_PROTOTIPO)) && m[1] !== 'exports') return", 'if (false) return'],
+  ['de Caja.prototype = { no se sabe de quién es', 'if ((m = l.match(PROTOTIPO))) return [m[1] || m[2], true];', ''],
+  ['Caja.crear = function no es de la clase', '&& deConstructora(lineas).has(m[1])) return [', '&& false) return ['],
+  ['const proto = Caja.prototype no se sigue', 'if (p) out.set(p[1], p[2]);', ''],
+  ['this.cobrar = function (x), al construirlo, no cuenta', "if (x && (x[1] === 'this' ||", "if (x && (false ||"],
+  ['module.exports = class Caja extends Base no es una clase', 'if ((m = l.match(CLASE_ASIGNADA))) return', 'if (false) return'],
+  ['const Caja = class {…} no se sabe que es una clase', String.raw`(/^[cm]?[jt]sx?$/.test(ext) && /=\s*class\b/.test(s[2])) ||`, ''],
+  ['un método que se llama if o delete no existe', 'function esMiembro(lineas, i, actual) {', 'function esMiembro(lineas, i, actual) {\n  return false;'],
+  ['void delete(Long id) no es un método de Java', "&& NOMBRES_LIBRES.some(([de, x]) => de.test(ext) && x.test(m[3]))", '&& false'],
+  ['class Q_EXPORT Caja pierde su nombre', "DE_CPP.test(ext) ? s[2].replace(ATRIBUTOS_C, '$1 ') : s[2];", 's[2];'],
+  ['la cabecera de una clase termina en su primera línea', 'if (larga ? !QUEDA_CABECERA.test(out) && !SIGUE_CABECERA.test(l) :', 'if (larga ? true :'],
+  ['los genéricos de la madre parecen otra madre', String.raw`else if (larga && !hondo && x === '<' && /[\w$]/.test(l[k - 1] || '')) angulos++;`, ''],
+  ['where T : Base y by otra parecen sus madres', String.raw`.split(/\b(?:where|derives)\b/)[0].replace(/\bby\s+[\w.]+/g, ' ')`, ''],
+  ['class Teoria : Xunit.Teoria no tiene madre', "if (p === c && b.includes('.')) c.propios.push(", 'if (false) c.propios.push('],
+  ['const Caja = class extends Base no tiene madre', 'if (asignada) {', 'if (false) {'],
+  ['util.inherits no dice de quién hereda', 'if (c.proto) { // util.inherits', 'if (false) { // util.inherits'],
+  ['setmetatable(o, self) no dice qué es o', String.raw`if (/\.luau?$/.test(f) && (!T || T.lit) && leer(f).includes('setmetatable')) {`, 'if (false) {'],
+  ['require("tienda.caja").nueva() no dice qué da', "conTexto(s.arg, f, i, 'require')", 'conTexto(s.arg, f, i)'],
+  ['prototype.pagar = prototype.cobrar no es otro nombre suyo', 'if (suyo) return suyo;', ''],
+  ['fun Tipo.Armador.registro() es de cualquier Armador', "...(de && de.includes('.') ? { de } : {})", ''],
+  ['Tipo.Armador.registro es también el de Otro.Armador', '.every((y, k) => !recibe[k] || x(recibe[k]) === y)', '.some((y, k) => !recibe[k] || x(recibe[k]) === y)'],
+  ['caja::nueva() no es de la clase, si va en minúscula', 'if (/::/.test(tras)) s.doble = true;', ''],
+  ['using tienda::cobrar no dice de qué namespace es', 'const porEspacio = deC && (partes.length || nombran.length);', 'const porEspacio = deC && partes.length;'],
+  ['en Go lo que pide una interfaz parece una llamada', String.raw`if (!m[2] && /\.go$/.test(f) && enInterfaz(lineas, i, antes)) continue;`, ''],
+  ['f.call(this, x) no llama a f', String.raw`'(?:\\(|(?:\\?\\.|\\.)(?:call|apply)\\s*\\()'`, String.raw`'\\('`],
+  ['en Rust Ok(x) puede ser el del repo', "if (!rec && !encadenado && ext === 'rs' && /^(?:Ok|Err|Some|None)$/.test(def.n)) return null;", ''],
+  ['un parámetro que se llama como un módulo parece el módulo', 'const pasado = siguen && !encadenado && rec && recibida(', 'const pasado = false && recibida('],
+  ['caja.apply { val y = cobrar(1) } no se sabe de quién es', String.raw`(!/[\p{L}\p{N}_)\]}"'` + '`' + String.raw`]\s*$/u.test(antes) || /\b(?:return|else|in|is|do)\s*$/.test(antes))`, String.raw`/[{;(]\s*$|^\s*$/.test(antes)`],
+  ['reply.send(x) es posible aunque se llame como la clase', '&& !(DE_ACCION.has(def.n.toLowerCase()) && suena === def.clase.toLowerCase())', ''],
+  ['cache.get(x) es seguro porque se llama como la clase', '(DE_ACCION.has(def.n.toLowerCase()) && suena ===', '(suena ==='],
+  ['a, b = f() vale en cualquier lenguaje', String.raw`const VARIOS = /^(?:pyx?|ipynb|go|rb|rake|cr|luau?|jl|nim|gd|ex|exs|r)$/.test(ext) ?`, 'const VARIOS = true ?'],
+  ['pagar(caja, otra = Banco.new) cambia caja', String.raw`|| (/^(?:rb|rake|cr)$/.test(x.ext) && /^[^=]*,/.test(m[0])))`, ')'],
+  ['un parámetro en su propia línea vale fuera de su función', 'const firma = s > min && bloqueDeFirma(x, i, ultima);', 'const firma = false;'],
+  ['una lambda larga olvida lo que recibe', 'j >= 0 && v < 300; j--, v++', 'j >= 0 && v < 120; j--, v++'],
+  ['pagar(caja: self.banco) dice de qué clase es caja', String.raw`(t.q && !(/^(?:self|this|super|cls)(?:\.|$)/.test(t.q) || /^(?:swift|kts?|dart)$/.test(extDe(f))))`, 't.q'],
+  ['const api = { banco: new Banco() } no dice qué tiene', 'if (abre >= 0 && (T = guardado(', 'if (false && (T = guardado('],
+  ['module.exports = { … } no dice qué trae', 'const enBloque = (x, y) => {', 'const enBloque = (x, y) => {\n      if (x) return null;'],
+  ['una consulta que se arma en quince pasos se pierde', 'if (sobreSi && !encadenadas.has(cadenaDe)', 'if (false && !encadenadas.has(cadenaDe)'],
+  ['una constante escrita en varias líneas no dice qué es', '((s) => !s || (s[1] === j + 1 && s[0] === r))(simbolo(f, j + 1));', '!simbolo(f, j + 1);'],
+  ['de dos sobrecargas se toma la primera', 'if (llamada) {\n      const caben', 'if (false) {\n      const caben'],
+  ['las sobrecargas no miran el tipo de lo que reciben', 'const caben = porTipo(lasQueCaben(x, llamada[0]), llamada, prof);', 'const caben = lasQueCaben(x, llamada[0]);'],
+  ['las sobrecargas no miran cuántos argumentos reciben', 'const cabe = (n, [min, max]) => n >= min && n <= max;', 'const cabe = () => true;'],
+  ['dos sobrecargas que devuelven cosas distintas se dan por seguras', 'if (de.some((y) => y !== de[0] && !(y && de[0] && misma(y, de[0])))) return null;', ''],
+  ['la sobrecarga que no deja nada sin llenar no gana', 'const xs = justas.length ? justas : caben;', 'const xs = caben;'],
+  ['la sobrecarga de la clase madre no cuenta', 'for (const p of linaje(claseDeFn(x))) { // la que cabe', 'for (const p of linaje(claseDeFn(x)).slice(0, 1)) { // la que cabe'],
+  ['crear(Caja) no devuelve una Caja', 'llamada && T && T.t ? segunRecibe(T, x, llamada, prof) : T;', 'T;'],
+  ['en Perl a ? b(1) : c dice qué devuelve', 'if (/^(?:pl|pm|t)$/.test(ext)) return null; // Perl', ' // Perl'],
+  ['fun con(x) = apply { … } no se devuelve a sí misma', String.raw`if (/^kts?$/.test(ext) && x.clase && /^\s*=\s*(?:this\.)?(?:apply|also)\s*\{/.test(cola)) return { mismo: true };`, ''],
+  ['un igual de cualquier línea es lo que devuelve', String.raw`cola.match(/^\s*=(?:>|(?!>))\s*([^\s{].*)/);`, String.raw`cola.match(/^\s*=(?:>|(?!>))\s*([^\s{].*)/m);`],
+  ['en Ruby lo último de un método largo no es lo que devuelve', 's[7] - s[1] < 200) lineas.push(', 's[7] - s[1] < 40) lineas.push('],
+  ['en Ruby armar.cobrar(1) no usa la función armar', 'if (suelta) T = devuelve(suelta, null, prof);', ''],
+  ['Vista.prototype.buscar no se entiende', String.raw`.replace(/\.prototype(?=\.[\w$])/g, '')`, ''],
+  ['res.enviar no se entiende', "&& !(puesta && x(puesta[1].split('.').pop()) === partes[partes.length - 2])", ''],
+  ['el objeto de una prueba gana a la clase', 'const firmes = out.filter((d) => !d.puesta);', 'const firmes = out;'],
+  ['una función de adentro con la firma larga termina en su firma', String.raw` || (sangriaDe(lineas[fin]) === sang && CIERRA_FIRMA.test(lineas[fin])))) fin++;` + '\n      // La ve', ')) fin++;\n      // La ve'],
+  ['lo que se llama con otro nombre se muestra sin su nota', "texto: a.originales[i].trim().slice(0, 90), seguro: true });\n    });\n  }\n  // Con", "texto: l.trim().slice(0, 90), seguro: true });\n    });\n  }\n  // Con"],
+  ['un archivo leído para otra cosa se muestra sin sus notas', 'leerLineas(leerEntero(f), f)', 'leerLineas(leer(f), f)'],
+].map((m) => [...m, 'boveda-maneras']));
+// Con otro estilo la respuesta tiene que ser la misma
+muts.push(...[
+  ['la nota del final de una línea se lee como código', 'const limpias = sinNotas(lineas, tipo, L, ext);', 'const limpias = lineas;'],
+  ['la nota del final de un import se lee como parte de él', "const textoSinNotas = (txt, ext) => ((re) => (re ? txt.replace(re, '$1') : txt))", 'const textoSinNotas = (txt, ext) => (() => txt)'],
+  ['una nota en medio de una lista de imports la corta', String.raw`if (/^\s*(?:\/\/|#(?!\[)|\/?\*)/.test(lineas[j])) continue; // una nota`, '// una nota'],
+  ['una llave sola en su línea abre otro bloque', String.raw`? /^\s*[)\]}]/ : /^\s*\{\s*$/).test(l), // un par`, String.raw`? /^\s*[)\]}]/ : /(?!)/).test(l), // un par`],
+  ['una cadena de varias líneas se lee desde la última', 'const u = tipos.unida(antes, f, i);', "const u = { t: antes, i };"],
+  ['cada línea se muestra sin su nota', 'texto: muestra(f, i, abiertoF), seguro: mejor === true', 'texto: t.slice(0, 90), seguro: mejor === true'],
+].map((m) => [...m, 'boveda-formatos']));
+// De dónde viene cada nombre
+muts.push(...[
+  ['un paquete instalado parece del repo', "if (de === null) return null; // se importa de un paquete de fuera", ''],
+  ['import { pagar as cobrar } parece cobrar', "if (de && de.includes('|')) return apodos.has(de) ? true : null;", ''],
+  ['no sigue el nombre con que se importó', "const otros = new Set([...apodos].map((k) => k.split('|')[1]).filter((x) => x !== def.n && x !== 'default'));", 'const otros = new Set();'],
+  ['una dependencia sin declarar parece del repo', 'return R.conPaquete && c === ruta', 'return false && c === ruta'],
+  ['no conoce los paquetes del mismo repo', 'if (n && !R.paquetes.has(n)) R.paquetes.set(n, d);', ''],
+  ['node:fs puede ser del repo', "if (/^node:/.test(ruta) || require('module').builtinModules.includes(ruta)) return null;", ''],
+  ['en Java no mira el paquete vecino', 'if (vecinas.length) return vecinas;\n  const rutas', 'const rutas'],
+  ['un crate de fuera parece del repo', "if (xs === null) return null;", ''],
+  ['el alias de un paquete de Go no se sigue', 'if (carpeta !== null) return carpeta === path.posix.dirname(def.f) ? true : null;', ''],
+  ['lo escrito dentro de otra función se ve desde fuera', 'const visible = lineasDe(todas.filter((d) => !interna(d) || (d.f === def.f && d.l === def.l)));', 'const visible = definida;'],
+  ['const { cobrar } = caja parece la función suelta', 'if (de) return de.n === def.n ? llega(de.c) : null;', ''],
+  ['const [total, cobrar] = useCaja() no dice cuál es', 'if (suyo) return { c, n: suyo };', ''],
+  ['lo que reparte un contexto no se ve fuera', 'if (def.local && f !== def.f && !reparte) continue;', 'if (def.local && f !== def.f) continue;'],
+  ['sacar un método con otro nombre no cuenta', "seguro: true });\n    });\n  }", 'seguro: true, nada: usos.pop() });\n    });\n  }'],
+  ['useCallback(…) esconde la función', 'const ENVUELTA = /^\\s*', 'const ENVUELTA = /(?!)^\\s*'],
+  ['this.cobrar = cobrar tapa la función', "!m || (!m[1] && !m[2] && (CON_NOMBRE.test(x.ext) || /[{\"'`]/.test(m[3])))) continue;", '!m) continue;'],
+  ['Caja().cobrar() parece la función suelta', String.raw`(/\)\s*$/.test(rec) && !/^(?:require|import|import_module)\b/.test(rec))) return null;`, 'false) return null;'],
+  ['un parámetro con el mismo nombre parece la función', 'if (liga(texto.slice(b + 1, k))) return true;', ''],
+  ['el parámetro de una lambda parece la función', 'if (j === i ? hondo >= 0 : hondo > 0) return true;', ''],
+  ['una comilla suelta esconde funciones', 'return m ? i + m[0].length - 1 : i;', 'return m ? i + m[0].length - 1 : t.length;'],
+  ['los alias de tsconfig no se siguen', 'if (x) return x;\n      }\n    }\n', '}\n    }\n'],
+  ['un tsconfig no hereda del que extiende', 'const madres = saltos < 5 &&', 'const madres = false &&'],
+  ['el baseUrl no cuenta', "const desdeRaiz = raiz !== undefined &&", 'const desdeRaiz = false &&'],
+  ['los imports de package.json no se siguen', "if (x && typeof x === 'object') for (const [k, v]", "if (false) for (const [k, v]"],
+  ['@/x en un monorepo no mira de qué app es', 'const suyos = xs.length > 1 ?', 'const suyos = false ?'],
+  ['si no se sabe de cuál viene, dice que es segura', 'sinSaber = varias && !rec && f !== def.f;', 'sinSaber = false;'],
+].map((m) => [...m, 'boveda-nombres']));
+// Qué es texto, qué es comentario y qué es código
+muts.push(...[
+  ['lo que sigue a /* nota */ no cuenta', 'const trasNota = fin && sigueCodigo(', 'const trasNota = false && sigueCodigo('],
+  ['"\\${x()}" parece código', 're: new RegExp(`(?<!\\\\\\\\)${a}(${b})${c}`', 're: new RegExp(`${a}(${b})${c}`'],
+  ['$" de Erlang abre un texto', "if (es('erl hrl')) xs.push(", "if (es('nada')) xs.push("],
+  ['\\" de Clojure abre un texto', "if (es('clj cljs cljc edn')) xs.push(", "if (es('nada')) xs.push("],
+  ['#\\" de Lisp abre un texto', "if (es('lisp cl lsp scm ss rkt')) xs.push(", "if (es('nada')) xs.push("],
+  ['`\\` de Go escapa la comilla', "if (es('go d')) xs.push('`[^`]*`');", "if (es('go d')) xs.push(de('`', dentro));"],
+  ['#"\\(x())"# de Swift parece código', "if (x[0] === '#') return false;", ''],
+  ['/* … */ de SQL en una línea es código', "if (es('/*') || /^(?:sql|pgsql|plsql|ddl)$/.test(ext)) xs.push(", "if (es('/*')) xs.push("],
+].map((m) => [...m, 'boveda-textos']));
+// ── De qué clase es cada objeto en Pascal, VB, F#, PowerShell, OCaml, Crystal, SystemVerilog, Lua y Perl
+deBoveda.push(...[
+  ['With … End With de VB no dice de quién habla', 'const w = dePascal || deVb ? porWith(antes, f, i, conObjeto) : undefined;', 'const w = undefined;'],
+  ['en with a, b do gana el primero', '.split(/,(?![^()]*\\))/).reverse().map((e) => [e.trim(), i]));', '.split(/,(?![^()]*\\))/).map((e) => [e.trim(), i]));'],
+  ['en un With dentro de otro gana el de afuera', 'if (deVb && out.length) break;', "if (deVb && out.length > 1) { out.reverse(); break; }"],
+  ['New Caja() With { .Total } no dice de quién es', 'if (m) return [[`DirectCast(x, ${m[1]})`, i]];', ''],
+  ['… ni cuando sigue en las líneas de abajo', 'else if (y && nueva.test(y[1])) out.push(', 'else if (false) out.push('],
+  ['un with que no se entiende se da por seguro', 'if (!c && !conObjeto) duda = true;', ''],
+  ['TryCast y CType no dicen el tipo', '/^(?:DirectCast|TryCast|CType)$/i', '/^(?:DirectCast)$/i'],
+  ['un parámetro de VB que se llama como la propiedad la usa', 'if (deVb && !conObjeto && recibidaVb(f, i, orden)) return null;', ''],
+  ['en VB la propiedad de otra clase se usa sin decir de quién', 'if (deVb && !conObjeto && deClaseVb && !suya.some(', 'if (false && !suya.some('],
+  ['inherited, MyBase y base llaman a cualquiera', 'if (suya.length && deMadre.test(antes)) return', 'if (false) return'],
+  ['[Caja]::new() no es su constructor', 'if (dePower && def.n.toLowerCase() === def.clase.toLowerCase()) return', 'if (false) return'],
+  ['New Caja() llama al constructor de todas en VB', 'if (deVb && /^new$/i.test(def.n) && !conObjeto) return', 'if (false) return'],
+  ['cobrar x llama a un método que en OCaml pide objeto', 'if (conDueño && !conObjeto) return null;', ''],
+  ['[Cobrar] es una llamada, y era un atributo', 'if (/^\\s*\\[\\s*$/.test(antes) && ', 'if (false && '],
+  ['la declaración de otra clase cuenta como llamada', "if (/\\b(?:procedure|function|constructor|destructor|operator|property|sub|member|override|default|method|val|let)\\s+(?:[\\w']+\\.)*$/i.test(antes)) return null;", ''],
+  ['las clases de VB no se conocen', "['vb bas frm vbs', /\\b(?:class|module", "['nada', /\\b(?:class|module"],
+  ['las clases de Pascal no se conocen', "['pas pp dpr lpr inc', /^(?:type", "['nada', /^(?:type"],
+  ['las clases de F# no se conocen', "['fs fsx fsi', /^type", "['nada', /^type"],
+  ['class(TBase) de Pascal no dice de quién hereda', "if (/^(?:pas|pp|dpr|lpr|inc)$/.test(ext)) return (lineas.slice(i, i + 3)", 'if (false) return (lineas.slice(i, i + 3)'],
+  ['Inherits de VB no dice de quién hereda', "lineas[j].match(/^\\s*(?:Inherits|Implements)\\s+([^':]+)/i) || ", ''],
+  ['inherit de F# no dice de quién hereda', 'lineas[j].match(/^\\s*inherit\\s+([\\w.]+)/) || ', ''],
+  ['Result de Pascal no es lo que devuelve la función', 'if (s && /^result$/i.test(r) && ', 'if (false && '],
+  ['Caja->new de Perl no da una Caja', "(s.n === 'new' && /^(?:pl|pm|t|luau?)$/.test(c.ext) ? { c } : null)", 'null'],
+  ['x :?> Caja de F# no dice el tipo', 'if (!m && /^fs[xi]?$/.test(ext)) m = e.match(', 'if (false) m = e.match('],
+  ['| :? Caja as caja no dice el tipo', "if (/^fs[xi]?$/.test(ext)) out.push(['t', `:", "if (false) out.push(['t', `:"],
+  ['caja : Caja de Crystal no dice el tipo', "if (ext === 'cr') out.push(['t',", "if (false) out.push(['t',"],
+  ['input Caja caja de SystemVerilog no dice el tipo', "/^svh?$/.test(ext) ? 'input|output|inout|rand|randc|local|' : ''", "''"],
+  ['List(Of Caja) no dice de qué es', 'for (let k = 0; k < 4 && /\\(\\s*of\\s/i.test(t); k++)', 'for (let k = 0; k < 0; k++)'],
+  ['cajas() As Caja es una sola', "['t', `${x}\\\\([^()]*\\\\)${COMO_VB}`, 0, '[]'], ", ''],
+  ['For Each caja In cajas no dice qué recorre', "['en', `\\\\b[Ff][Oo][Rr]\\\\s+[Ee][Aa][Cc][Hh]\\\\s+${n}", "['en', `(?!)${n}"],
+  ['Dim a, b As Caja: la primera no se sabe', '`\\\\b(?:Dim|Private|Public|Friend|Protected|Static|Shared)\\\\s[^()]*(?<!\\\\w)${n}', '`(?!)${n}'],
+  ['array of TCaja no dice de qué es', "['(?:packed\\\\s+)?array\\\\s*(?:\\\\[[^\\\\]]*\\\\]\\\\s*)?of\\\\s+', '[]'], ", ''],
+  ['caja list no dice de qué es', ' || t.match(/^(.+?)\\s+(?:list|seq|array)$/)', ''],
+  ['fun caja -> no sabe qué recorre |> List.iter', "if (/^(?:fs[xi]?|mli?)$/.test(extDe(f))) {\n      for (let j = i - 1;", 'if (false) {\n      for (let j = i - 1;'],
+  ['foreach ($c in $cajas) no dice qué recorre', "['en', `\\\\b[Ff][Oo][Rr][Ee][Aa][Cc][Hh]\\\\s*", "['en', `(?!)\\\\s*"],
+  ['param( en varias líneas no se ve', "if (/^psm?1$/.test(x.ext) && /^\\s*\\)\\s*$/.test(x.lineas[j] || '')) return", 'if (false) return'],
+  ['TCaja parece el nombre de un tipo cualquiera', '(/\\.(?:pas|pp|dpr|lpr|inc)$/.test(T.f) ? /^(?:T|K|V|Variant)$/ : ', '(false ? null : '],
+  ['los campos de una clase de Pascal no se miran', "s[0] === p.completo || /^(?:pas|pp|dpr|lpr|inc)$/.test(p.ext) || ", 's[0] === p.completo || '],
+  ['let abrir () : Caja no dice qué devuelve', 'if ((m = r.slice(0, p).match(/:\\s*([^:()]+?)\\s*$/))) return tipo(m[1]);', ''],
+  ['[Caja] Crear() no dice qué devuelve', "if (/^psm?1$/.test(ext) && (m = antes.match(/\\[([\\w.]+(?:\\[\\])?)\\]\\s*$/) || ", 'if (/^psm?1$/.test(ext) && (m = '],
+  ['[OutputType([Caja])] no dice qué devuelve', ' || firma.match(/\\[OutputType\\(\\s*\\[([\\w.]+(?:\\[\\])?)\\]/i)', ''],
+  ['function Abrir: TCaja no dice qué devuelve', 'if (/^(?:pas|pp|dpr|lpr|inc)$/.test(ext)) return (m = firma.slice(', 'if (false) return (m = firma.slice('],
+  ['Function Abrir() As Caja no dice qué devuelve', 'if (/^(?:vb|bas|frm|vbs)$/.test(ext)) return (m = firma.slice(', 'if (false) return (m = firma.slice('],
+  ['function Caja abrir() de SystemVerilog no dice qué devuelve', 'dart|groovy|gradle|svh?)$/.test(ext)) {', 'dart|groovy|gradle)$/.test(ext)) {'],
+  ['la última línea de una función de F# no es lo que devuelve', '&& !lineas.length && s[7] - s[1] < 200) {', '&& false) {'],
+  ['uso.Cajas(0) es la lista entera', 'if (R && s.llama && DE_VB.test(c.f) && s.args.trim() && elemento(R)) return con(elemento(R));', ''],
+  ['cajas(0) es la lista entera', ' || (DE_VB.test(f) && s.args.trim() ? elemento(T) : null)', ''],
+  ['$_ no es lo que pasa por la tubería', "} else if (s.n === '$_' && /\\.psm?1$/.test(f)) {", '} else if (false) {'],
+  ['Abrir.Cobrar no llama a Abrir', "if (!T && !s.llama && /\\.(?:pas|pp|dpr|lpr|inc)$/.test(f) && funcionEn(n, f, i)) T =", 'if (false) T ='],
+  ['[Caja]::new(), New-Object Caja y new caja no dan una caja', 'if (nueva) return { t: nueva[1], f, l: i + 1 };', ''],
+  ['let c = abrir () no da lo que devuelve abrir', "if (g) return devuelve(g, null, prof, [{ n: g.n, llama: true, args: '' }, f, i]);", ''],
+  ['[Caja]::Crear().Cobrar(1) no se sabe de quién es', "/\\.psm?1$/.test(f) ? antes.replace(/\\[([A-Za-z_][\\w.]*)\\]::(?!new\\b)/gi, '$1::') : ", ''],
+  ['cajas.[0].Cobrar 1 no se sabe de quién es', "/\\.fs[xi]?$/.test(f) ? antes.replace(/\\.\\[/g, '[') : antes, f, i);", 'antes, f, i);'],
+  ['Me de VB no es la clase', '(/^(?:Me|MyClass)$/i.test(n) && /^(?:vb|bas|frm|vbs)$/.test(extDe(f)))', 'false'],
+  ['COBRAR y Cobrar son dos en Pascal', 'const seLlaman = enMinuscula ? ', 'const seLlaman = false ? '],
+  ['member this.Cobrar x = base.Cobrar x solo define', "if (define && (k !== 1 || !conPunto || !def.clase || !/[.#]\\s*$/.test(antes))) return null;", 'if (define) return null;'],
+  ['caja sola en SystemVerilog llama a la de otra clase', 'const SIN_OBJETO = /\\.(svh?|java|', 'const SIN_OBJETO = /\\.(java|'],
+  ['If caja.Total = 3 no usa Total en VB', "(/^(?:vb|bas|frm|vbs)$/.test(ext) && /\\bproperty\\b/i.test(def.firma)) ? '' : ", "false ? '' : "],
+  ['if caja.Total = 3 no usa Total en F#', "/^fs[xi]?$/.test(ext) ? `(?<!\\\\.${n})` : ''", "''"],
+  ['en OCaml la clase de más abajo parece su madre', 'if (/^mli?$/.test(ext)) { // class caja', 'if (false) { // class caja'],
+  ['setmetatable no dice de quién hereda', String.raw`if (/^luau?$/.test(c.ext) && /\b(?:setmetatable|extend|subclass)\b/.test(leer(c.f))) {`, 'if (false) {'],
+  ['una firma de varias líneas termina en la primera', "if (enFuncion) for (firma = s[1] - 1; firma < i && firma < s[1] + 40 &&", 'if (enFuncion) for (firma = s[1] - 1; false &&'],
+  ['1..cobrar(2) parece el método de un objeto', "/(?:(?<!\\.)\\.|::)\\s*$/; // caja.cobrar", '/(?:\\.|::)\\s*$/; // caja.cobrar'],
+  ['caja..cobrar(1) de Dart no es el método de la caja', "ext === 'dart' ? /(?:\\?\\.|(?<!\\.\\.)\\.)\\s*$/ : ", ''],
+  ['if Contar = 3 de Pascal le da un valor', "/^(?:pas|pp|dpr|lpr|inc|ad[bs]|vhdl?)$/.test(ext) || ", ''],
+  ['let armar () = … devuelve su primera línea', 'const deBloque = /^(?:fs[xi]?|mli?|scala|sc)$/.test(ext) && ', 'const deBloque = false && '],
+  ['el final de una expresión larga es lo que devuelve', 'if (k >= s[1] && !(deBloque && sangriaDe(a.lineas[k]) !== sangriaDe(a.lineas[j])))', 'if (k >= s[1])'],
+  ['la función de otra unidad de Pascal está repetida', 'const dosVeces = sueltas.length > 1 && ', 'const dosVeces = false && '],
+  ['Dim filas(3) As Caja no se mira', String.raw`| (/\bas\b/i.test(l) ? 2 : 0);`, String.raw`| (/\bas\b/.test(l) ? 2 : 0);`],
+  ['member val Total se llama val', '|internal|member|val|mutable)', '|internal|member)'],
+].map((m) => [...m, 'boveda-objetos']));
+// ── Todos los lugares donde cabe una llamada
+deBoveda.push(...[
+  ['"`cobrar 1`" de Bash es solo texto', "} else if (q.mete === '$(' && en === '\"' && c === '`') {", '} else if (false) {'],
+  ['-cobrar(1) no llama a nadie', '(?<![${LETRAS}${noVaDelante(ext)}]', '(?<![${LETRAS}$@~=-]'],
+  ['de una línea solo se mira la primera mención', 'if (mejor === true || k > 20) break;', 'break;'],
+  ['end Cobrar; llama a Cobrar', 'if (SOLO_CIERRA.test(antes) && ', 'if (false && '],
+  ['{ total:cobrar(1) } de Ruby es un símbolo', "/(?<![:\\w\"')\\]]):$/.test(antes)", '/(?<!:):$/.test(antes)'],
+  ["'x' . cobrar(1) de PHP parece el método de un objeto", "/^(?:php|phtml|pl|pm|t)$/.test(ext) ? '(?:\\\\?->|->|::)' : ", ''],
+  ['1::caja.cobrar(2) de Scala no se sabe de quién es', '/^(?:fs[xi]?|scala|sc)$/.test(ext) ? xs.sinDobles : ', ''],
+  ['X.$caja->cobrar(1) de PHP no se sabe de quién es', "/^(?:php|phtml|pl|pm|t)$/.test(ext) ? xs.php : ", ''],
+  ['?MODULE:cobrar(1) de Erlang es de otro módulo', "if (rec === 'MODULE' && /^[he]rl$/.test(ext)) return", 'if (false) return'],
+  ['"[cobrar 1]" de Tcl es solo texto', "['tcl', '\\\\[',", "['nada', '\\\\[',"],
+].map((m) => [...m, 'boveda-expresiones']));
+// ── Cómo se escribe una comilla, una barra o una llave en cada lenguaje
+deBoveda.push(...[
+  ['<<~SQL.squish de Ruby no es un texto', "(?:[~-]|(?![\"'\\\\]?\\w+[\"']?\\.))([\"'\\\\]?)", "[~-]?(?![\"'\\\\]?\\w+[\"']?\\.)([\"'\\\\]?)"],
+  ['de dos textos en una línea solo se ve el primero', 'if (m) marca = marca.otra && seCierra(marca.otra, i) ? marca.otra : null;', 'if (m) marca = null;'],
+  ['1 <<BITS esconde el resto del archivo', 'if (marca && !seCierra(marca, i)) marca = null;', ''],
+  ['""" de VB abre un texto de varias líneas', "['vb bas frm vbs ps1 psm1 sql pgsql", "['ps1 psm1 sql pgsql"],
+  ['una comilla de VB no se escapa doblándola', "else if (es('vb bas frm vbs')) xs.push(", "else if (es('nada')) xs.push("],
+  ['la barra de PowerShell escapa la comilla', "else if (es('ps1 psm1')) xs.push(", "else if (es('nada')) xs.push("],
+  ['la barra de Fortran escapa la comilla', "else if (es('f90 f95 f03 f08 f for f77 cob cbl cobol cpy')) xs.push(", "else if (es('nada')) xs.push("],
+  ["'\"' de Ada abre un texto", "else if (es('vhd vhdl adb ads')) xs.push(", "else if (es('nada')) xs.push("],
+  ['la barra de MATLAB escapa la comilla', "es('m matlab') ? [doblada('\"')] : ", ''],
+  ['@"C:\\" de F# sigue abierto', "if (es('cs fs fsx fsi')) xs.push(", "if (es('cs')) xs.push("],
+  ["'\"' de Haskell abre un texto", "if (es('hs lhs')) xs.push(", "if (es('nada')) xs.push("],
+  ['"{" + cobrar(1) + "}" es un texto con código', 'if (PLANTILLA.has(ext)) return PLANTILLA.get(ext).al.test(antes);', 'if (PLANTILLA.has(ext)) return true;'],
+  ['{ (* } de Pascal cierra con cualquiera', "(x) => (x.trimStart()[0] === '{' ? /\\}/ : /\\*\\)/)", '() => /\\}|\\*\\)/'],
+  ['lo que sigue a un heredoc de PHP no se ve', "if (m && (ext === 'php' || ", 'if (m && ('],
+].map((m) => [...m, 'boveda-textos']));
+deBoveda.push(
+  ['un bloque al final cabe en cualquier sobrecarga', String.raw`if (!/[-=]>|\bsuspend\b|&\w+$/.test(pedidos[pedidos.length - 1] || '')) return -1;`, '', 'boveda-formatos'],
+  ['un texto sin cerrar con muchos ${a} no termina nunca', 'const deUna = (x) => `(?:${x})|(?!${x})`;', 'const deUna = (x) => `${x}|`;', 'boveda-hostil'],
+  ['setmetatable (o, Madre) con un espacio no se ve', '${n}\\\\s*=\\\\s*setmetatable\\\\s*\\\\(', '${n}\\\\s*=\\\\s*setmetatable\\\\(', 'boveda-formatos'],
+);
+// ── Un proyecto enorme o un proceso cortado: lo leído no se pierde y lo que falta se dice
+deBoveda.push(...[
+  ['si no caben todos, entran por orden alfabético', 'return todos.length > MAX_ARCHIVOS ? [0, 1, 2].flatMap((x) => todos.filter((f) => orden(f) === x)).slice(0, MAX_ARCHIVOS) : todos;', 'return todos.slice(0, MAX_ARCHIVOS);'],
+  ['una página le quita el lugar a una prueba', 'const orden = (f) => (PAGINA.test(f) ? 2 : DE_PRUEBAS.test(f) ? 1 : 0);', 'const orden = (f) => (PAGINA.test(f) ? 0 : DE_PRUEBAS.test(f) ? 1 : 0);'],
+  ['usos no dice que faltan archivos', '  if (ojoMapa(r.raiz)) L.push(ojoMapa(r.raiz));\n  return L.join', '  return L.join'],
+  ['quién importa no dice que faltan archivos', '    if (ojoMapa(r.raiz)) L.push(ojoMapa(r.raiz));\n', ''],
+  ['"no encuentro" no dice que faltan archivos', 'para hallar su nombre. ${ojoMapa(r.raiz)}`.trim();', 'para hallar su nombre.`;'],
+  ['camino no dice que faltan archivos', 'que las llamadas no muestran. ${ojoMapa(r.raiz)}`.trim();', 'que las llamadas no muestran.`;'],
+  ['contexto no dice que faltan archivos', 'no es todo${repoTarea && porLeer(repoTarea.raiz) ? `: ${porLeer(repoTarea.raiz)}` : \'\'}', 'no es todo'],
+  ['un aviso no dice que faltan archivos', '← quién la usa${porLeer(r.raiz) ? `; ${porLeer(r.raiz)}` : \'\'}', '← quién la usa'],
+  ['un aviso espera a leerlo todo', 'const sinTiempo = (nuevos) => nuevos >= 100 && Date.now() > plazo;', 'const sinTiempo = () => false;'],
+  ['un proceso cortado pierde el código leído', '      avanzar();\n    }\n  }\n  alcance', '    }\n  }\n  alcance'],
+  ['un proceso cortado pierde las notas leídas', '    avanzar();\n  }\n  for (const rel of Object.keys(cache.notas))', '  }\n  for (const rel of Object.keys(cache.notas))'],
+  ['guardar lento una vez es no volver a guardar', 'Math.min(PLAZO_AVISO * 6, (desde - ahora) * 5)', '(desde - ahora) * 5 + 100'],
+  ['la caché a medio escribir queda ahí', '{ mode: 0o600 });\n    fs.renameSync(tmp, abs);', '{ mode: 0o600 });\n    fs.copyFileSync(tmp, abs);'],
+  ['un archivo tomado por otro programa deja sin mapa a los demás', "        faltan++; // otro programa lo tiene tomado: uno solo no deja sin mapa a los demás\n        continue;", '        throw e;'],
+  ['un aviso lee los documentos del vault', 'if (plazo < Infinity && turno(rel) === 2) continue;', ''],
+  ['las notas del proyecto se leen al final', "const turno = (r) => (!/\\.md$/i.test(r) ? 2 : r.startsWith(`${PROYECTOS}/`) ? 0 : 1);", 'const turno = (r) => (!/\\.md$/i.test(r) ? 2 : 1);'],
+  ['un aviso mira el proyecto dos veces', '  if (plazo < Infinity) yaLeidos.set(raiz, archivos);', ''],
+].map((m) => [...m, 'boveda-cortes']));
+// ── Páginas web y plantillas: quién usa cada función, cada componente y cada plantilla
+deBoveda.push(...[
+  ['un comentario de HTML trae código', "    if (html.startsWith('<!--', i)) {", '    if (false) {'],
+  ['onclick=vender() sin comillas no se ve', "        if (atributo.test(nombreDe() || '')) poner(j + 1, k);", ''],
+  ['href="javascript:vender()" no se ve', 'if (nombre && (atributo.test(nombre) || url)) poner(', 'if (nombre && atributo.test(nombre)) poner('],
+  ['una plantilla dentro de <script type="text/template"> es código', ' && /^$|script|module|babel|jsx/i.test(tipo)) poner(', ') poner('],
+  ['lo que hay en <style> es código', 'if (guiones && /script/i.test(abre[1]) && ', 'if (guiones && '],
+  ['{# de Jinja #} trae código', "['{#', '#}', /^\\{#(?!\\{)/], ", ''],
+  ['{% comment %} de Django trae código', "['{%', 'endcomment', /^\\{%-?\\s*comment\\b/], ", ''],
+  ['<%-- de JSP --%> trae código', "['<%', '--%>', /^<%!?--/], ", ''],
+  ['<%# de Rails %> trae código', "['<%', '%>', /^<%#/], ", ''],
+  ['{{!-- de Handlebars --}} trae código', "['{{', '--}}', /^\\{\\{-?\\s*!?--/], ", ''],
+  ['{{/* de Go */}} trae código', "['{{', '}}', /^\\{\\{-?\\s*(?:!|\\/\\*)/], ", ''],
+  ['@* de Razor *@ trae código', ", ['@*', '*@', /^@\\*/]];", '];'],
+  ['en Haml, Slim, Pug o Razor el código va entre marcas', '  if (/\\.(?:haml|slim|jade|pug|cshtml|vbhtml|razor|vm)$/i.test(f)) return txt; // aquí el código no lleva marcas', ''],
+  ['{@pedido.total} de Phoenix no se ve', 'const sola = /\\.(?:[hl]eex|latte|tpl)$/i.test(f); // {@pedido.total}', 'const sola = false;'],
+  ['Blade solo tiene código entre <?php ?>', ' || /\\.blade\\.php$/i.test(f) || (', ' || ('],
+  ['un ?> dentro de un texto cierra el PHP', '    const fin = finDePhp(x, abre.lastIndex);', "    const fin = (x.indexOf('?>', abre.lastIndex) + 1 || x.length - 1) + 1;"],
+  ['un ?> en un comentario de una línea no cierra el PHP', '      if (cierra >= 0 && (linea < 0 || cierra < linea)) return cierra + 2;', ''],
+  ['el PHP no se cierra dentro de un heredoc abierto', "      const fin = m[2] ? new RegExp(`\\\\n[ \\\\t]*${m[2]}\\\\b`, 'g') : {", '      const fin = m[2] ? /$/gm : {'],
+  ['de dos js/caja.js, da lo mismo cuál carga la página', '  if (mapa[cerca]) return cerca;\n  const cola', '  const cola'],
+  ['un archivo con import comparte sus funciones con la página', ' || !DE_MODULO.test(leer(f)));', ' || true);'],
+  ['lo que está dentro de una función es de toda la página', " && !hondura(d.f, (x) => abierto(x, ''), ctx)[d.l - 1])", ')'],
+  ['window.vender = vender no la hace de toda la página', ' || ((!d.clase || DE_DENTRO.test(d.firma)) && enVentana.test(leer(d.f))));', ');'],
+  ['con dos vender(), cada página llama a cualquiera', '    return suyas.length === 1 ? esta(suyas[0]) || null : ', '    return suyas.length === 1 ? true : '],
+  ['{{formatear total}} de Handlebars o de Go no se ve', "(deJs ? /\\.(?:hbs|handlebars)$/i.test(f) : ext === 'go')) mirar(", 'false) mirar('],
+  ['{{ carrito }} de Twig es JavaScript', 'if (vale(f)) mirar(entera ? limpio', 'mirar(entera ? limpio'],
+  ['<app-caja> de Angular no se ve', '    if (etiqueta) mirar(limpio, ', '    if (false) mirar(limpio, '],
+  ['{{ x | precio }} de Angular no se ve', '    if (tubo) mirar(`${soloExpresiones(limpio, f)}\\n`, ', '    if (false) mirar(`${soloExpresiones(limpio, f)}\\n`, '],
+  ['@register.filter(name="plata") se busca con el nombre de la función', '  const nombres = [puesto || def.n, ', '  const nombres = [def.n, '],
+  ['pedido.total no es getTotal()', '...(corta ? [corta[1].toLowerCase() + corta[2]] : [])];', '];'],
+  ['@if (cargando()) de Angular no se ve', '    if (suya) mirar(limpio, re, (l, m) => (FLUJO.test(l) ? quien(f, l, m, suya) : null));', ''],
+  ["url_for('pagar') en una plantilla no se ve", "    if (ext === 'py' && !def.clase && !def.esClase) mirar(soloExpresiones(limpio, f), ", '    if (false) mirar(soloExpresiones(limpio, f), '],
+  ['asp-action="Pagar" no se ve', "    if (ext === 'cs' && /\\.cshtml$/i.test(f)) mirar(crudo, ", '    if (false) mirar(crudo, '],
+  ['(click)="guardar()" no se ve', "    if (limpio.includes('<')) mirar(sinTextos(soloGuiones(limpio, DE_MARCO, false)), re, ", '    if (false) mirar(sinTextos(soloGuiones(limpio, DE_MARCO, false)), re, '],
+  ['un campo con ese nombre cuenta como el método', '.some((x) => campo.test(x)) ? null : llega(cs[0]);', '.some((x) => campo.test(x)) ? llega(cs[0]) : llega(cs[0]);'],
+  ['la plantilla escrita dentro del componente de Angular no se ve', '  if (deJs && (etiqueta || tubo || /\\btemplate\\s*:\\s*`/.test(adornos))) for (', '  if (false) for ('],
+  ['de dos base.html, la nombran todas las que dicen base.html', '      return iguales.includes(junto) ? junto === f : elige(termina(iguales, cola), g);', '      return iguales.includes(junto) ? junto === f : termina(iguales, cola).includes(f);'],
+  ['una ruta relativa vale para otro archivo del mismo nombre', 'return iguales.includes(junto) ? junto === f : elige(', 'return elige('],
+  ['cualquier texto con el nombre de una plantilla la muestra', '    if (!motor && !MUESTRA.test(l) && !(', '    if (false && !('],
+  ['<CajaBoton> no usa CajaBoton.vue', '      if ((etiqueta && etiqueta.test(l)) || dichos', '      if (dichos'],
+  ['erb :hola muestra también hola.haml', 'f.endsWith(`.${motor}`) && elige(vistas.filter((x) => x.endsWith(`.${motor}`)), g);', 'elige(vistas, g);'],
+  ['render(conn, "index.html") no muestra index.html.heex', '    if (conDos && path.posix', '    if (false && path.posix'],
+  ['cualquier texto que diga index.html muestra index.html.heex', "return (cola.includes('/') || MUESTRA.test(l)) && elige(conDos", 'return elige(conDos'],
+  ['return "tienda/pedido" de Spring no muestra la plantilla', ' && !(/\\.(?:java|kts?|groovy|scala)$/.test(g) && /\\breturn\\b/.test(l))) return false;', ') return false;'],
+  ['"./presence" vale para una plantilla de otra carpeta', 'return !/^\\.\\.?\\//.test(s) && elige(vistas', 'return elige(vistas'],
+  ['de los archivos del vault se habla en un repo que lo tiene dentro', ' && (entero || !delVault(f))', ''],
+  ['la vista que se llama como la acción no la usa nadie', '  if (accion && !out.length) for (', '  if (false) for ('],
+  ['una línea comentada usa la plantilla', ' || /^\\s*(?:\\/\\/|#(?!\\s*(?:include|import)\\b)|<!--)/.test(l)) return;\n      if ((etiqueta', ') return;\n      if ((etiqueta'],
+  ['quién importa un archivo no mira los <script src>', '  if (deJs) for (const g of paginasDe(raiz, mapa)) { // <script src="js/caja.js">', '  if (false) for (const g of paginasDe(raiz, mapa)) { // <script src="js/caja.js">'],
+].map((m) => [...m, 'boveda-paginas']));
+// ── Funciones que se nombran sin llamarlas: como valor, en un texto, en una escena o en el archivo con que se despliega
+deBoveda.push(...[
+  ["[Caja::class, 'cobrar'] de PHP no la nombra", '      forma(`(?:\\\\b${c}::class|', '      if (false) forma(`(?:\\\\b${c}::class|'],
+  ["[$this, 'cobrar'] no la nombra", '      forma(`(?:\\\\[|\\\\b(?:array|method_exists', '      if (false) forma(`(?:\\\\[|\\\\b(?:array|method_exists'],
+  ["poner($admin, 'cobrar') la nombra, aunque sea solo un texto", '|\\\\badd_(?:action|filter|shortcode)\\\\([^;]*,)\\\\s*(', '|,|\\\\()\\\\s*('],
+  ["[$this, 'cobrar'] nombra la de cualquier clase", 'self|cls|this)$/.test(o)) return deAqui(f, i);', 'self|cls|this)$/.test(o)) return true;'],
+  ["[$admin, 'cobrar'] no mira de qué clase es $admin", '    return k ? llega(k) === true : unica;\n  };\n  if (/^(?:php', '    return true;\n  };\n  if (/^(?:php'],
+  ['Route::resource no nombra a index', '      if (/Controller$/.test(def.clase) && /^(?:index|create|store', '      if (false && /^(?:index|create|store'],
+  ["add_action('init', 'mi_menu') no la nombra", '    } else if (!def.esClase) forma(`[(,[]', '    } else if (false) forma(`[(,[]'],
+  ["'pedidos#pagar' nombra el pagar de cualquier controlador", '    forma(`${Q}/?${literal(suRuta)}#${n}${Q}|', '    forma(`${Q}/?\\\\w+#${n}${Q}|'],
+  ['get "pedidos/resumen" no lleva a resumen', '|^\\\\s*(?:get|post|put|patch|delete)\\\\s*\\\\(?\\\\s*${Q}/?${literal(suRuta)}/${n}${Q}(?!.*(?:\\\\bto:|=>))`, dicha);', '`, dicha);'],
+  ['resources :pedidos no nombra a index', '    if (/^(?:index|new|create|show|edit|update|destroy)$/.test(def.n)) { // resources', '    if (false) { // resources'],
+  ['resources … except: [:destroy] nombra a destroy', ' && !new RegExp(`\\\\bexcept:[^\\\\]]*:${n}\\\\b`).test(resto) && ', ' && '],
+  ['resources … only: [:index] nombra a create', ' && (!/\\bonly:/.test(resto) || new RegExp(`\\\\bonly:[^\\\\]]*:${n}\\\\b`).test(resto)), suyo);', ', suyo);'],
+  ['en las rutas de Rails, only: [:index] nombra el index de todos', 'if (simbolo && DE_RUTAS.test(f) && ', 'if (false && '],
+  ['post :pagar es de cualquier recurso que lo envuelva', "        if (de) return de[1] === path.posix.basename(suRuta) || de[1] === suRuta.replace(/s$/, '');", '        if (de) return true;'],
+  ['post :pagar es del recurso anterior, aunque no lo envuelva', '        if (k < 0 || k >= s) continue;', '        if (k < 0) continue;'],
+  ['url_for("pagar") de Flask no la nombra', '    if (!c && !def.esClase) forma(`\\\\burl_for\\\\(', '    if (false) forma(`\\\\burl_for\\\\('],
+  ['url_for("blog.index") nombra el index de cualquier archivo', '    if (!punto || todas.length < 2) return unica || (todas.length > 1 && f === def.f);', "    if (punto !== '.') return true;"],
+  ['url_for(".index") nombra el index de cualquier archivo', "    if (punto === '.') return f === def.f;", "    if (punto === '.') return true;"],
+  ['getattr(caja, "cobrar") no la nombra', '    if (c) forma(`\\\\b(?:getattr|', '    if (false) forma(`\\\\b(?:getattr|'],
+  ["spyOn(caja, 'cobrar') no la nombra", '    forma(`\\\\bspyOn(?:Property)?\\\\(\\\\s*([\\\\w$.]+)', '    if (false) forma(`\\\\bspyOn(?:Property)?\\\\(\\\\s*([\\\\w$.]+)'],
+  ["spyOn(new Caja(), 'cobrar') no la nombra", '    forma(`\\\\bspyOn(?:Property)?\\\\(\\\\s*(?!', '    if (false) forma(`\\\\bspyOn(?:Property)?\\\\(\\\\s*(?!'],
+  ['RedirectToAction("Pagar", "Pedidos") no mira el controlador', '(m[1] ? def.clase === `${m[1]}Controller` || unica : deAqui(f, i))', 'true'],
+  ['RedirectToAction("Pagar") nombra el de cualquier controlador', ' || unica : deAqui(f, i))); // RedirectToAction', ' || unica : true)); // RedirectToAction'],
+  ['asp-action="Index" no mira su controlador', "      return control && control !== 'Shared' ? def.clase === `${control}Controller` || null : unica;", '      return unica;'],
+  ['@MethodSource("casos") nombra la de cualquier clase', '    forma(`\\\\bMethodSource\\\\([^()]*"${n}"`, deAqui);', '    forma(`\\\\bMethodSource\\\\([^()]*"${n}"`, dicha);'],
+  ['Caja.class.getMethod("cobrar") no la nombra', '    forma(`\\\\b${c}(?:\\\\.class|', '    if (false) forma(`\\\\b${c}(?:\\\\.class|'],
+  ['a quién llama solo un marco no se le dice dónde se usa su clase', '  if (!xs.length && d.clase && !d.esClase) {', '  if (false) {'],
+  ['"otra.caja.cobrar" nombra la de tienda/caja.py', "ps.length <= ruta.length && ruta.slice(-ps.length).join('.') === m[1]", 'ps.length > 1'],
+  ['"tienda.caja.cobrar" no la nombra', '      if (!entera && !formas', '      if (!formas'],
+  ['una nota nombra la función', '(x.tipo[i] & COMENTA && !(x.tipo[i] & ANOTA))) return; // @patch("tienda.caja.cobrar")', 'false) return; // @patch("tienda.caja.cobrar")'],
+  ['@patch("tienda.caja.cobrar") es una nota', '(x.tipo[i] & COMENTA && !(x.tipo[i] & ANOTA))) return; // @patch', 'x.tipo[i] & COMENTA) return; // @patch'],
+  ['una escena de Godot no la nombra', '  if (/^(?:gd|cs)$/.test(ext)) formas.push([/\\.tscn$/i,', '  if (false) formas.push([/\\.tscn$/i,'],
+  ['una escena de Unity no la nombra', "  if (ext === 'cs') formas.push([", '  if (false) formas.push(['],
+  ['un storyboard de Xcode no la nombra', '  if (/^(?:swift|mm?)$/.test(ext)) formas.push([', '  if (false) formas.push(['],
+  ['una escena nombra la de otro guion', '    if (re && !suya()) continue;', ''],
+  ['handler: caja.cobrar no la nombra', '      for (const m of l.matchAll(conSuRuta)) {', '      for (const m of []) {'],
+  ['con un app.handler por carpeta, la nombra cualquiera', '        if (cerca.length && cerca[0][0] < 99 && !(cerca[1] && cerca[1][0] === cerca[0][0]) && cerca[0][1].f === def.f && cerca[0][1].l === def.l) return', '        if (cerca.some((x) => x[1].f === def.f && x[1].l === def.l)) return'],
+  ['una línea comentada de un .yml la nombra', ' || (!escena && /^\\s*#/.test(l))) return;', ') return;'],
+  ['this.monto de Java nombra a monto()', '          if (def.clase && !def.esClase && rec && !/::\\s*$/.test(m[1]) && !CAMPO_ES_METODO.test(ext)) continue;', ''],
+  ['boton.Click += Avisar no la nombra', 'const BASTA_EL_NOMBRE = /^(?:cs|dart|swift|scala|sc)$/;', 'const BASTA_EL_NOMBRE = /^(?:nada)$/;'],
+  ['::cobrar de Kotlin no la nombra', 'const dosPuntos = !m[1] && /^kts?$/.test(ext) && ', 'const dosPuntos = false && '],
+  ['pasar caja.cobrar no la nombra si caja no se llama como su clase', ' === true : deSuTipo(antes, m[1]))) nombrada = true;', ' === true : false)) nombrada = true;'],
+  ['boton.onclick = cobrar, sacada de su objeto, no la nombra', 'const sacada = def.clase && !enCasa && SACA_METODO.test(f);', 'const sacada = false;'],
+  ['una declaración cortada por otra línea esconde a la siguiente', '    corte = {};', ''],
+  ['"build": "node scripts/build.js" no usa scripts/build.js', '      if (rutas.some((x) => x === f || path.posix.join(path.posix.dirname(g), x) === f) || modulos.includes(suModulo)) out.push(', '      if (modulos.includes(suModulo)) out.push('],
+  ['python -m tienda.cli no usa tienda/cli.py', ' === f) || modulos.includes(suModulo)) out.push(', ' === f)) out.push('],
+].map((m) => [...m, 'boveda-nombradas']));
+muts.push(['un recuerdo no se ancla donde la sangría no basta', 'if (bloque !== null || !POR_EXTENSION.has(extDe(rel))) return bloque;', 'return bloque;', 'boveda-anclas']);
+// Leer: todo lo que está escrito se encuentra y se lee, y lo que falta se dice
+muts.push(...[
+  ['```así``` abre un bloque de código', "if (m[1][0] === '~' || !m[2].includes('`')) cierra[i] = ", 'cierra[i] = '],
+  ['un bloque lo cierra una valla más corta', 'for (let k = 3; k <= largo; k++) p[k] = i;', 'for (let k = 3; k <= 9; k++) p[k] = i;'],
+  ['un bloque lo cierra otra valla que abre', '      if (!m[2]) for (let k = 3;', '      for (let k = 3;'],
+  ['un %% dentro de `código` abre un comentario', "(l.replace(/`[^`]*`/g, '').match(/%%/g) || [])", '(l.match(/%%/g) || [])'],
+  ['un 100%% suelto esconde hasta el próximo', '/^\\s*%%/.test(l) || impar < vacia ? impar : -1;', 'impar;'],
+  ['se pierde lo escrito antes de un comentario', "out.fill('comentario', /^\\s*%%/.test(lineas[i]) ? i : i + 1,", "out.fill('comentario', i,"],
+  ['se pierde lo escrito después de un comentario', "lineas[fin].trimEnd().endsWith('%%') ? fin + 1 : fin);", 'fin + 1);'],
+  ['el código de un panel sale en la búsqueda', "PANEL.test(lineas[i].match(VALLA)[2].split(/[\\s{]/)[0]) || ", ''],
+  ['los bloques de código no se leen', "      out.fill('codigo', i, fin + 1);\n      out[i] = out[fin] = 'valla';", "      out.fill('panel', i, fin + 1);"],
+  ['un "<" borra lo que sigue', ".replace(HTML, (x) => (HTML_PEGADO.test(x) ? '' : ' '))", ".replace(/<[^<>]+>/g, ' ')"],
+  ['H<sub>2</sub>O queda en tres palabras', "(x) => (HTML_PEGADO.test(x) ? '' : ' ')", "() => ' '"],
+  ['leche<br>huevos queda en una palabra', "(x) => (HTML_PEGADO.test(x) ? '' : ' ')", "() => ''"],
+  ['una sección larga no se parte', 'const ENTERA = 3600;', 'const ENTERA = 9e9;'],
+  ['un párrafo enorme se corta a mitad de una frase', '/[\\s\\S]{1,3000}(?<=[.!?…])(?=\\s|$)|', '/'],
+  ['un bloque de código partido queda abierto', "        if (valla) out[out.length - 1][1].push(valla.match(/^[`~]+/)[0]);\n", ''],
+  ['y lo que sigue de él parece texto', 'out.push([n, valla ? [valla] : []]);', 'out.push([n, []]);'],
+  ['un título sin texto debajo se pierde', "partes.push([actual.i, '']);", ''],
+  ['un título con apartados sale como título solo', '!partes.length && actual.nivel && nivel <= actual.nivel &&', '!partes.length && actual.nivel &&'],
+  ['cada parte dice la línea de la primera', 'linea: lineasFm + (k ? i : actual.i) + 1', 'linea: lineasFm + actual.i + 1'],
+  ['un párrafo con formato de título llena la respuesta', 'const tituloCorto = (t) => (t.length > MAX_TITULO ?', 'const tituloCorto = (t) => (false ?'],
+  ['y si se corta, el resto se pierde', "L: entero.length > MAX_TITULO ? [[i, entero, '']] : [] };", 'L: [] };'],
+  ['una nota cortada no lo dice', '  if (cuerpo.length > MAX_TEXTO) nota.cortada = true;\n', ''],
+  ['un documento cortado no lo dice', 'largo > MAX_TEXTO && (seCorto = true);', 'largo > MAX_TEXTO;'],
+  ['uno cortado marca a los que siguen', '  seCorto = false;\n', ''],
+  ['el aviso nombra archivos privados', "const sinLeer = (n) => (n.privada ? '' : ", 'const sinLeer = (n) => ('],
+  ['un archivo vacío cuenta como ilegible', "n.omitida === 'no tiene texto' ? '' : ", ''],
+  ['un PDF escaneado parece vacío al buscar', 'texto: n.fm.resumen || `(${sinLeer(n) ?', 'texto: n.fm.resumen || `(${false ?'],
+  ['un PDF escaneado parece vacío al leerlo', ": sinLeer(n) ? `No se pudo leer: ${sinLeer(n)}.` : 'No tiene texto propio.'}", ": 'No tiene texto propio.'}"],
+  ['sin resultados, no dice qué no pudo leer', '${ilegibles && ` Ojo: ${ilegibles}', '${false && ` Ojo: ${ilegibles}'],
+  ['con resultados, no dice que hay archivos ilegibles', '${ilegibles && ` Además, ${ilegibles}`}', ''],
+  ['los archivos ilegibles llenan la respuesta', '${xs.slice(0, cuantos).map((n) => `${corto(', '${xs.map((n) => `${corto('],
+  ['estado no dice qué archivos no se leyeron', '  const ilegibles = avisoSinLeer(idx, 20);', "  const ilegibles = '';"],
+  ['un resumen enorme llena la búsqueda', 'd.n.fm.resumen.length > 300 ?', 'false ?'],
+  ['"Nota.md:45" no encuentra la nota', ".replace(/\\\\/g, '/').replace(/:\\d+$/, '');", ".replace(/\\\\/g, '/');"],
+  ['la línea no elige la sección', 'const s = (linea && calzan.filter((x) => x.linea <= linea).pop()) || ', 'const s = '],
+  ['"Notas" entrega la primera y no la de más afuera', '(a && hondo(a) <= hondo(b) ? a : b)', '(a || b)'],
+  ['no se avisa que hay otra sección con ese título', "    otras.length && `(También calza", "    false && `(También calza"],
+  ['el aviso sale aunque ya se dio la línea', 'calzan.filter((x) => x !== s && !linea)', 'calzan.filter((x) => x !== s)'],
+  ['no se dice qué apartados tiene dentro', '    dentro.length && `(Dentro', '    false && `(Dentro'],
+  ['no se dice que la sección sigue', '    sigue && sigue.parte > 1 && `(Parte', '    false && `(Parte'],
+  ['las listas de los avisos no tienen tope', '(largo += xs[k].length + 2) <= max; ) k++;', '(largo += xs[k].length + 2) <= 9e9; ) k++;'],
+  ['las palabras repartidas en dos partes no se suman', '      while (!n.doc && n.secciones[i + 1]?.parte) partes.push(', '      while (false) partes.push('],
+  ['muestra las primeras partes y no la que responde', '.sort((a, b) => b[0] - a[0]).slice(0, 3);\n  return xs.map(', '.slice(0, 3);\n  return xs.map('],
+  ['un título solo le gana a lo que dice algo', '    if (!d.s.texto) sc *= 0.5;', '    if (!d.s.texto) sc *= 3;'],
+  ['el mismo título solo llena la respuesta', " : p.d.s.texto ? '' : p.d.s.titulo.split('>').pop();", " : '';"],
+  ['dos comandos seguidos se juntan en una línea', "(deCodigo.has(i) || deCodigo.has(i + 1) ? '\\n  ' : ' ')", "' '"],
+  ['una tarea de ejemplo cuenta como tarea', "/```|~~~/.test(s.texto) ? clasesDeLinea(lineas) : [];\n      for", '[];\n      for'],
+  ['las últimas decisiones son las de la primera parte', '    while (n.secciones[j]?.parte) j++;\n    const lineas = n', '    const lineas = n'],
+  ['el código de una sección cuenta como decisión', 'return lineas.filter((l, k) => l.trim() && !clases[k]);', 'return lineas.filter((l) => l.trim());'],
+  ['sobre la tarea sale la marca de un bloque', ".filter((l) => !VALLA.test(l)).map((l) => ({ l: l.trim()", '.map((l) => ({ l: l.trim()'],
+  ['el esqueleto repite cada parte', "if (s.parte > 1 && out.length) (out[out.length - 1].largo", 'if (false) (out[out.length - 1].largo'],
+  ['#privado en un comentario no protege', "!clases[i] || clases[i] === 'comentario').join", '!clases[i]).join'],
+].map((m) => [...m, 'boveda-lectura']));
+muts.push(...[
+  ['dos apartados iguales de un documento no se distinguen', 'if (veces.get(propio) > 1) titulo = ', 'if (false) titulo = '],
+  ['un título enorme de un documento se pierde', '      if (entero.length <= MAX_TITULO) continue;', '      continue;'],
+].map((m) => [...m, 'boveda-documentos']));
+// Escribir: en la sección que se pidió, nunca vacío y sin adivinar
+muts.push(...[
+  ['sin título reemplaza la primera sección', "  if (!r.length) throw new Error('Falta el título de la sección, así que no cambié nada.');\n", ''],
+  ['"(parte 2)" crea una sección con ese nombre', '  if (parte) r[fin] = parte[1];\n', ''],
+  ['el nombre de la nota en la ruta impide encontrarla', '!esTitulo(r[0])) r.shift();', '!esTitulo(r[0])) r.slice();'],
+  ['"Pendientes" no encuentra "📌 Pendientes:"', '[TITULO_EXACTO, TITULO_SUELTO].flatMap(', '[TITULO_EXACTO].flatMap('],
+  ['la ruta no decide: "Semana 2 > Notas" cae en la semana 1', '    return k === antes.length;'.trimStart(), 'return true;'],
+  ['al escribir, "Notas" usa la primera de varias', '  if (cerca.length > 1) throw new Error(', '  if (false) throw new Error('],
+  ['la de adentro compite con la de más afuera', 'hallados.filter((x) => x.padres.length === hondo);', 'hallados;'],
+  ['la línea no decide dónde escribir', 'const cerca = dicha.length ? dicha : ', 'const cerca = '],
+  ['una línea ajena decide dónde escribir', 'x.i < linea && linea <= finDe(x)', 'x.i < linea'],
+  ['agregar calza con cualquier parte de una palabra', '!!b && ` ${a}`.includes(` ${b}`)', '!!b && a.includes(b)'],
+  ['agregar calza a medias con el título de la nota', '(cerca.length > 1 || cerca[0].nivel === 1)', 'cerca.length > 1'],
+  ['agregar elige a medias entre varias', '(aMedias && (cerca.length > 1 || cerca[0].nivel === 1))', '(aMedias && cerca[0].nivel === 1)'],
+  ['"Pendiente" crea una sección gemela', ' || ubicarSeccion(lineas, titulos, ruta, linea, true);', ';'],
+  ['el título repetido en el texto se duplica', "(suyos.includes(TITULO_SUELTO(x)) ? '' : m)", 'm'],
+  ['un texto vacío borra la sección', "  if (!t.trim()) throw new Error('Falta el texto,", "  if (false) throw new Error('Falta el texto,"],
+  ['una lista de líneas se escribe con comas', "(Array.isArray(texto) ? texto.join('\\n') : texto) ?? ''", "texto ?? ''"],
+  ['reemplazar una parte borra las demás', '  if (ruta.parte) return `', '  if (false) return `'],
+  ['reemplazar el título de la nota la borra', '  if (seVan.length && s.nivel === 1 &&', '  if (false && s.nivel === 1 &&'],
+  ['no se dice qué apartados se fueron', '${seVan.length ? ` Con ella se fueron', '${false ? ` Con ella se fueron'],
+  ['una ruta a medias se crea al final y no en su lugar', 'while (!s && hay > 0 && !(padre = ubicarSeccion(lineas, titulos, ruta.slice(0, hay)))) hay--;', 'if (!s) hay = 0;'],
+  ['un "# comentario" de las propiedades es un título', "const desde = /^---\\s*$/.test(lineas[0] || '') ? ", 'const desde = false ? '],
+  ['un título dentro de código es una sección', '    const h = !clases[i] && l.match(/^(#{1,6})\\s+(.*)$/);\n    if (!h) return;', '    const h = l.match(/^(#{1,6})\\s+(.*)$/);\n    if (!h) return;'],
+  ['los títulos enormes llenan el mensaje', 'const nombreCorto = (x) => `"${tituloCorto(x)}"`;', 'const nombreCorto = (x) => `"${x}"`;'],
+  ['registrar anota sin decir qué', "  if (!que) return 'Falta el título:", "  if (false) return 'Falta el título:"],
+  ['un parámetro que falta no se dice', '                const falta = loQueFalta(h, a);', "                const falta = '';"],
+  ['una orden a medias busca la nota "undefined"', '    if (resto.length < n) throw new Error(`Falta algo.', '    if (false) throw new Error(`Falta algo.', 'boveda-app'],
+  ['en la terminal no vale el nombre que dan las respuestas', "agregar_a_seccion: 'agregar', ", '', 'boveda-app'],
+  ['desconectar deja una carpeta vacía', '        borrarSiVacia(path.dirname(absAj));\n', '', 'boveda-app'],
+  ['un objeto cuenta como texto', " || (typeof a[k] === 'object' && !Array.isArray(a[k]))", ''],
+  ['no se dice qué parámetro no existe', "raros.length ? ` No existe", "false ? ` No existe"],
+].map((m) => (m.length > 3 ? m : [...m, 'boveda-escribir'])));
 const origBoveda = fs.readFileSync(BOVEDA, 'utf8').replace(/\r\n/g, '\n');
 const dir = carpetaTemporal('mutaciones');
 muts.push(...deBoveda);
 let vivos = 0;
-for (const [n, a, b, de] of muts) {
+/** El texto a romper tiene que estar una sola vez: si está dos, se rompería la otra línea y nadie lo notaría. */
+const veces = (base, a) => base.split(a).length - 1;
+const noAplica = (n, base, a, de) => `NO APLICA    ${n} (${veces(base, a) ? 'ese texto está más de una vez' : 'esa línea ya no está'} en ${de ? 'boveda.js' : 'main.js'}: actualiza esta lista)`;
+const control = {}; // cuánto tardó cada suite con el programa intacto: su límite sale de ahí, no de lo rápido que sea este equipo
+/** Prueba una mutación en la carpeta de un trabajador: ahí van la copia rota y, a su lado, el diccionario de boveda. */
+const probar = ([n, a, b, de], carpeta) => new Promise((listo) => {
   const base = de ? origBoveda : orig;
-  const copia = path.join(dir, de ? 'boveda.js' : 'main.js');
-  if (!base.includes(a)) {
-    console.log(`NO APLICA    ${n} (esa línea ya no está en ${de ? 'boveda.js' : 'main.js'}: actualiza esta lista)`);
-    vivos++;
-    continue;
-  }
-  fs.writeFileSync(copia, base.replace(a, () => b));
-  const r = spawnSync(process.execPath, [path.join(__dirname, de ? `${de}.test.js` : 'raiz.test.js')], { encoding: 'utf8', env: { ...process.env, [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
-  const f = (String(r.stdout).match(/^FALLA/gm) || []).length;
-  console.log(`${r.status === 0 ? 'NO DETECTADO' : 'detectado   '} ${n} (${f} fallas)`);
-  if (r.status === 0) vivos++;
+  const copia = path.join(carpeta, de ? 'boveda.js' : 'main.js');
+  if (n && veces(base, a) !== 1) return listo([noAplica(n, base, a, de), false]);
+  fs.writeFileSync(copia, n ? base.replace(a, () => b) : base);
+  const p = spawn(process.execPath, [path.join(__dirname, de ? `${de}.test.js` : 'raiz.test.js')], { env: { ...process.env, ...(n && { RAIZ_LIMITE: String(Math.max(12000, 4 * control[de])) }), [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
+  let salida = '';
+  const antes = Date.now();
+  p.stdout.on('data', (x) => (salida += x));
+  const reloj = setTimeout(() => p.kill('SIGKILL'), 180000); // un error puede dejarla en un ciclo sin fin
+  p.on('close', (codigo, corte) => {
+    clearTimeout(reloj);
+    if (!n) {
+      control[de] = Date.now() - antes;
+      return listo([`NO SIRVE     ${de || 'raiz'} falla sin ningún error puesto, así que no puede detectar nada:\n${salida.split('\n').filter((l) => /^FALLA/.test(l)).slice(0, 5).join('\n')}`, codigo === 0]);
+    }
+    listo([`${codigo === 0 ? 'NO DETECTADO' : 'detectado   '} ${n} (${corte ? 'se colgó' : `${(salida.match(/^FALLA/gm) || []).length} fallas`})`, codigo !== 0]);
+  });
+});
+const [pide] = process.argv.slice(2);
+if (pide === '--revisar') {
+  const faltan = muts.filter(([, a, , de]) => veces(de ? origBoveda : orig, a) !== 1);
+  for (const [n, a, , de] of faltan) console.log(noAplica(n, de ? origBoveda : orig, a, de));
+  console.log(`${muts.length - faltan.length} OK, ${faltan.length} FALLA`);
+  process.exit(faltan.length ? 1 : 0);
 }
-console.log(vivos ? `\n${vivos} de ${muts.length} sin detectar` : `\nlos ${muts.length} errores puestos a propósito se detectaron`);
-console.log(`${muts.length - vivos} OK, ${vivos} FALLA`);
-process.exit(vivos ? 1 : 0);
+if (pide) muts.splice(0, muts.length, ...muts.filter(([, , , de]) => (de || 'raiz') === pide));
+(async () => {
+  // Primero el control: cada suite tiene que pasar con el programa intacto en esa misma carpeta. Si ya falla sola, todo parecería detectado
+  const cola = [...new Set(muts.map(([, , , de]) => de))].map((de) => [null, '', '', de]);
+  let sirven = true;
+  for (let i = 0; i < Math.min(4, os.cpus().length); i++) {
+    fs.mkdirSync(path.join(dir, String(i)));
+    fs.copyFileSync(path.join(PLUGIN, 'significado.bin'), path.join(dir, String(i), 'significado.bin'));
+  }
+  const vaciar = (cola, alTerminar) => Promise.all(fs.readdirSync(dir).map(async (d) => {
+    while (cola.length) alTerminar(...await probar(cola.shift(), path.join(dir, d)));
+  }));
+  await vaciar(cola, (linea, bien) => {
+    if (!bien) console.log(linea);
+    sirven = sirven && bien;
+  });
+  if (!sirven) return (process.exitCode = 1);
+  await vaciar([...muts], (linea, bien) => {
+    console.log(linea);
+    if (!bien) vivos++;
+  });
+  console.log(vivos ? `\n${vivos} de ${muts.length} sin detectar` : `\nlos ${muts.length} errores puestos a propósito se detectaron`);
+  console.log(`${muts.length - vivos} OK, ${vivos} FALLA`);
+  process.exitCode = vivos ? 1 : 0;
+})();

@@ -118,8 +118,24 @@ def preparar(origen, destino, cuantas, azar):
     return azar.sample(casos, min(cuantas, len(casos)))
 
 
-def juzgar(salida, caso, patron):
-    lugares = [(m.group(1), int(m.group(2))) for m in re.finditer(patron, salida, re.M)]
+def lugares_boveda(salida):
+    """`- ruta:línea función`, o la ruta sola y debajo sus funciones: `  línea función`."""
+    out, ruta = [], None
+    for l in salida.split("\n"):
+        if m := re.match(r"- (\S+?)(?::(\d+))?(?: |$)", l):
+            ruta = m[1]
+            out += [(ruta, int(m[2]))] if m[2] else []
+        elif ruta and (m := re.match(r"  (\d+) ", l)):
+            out.append((ruta, int(m[1])))
+    return out
+
+
+def lugares_graphify(salida):
+    return [(m[0], int(m[1])) for m in re.findall(r"src=(\S+) loc=L(\d+)", salida)]
+
+
+def juzgar(salida, caso, sacar):
+    lugares = sacar(salida)
     puesto = next((i + 1 for i, (a, l) in enumerate(lugares) if a == caso["archivo"] and caso["desde"] <= l <= caso["hasta"]), None)
     return {"funcion": puesto is not None, "puesto": puesto, "archivo": any(a == caso["archivo"] for a, _ in lugares), "tokens": len(salida) // 4}
 
@@ -132,10 +148,12 @@ def main():
     ap.add_argument("--presupuesto", type=int, default=600)
     ap.add_argument("--traduccion", help="JSON {pregunta: traducción}: se pregunta con la traducción")
     ap.add_argument("--solo-preguntas", help="escribe las preguntas en este archivo y termina")
+    ap.add_argument("--boveda", default=BOVEDA, type=os.path.abspath, help="otra versión de boveda.js")
+    ap.add_argument("--sin-graphify", action="store_true")
     ap.add_argument("--salida")
     a = ap.parse_args()
     azar = random.Random(7)
-    total = {"boveda": [], "graphify": []}
+    total = {"boveda": []} if a.sin_graphify else {"boveda": [], "graphify": []}
     detalle = []
     otra = json.loads(pathlib.Path(a.traduccion).read_text(encoding="utf8")) if a.traduccion else {}
     listado = []
@@ -154,30 +172,32 @@ def main():
             subprocess.run(["git", "init", "-q"], cwd=repo)
             correr = lambda *c: subprocess.run(c, cwd=repo, env=env, capture_output=True, text=True, encoding="utf8", timeout=300).stdout
             herramientas = {
-                "boveda": (lambda q: correr("node", str(BOVEDA), "contexto", q, "--alcance", "codigo", "--repo", str(repo), "--presupuesto", str(a.presupuesto)), r"^- (.+?):(\d+)"),
-                "graphify": (lambda q: correr(a.graphify, "query", q, "--budget", str(a.presupuesto)), r"src=(\S+) loc=L(\d+)"),
+                "boveda": (lambda q: correr("node", a.boveda, "contexto", q, "--alcance", "codigo", "--repo", str(repo), "--presupuesto", str(a.presupuesto)), lugares_boveda),
+                "graphify": (lambda q: correr(a.graphify, "query", q, "--budget", str(a.presupuesto)), lugares_graphify),
             }
             t0 = time.time()
             herramientas["boveda"][0]("warm up")
             t1 = time.time()
             # Sin el grafo de Graphify a la vista cuando responde boveda: cada una con lo suyo
             res = {"boveda": list(ThreadPoolExecutor(6).map(lambda c: juzgar(herramientas["boveda"][0](c["pregunta"]), c, herramientas["boveda"][1]), casos))}
-            t2 = time.time()
-            correr(a.graphify, "update", ".")
-            t3 = time.time()
-            res["graphify"] = list(ThreadPoolExecutor(6).map(lambda c: juzgar(herramientas["graphify"][0](c["pregunta"]), c, herramientas["graphify"][1]), casos))
+            t2 = t3 = time.time()
+            if not a.sin_graphify:
+              correr(a.graphify, "update", ".")
+              t3 = time.time()
+              res["graphify"] = list(ThreadPoolExecutor(6).map(lambda c: juzgar(herramientas["graphify"][0](c["pregunta"]), c, herramientas["graphify"][1]), casos))
             print(f"\n{origen.name}: {len(casos)} preguntas · primer mapa: boveda {t1 - t0:.1f} s, graphify {t3 - t2:.1f} s")
             for h, xs in res.items():
                 total[h] += xs
                 resumen(h, xs)
-            detalle += [{**c, "repo": origen.name, "boveda": x, "graphify": y} for c, x, y in zip(casos, res["boveda"], res["graphify"])]
+            detalle += [{**c, "repo": origen.name, **{h: xs[i] for h, xs in res.items()}} for i, c in enumerate(casos)]
     if a.solo_preguntas:
         return pathlib.Path(a.solo_preguntas).write_text(json.dumps(listado, ensure_ascii=False, indent=0), encoding="utf8")
     print(f"\nTOTAL: {len(detalle)} preguntas, hasta {a.presupuesto} tokens por respuesta")
     for h, xs in total.items():
         resumen(h, xs)
-    solo = lambda x, y: sum(d[x]["funcion"] and not d[y]["funcion"] for d in detalle)
-    print(f"  solo la encontró boveda: {solo('boveda', 'graphify')} · solo graphify: {solo('graphify', 'boveda')}")
+    if not a.sin_graphify:
+        solo = lambda x, y: sum(d[x]["funcion"] and not d[y]["funcion"] for d in detalle)
+        print(f"  solo la encontró boveda: {solo('boveda', 'graphify')} · solo graphify: {solo('graphify', 'boveda')}")
     if a.salida:
         pathlib.Path(a.salida).write_text(json.dumps({"presupuesto": a.presupuesto, "detalle": detalle}, ensure_ascii=False, indent=1), encoding="utf8")
 

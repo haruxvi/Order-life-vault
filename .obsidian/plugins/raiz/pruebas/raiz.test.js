@@ -8,7 +8,7 @@ const obsidian = {
   Plugin, PluginSettingTab: Base, Modal: Base, FuzzySuggestModal: Base, ItemView: Base, MarkdownRenderChild: Base, Setting: Base, Menu: Base,
   MarkdownView: class {}, MarkdownRenderer: {}, TFile: class {},
   Notice: class { constructor() {} hide() {} setMessage() {} },
-  setIcon() {}, getIconIds: () => [], getAllTags: () => [],
+  setIcon() {}, getIconIds: () => [], getAllTags: (c) => (c.tags || []).map((t) => t.tag),
   moment: () => ({ format: () => '', toISOString: () => '' }),
   requestUrl: async (r) => {
     pedidas.push(r.url);
@@ -21,7 +21,7 @@ Module._load = function (req, ...a) { return req === 'obsidian' ? obsidian : loa
 const almacen = new Map();
 global.window = { localStorage: { getItem: (k) => (almacen.has(k) ? almacen.get(k) : null), setItem: (k, v) => almacen.set(k, v), removeItem: (k) => almacen.delete(k) } };
 global.document = { querySelectorAll: () => [] };
-const { MAIN: RUTA, BOVEDA } = require('./lib/comun');
+const { MAIN: RUTA, BOVEDA, cronometro } = require('./lib/comun');
 const Raiz = require(RUTA);
 const src = require('fs').readFileSync(RUTA, 'utf8');
 const trozo = src.slice(src.indexOf('const NIVELES_DESTINO'), src.indexOf('// ───────────────────────────── Tipografías'));
@@ -393,6 +393,38 @@ for (const m of ['qwen2.5:7b', 'cloudy:3b', 'mi-cloud-model:latest', '', null]) 
     c.findBin = () => null;
     caso('Sin Node.js explica qué instalar', /nodejs\.org/.test(await c.connectApp(app).then(() => '', (e) => e.message)));
     Module._load = antes;
+  }
+
+  // ── Una nota es privada la marque como la marque la persona (la misma regla que boveda)
+  {
+    const n = await nuevo();
+    let cache = {};
+    n.app.metadataCache = { getFileCache: () => cache };
+    const es = (frontmatter, tags = []) => { cache = { frontmatter, tags: tags.map((tag) => ({ tag })) }; return n.isPrivate({ path: 'a.md' }); };
+    for (const fm of [{ privado: true }, { privado: 'sí' }, { Privado: true }, { private: true }, { privada: 'true' }, { tags: ['trabajo', 'privado'] }, { tags: 'trabajo, privado' }, { tags: ['#privado'] }, { tag: 'Privado' }, { tags: ['privado/salud'] }]) caso(`Es privada: ${JSON.stringify(fm)}`, es(fm) === true);
+    for (const t of ['#privado', '#Privado/salud']) caso(`Es privada por la etiqueta ${t} dentro del texto`, es({}, [t]) === true);
+    for (const fm of [{}, { privado: false }, { privado: null }, { privado: '' }, { tags: ['privados', 'no-privado'] }, { tipo: 'privado' }]) caso(`No es privada: ${JSON.stringify(fm)}`, es(fm, ['#privados']) === false);
+  }
+
+  // ── Una nota rara (una página recortada, miles de marcas sin cerrar) no congela Obsidian ni cambia lo que se lee
+  {
+    const n = await nuevo();
+    n.exigirNoPrivada = () => {};
+    let texto = '---\na: 1\n---\n# Uno\nVer [[Nota|mi nota]], ![[foto.png]] y [[Otra]]: a < b y <b>negrita</b>.\n<% tp.date.now() %>Fin.\n';
+    n.app.vault.cachedRead = async () => texto;
+    const limpio = JSON.stringify(await n.noteText({ path: 'a.md', stat: { mtime: 0 } }));
+    caso('De una nota queda solo lo escrito', limpio.includes('Ver mi nota,  y Otra: a < b y negrita.') && limpio.includes('Fin.') && !limpio.includes('tp.date'), limpio);
+    let peor = [0, ''];
+    let i = 0;
+    for (const u of ['[', '[[', '[[a|', '![[', '[a](', '<', '<a href="', '<%', '%%', '`a']) {
+      texto = u.repeat(Math.ceil(60000 / u.length));
+      const tardo = cronometro();
+      await n.noteText({ path: 'a.md', stat: { mtime: ++i } });
+      await n.maskedText({ path: 'a.md', stat: { mtime: i } });
+      const ms = tardo();
+      if (ms > peor[0]) peor = [ms, u];
+    }
+    caso('Una nota con miles de marcas sin cerrar no congela Obsidian', peor[0] < 2000, peor.join(' ms con '));
   }
 
   console.log(`\n${bien} OK, ${mal} FALLA`);

@@ -28,7 +28,7 @@ La memoria de tus agentes y de los sistemas de varios agentes (un orquestador qu
 | Terminar | `ejecucion` cerrar | `ejecucion cerrar <id> hecha "resumen"` | La nota de la ejecución, lista |
 
 - **DETENER** llega cuando se alcanza el tope de gasto o pasa el plazo: el orquestador debe cerrar la ejecución.
-- **Perfiles MCP:** cada definición de herramienta viaja en cada vuelta del agente. Los trabajadores usan `--perfil agente` (5 herramientas, ~900 tokens por vuelta) y quien coordina, `--perfil orquestador` (~1.150).
+- **Perfiles MCP:** cada definición de herramienta viaja en cada vuelta del agente. Los trabajadores usan `--perfil agente` (5 herramientas, ~950 tokens por vuelta) y quien coordina, `--perfil orquestador` (~1.200).
 - Si tu orquestador anota muchísimos pasos, puede escribir el registro directamente, sin llamar a `boveda`: una línea JSON por evento al final de `Registros/<id>.jsonl`, por ejemplo `{"ts":"2026-10-27T23:40:03Z","agente":"grok-bot","tipo":"tool_call","texto":"x.stream_search → 214 posts","costo_usd":0.001}`.
 
 ## Las carpetas

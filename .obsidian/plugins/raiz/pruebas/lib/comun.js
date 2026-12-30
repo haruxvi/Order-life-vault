@@ -25,4 +25,16 @@ module.exports = {
     });
     return dir;
   },
+  /**
+   * Cuántos milisegundos trabajó de verdad: `const ms = cronometro(); … ms()`. Es el menor entre el reloj, que con la máquina
+   * ocupada culpa a la herramienta, y el procesador, que con varios núcleos cuenta de más.
+   */
+  cronometro() {
+    const reloj = process.hrtime.bigint();
+    const cpu = process.cpuUsage();
+    return () => {
+      const { user, system } = process.cpuUsage(cpu);
+      return Math.round(Math.min(Number(process.hrtime.bigint() - reloj) / 1e6, (user + system) / 1000));
+    };
+  },
 };

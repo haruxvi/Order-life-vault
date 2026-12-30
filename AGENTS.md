@@ -9,7 +9,7 @@ Usa la herramienta `boveda`, por MCP (`raiz-boveda`) o en la terminal, desde la 
 node .obsidian/plugins/raiz/boveda.js buscar "palabras de la persona y sinónimos"
 ```
 
-1. **`buscar` antes de abrir notas.** Te da `ruta:línea` y un fragmento; casi siempre basta. Si no aparece, busca con otras palabras antes de decir que no está. Para una palabra muy rara, `grep` también sirve.
+1. **`buscar` antes de abrir notas.** Te da `ruta:línea` y un fragmento; casi siempre basta. También busca dentro de PDF, Word, PowerPoint, Excel y EPUB: no los conviertas. Si no aparece, busca con otras palabras antes de decir que no está. Para una palabra muy rara, `grep` también sirve.
 2. **Si el fragmento no basta, lee la sección** (`seccion "Nota" "Título"`), no la nota. `esqueleto`, `vecinos`, `explorar` y `camino` muestran cómo se conecta todo sin abrir nada; `datos` trae sueño, peso, metas y ánimo.
 3. **Escribe por secciones** (`agregar_a_seccion`, `reemplazar_seccion`; en la terminal, `agregar` y `reemplazar`). Nunca reescribas una página entera.
 4. **Si llevas 5 notas completas leídas, detente** y busca mejor.

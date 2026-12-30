@@ -69,6 +69,10 @@ caso('sirve la ruta completa desde cualquier carpeta', run(base, 'memoria', 'arc
 caso('desde la carpeta del vault encuentra el repo del proyecto', run(V, 'memoria', 'archivo', 'src/auth.js', '--proyecto', 'Tienda').includes('Webpay'));
 s = run(R, 'memoria', 'contexto', 'cambiar la cookie', '--proyecto', 'Tienda');
 caso('en el contexto sale una sola vez', s.split('Webpay').length === 2 && s.includes('src/auth.js#login'), s);
+caso('y la lista de decisiones que por eso quedó vacía no sale', /^Proyecto Tienda/.test(s) && !/^(?:Sobre tu tarea|Decisiones):$/m.test(s), s);
+run(R, 'agregar', 'Tienda', 'Decisiones', '- Los precios van con IVA.');
+s = run(R, 'memoria', 'contexto', 'cambiar la cookie', '--proyecto', 'Tienda');
+caso('con otra decisión sí sale', /\nDecisiones:\n- Los precios van con IVA\.\n/.test(s) && !/Sobre tu tarea/.test(s), s);
 
 w('src/auth.js', AUTH.replace("'sid');", "'sid', 'todo');").replace('  res.cookie', '      res.cookie'));
 caso('cambiar otra función o la sangría no marca nada', !/REVISAR|cambió/.test(ver()), ver());
@@ -148,6 +152,34 @@ caso('y de nuevo en otra sesión', /Webpay/.test(gancho(ev('s2', 'lib/auth.js', 
 caso('calla con otros archivos y con entradas rotas', gancho(ev('s3', 'src/pagos.js')) === '' && gancho('{roto') === '' && gancho('') === '' && gancho({ hook_event_name: 'Stop' }) === '');
 run(R, 'memoria', 'olvidar', id, 'prueba');
 caso('un recuerdo olvidado no vuelve', gancho(ev('s4', 'lib/auth.js')) === '');
+
+// ── En los lenguajes donde la sangría no basta, el mapa dice dónde empieza y termina
+{
+  const L = {
+    'src/caja.erl': [['cobrar(0) ->', '    nada;', 'cobrar(Monto) ->', '    redondear(Monto).'], ['otra(X) ->', '    X.'], 'redondear', 'truncar'],
+    'src/Caja.hs': [['cobrar :: Int -> Int', 'cobrar 0 = 0', 'cobrar monto = redondear monto'], ['otra :: Int -> Int', 'otra x = x'], 'redondear', 'truncar'],
+    'src/caja.clj': [['(defn cobrar [monto]', '  (redondear monto))'], ['(defn otra [x]', '  x)'], 'redondear', 'truncar'],
+    'src/caja.ml': [['let cobrar monto =', '  redondear monto'], ['let otra x =', '  x'], 'redondear', 'truncar'],
+    'src/Caja.pm': [['sub cobrar {', '    my ($monto) = @_;', '    return redondear($monto);', '}'], ['sub otra {', '    return 1;', '}'], 'redondear', 'truncar'],
+    'src/caja.ps1': [['function Get-Cobro {', '    Redondear $Monto', '}'], ['function Get-Otra {', '    1', '}'], 'Redondear', 'Truncar', 'Get-Cobro'],
+    'src/caja.R': [['cobrar <- function(monto) {', '  redondear(monto)', '}'], ['otra <- function(x) {', '  x', '}'], 'redondear', 'truncar'],
+    'src/caja.sql': [['CREATE FUNCTION cobrar(monto int) RETURNS int AS $$', '  SELECT redondear(monto);', '$$ LANGUAGE sql;'], ['CREATE FUNCTION otra() RETURNS int AS $$', '  SELECT 1;', '$$ LANGUAGE sql;'], 'redondear', 'truncar'],
+  };
+  for (const [f, [suya, otra, palabra, nueva, nombre = 'cobrar']] of Object.entries(L)) {
+    const pon = (a, b) => w(f, `${a.join('\n')}\n\n${b.join('\n')}\n`);
+    pon(suya, otra);
+    const guardo = run(R, 'memoria', 'guardar', 'decision', `En ${path.basename(f)} hay que ${palabra} el cobro antes de guardarlo.`, '--archivo', `${f}#${nombre}`);
+    const ver = () => run(R, 'memoria', 'archivo', f);
+    const hoy = ver();
+    pon(suya, [...otra.slice(0, -1), '', ...otra.slice(-1)]);
+    const igual = ver();
+    pon(suya.map((l) => l.replace(palabra, nueva)), otra);
+    const cambia = ver();
+    pon(otra, ['']);
+    const sin = ver();
+    caso(`ancla en ${path.extname(f)}: la halla, no se queja si cambia otra, y avisa si cambia o desaparece`, !/No encuentro/.test(guardo) && /antes de guardarlo/.test(hoy) && !/REVISAR|cambió/.test(hoy + igual) && /REVISAR/.test(cambia) && /ya no está en/.test(sin), `${guardo}\n${hoy}\n${igual}\n${cambia}\n${sin}`);
+  }
+}
 
 console.log(`\n${ok} OK, ${mal} FALLA`);
 process.exit(mal ? 1 : 0);

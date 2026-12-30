@@ -20,9 +20,9 @@ Un vault de Obsidian para ordenar la vida personal, académica y de entrenamient
 | **Biblioteca** | Juegos, libros, anime, manga, películas, series, videos y cursos, con portadas automáticas, filtros y un tablero por estado. |
 | **Conocimiento** | Mapas de contenido, menciones sin enlazar, notas relacionadas con IA, preguntas a todo el vault y repaso espaciado. |
 | **Wiki para IA y agentes** | Una base de conocimiento que mantiene la IA (patrón *LLM Wiki*): resúmenes, entidades, conceptos y temas enlazados. Trae reglas listas para agentes en `AGENTS.md`, y Raíz mantiene solo el índice, el registro y los datos. |
-| **Ahorro de tokens que escala** | `boveda`, una herramienta para agentes (CLI y servidor MCP). Busca por palabras y por significado, lee y escribe por secciones, recorre el grafo y recuerda lecciones entre sesiones. Una búsqueda cuesta casi lo mismo con 100 notas que con 20.000. Mide lo que gasta, incluso cuando no conviene, y nunca deja salir las notas privadas. |
+| **Ahorro de tokens que escala** | `boveda`, una herramienta para agentes (CLI y servidor MCP). Busca por palabras y por significado en tus notas, PDF, Word, PowerPoint, Excel y libros, aunque preguntes en español y estén en inglés. Lee y escribe por secciones, recorre el grafo y recuerda lecciones entre sesiones. Una búsqueda cuesta casi lo mismo con 100 notas que con 20.000. Mide lo que gasta, incluso cuando no conviene, y nunca deja salir las notas privadas. |
 | **Proyectos y memoria para agentes** | Una nota por proyecto de desarrollo (contexto, estado actual, pendientes y decisiones) y una memoria que comparten tus agentes entre sesiones. Un agente retoma un proyecto con una sola llamada de ~600 tokens, y los sistemas de varios agentes anotan cada paso con un tope de gasto y de plazo. |
-| **Privacidad que se comprueba** | Raíz muestra a dónde va el texto con cada IA. Las notas con `privado: true` no salen de tu equipo salvo que tú lo permitas, y puedes limitar todo a tu red o a tu equipo. |
+| **Privacidad que se comprueba** | Raíz muestra a dónde va el texto con cada IA. Las notas con `privado: true` o la etiqueta `privado` no salen de tu equipo salvo que tú lo permitas, y puedes limitar todo a tu red o a tu equipo. |
 | **Homelab (opcional)** | Usa una IA de tu servidor, combina IAs por uso y sigue guías para llegar por VPN y sincronizar sin nube. Si no tienes servidor, nada cambia. |
 | **Bandeja, agenda y etiquetas** | Captura rápida, eventos y reuniones, tareas con fecha y etiquetas organizadas. |
 | **Personalización** | Imagen de fondo por nota o por apartado (también desde tu PC), tipografía para el texto, los títulos y la interfaz, y un tema sobrio de colores apagados. |
@@ -58,9 +58,9 @@ Cada IA tiene un destino y Raíz te lo muestra en **Ajustes → Raíz**. Si el t
 
 El destino se decide por la dirección real, no por el nombre del proveedor. Lo que no se puede comprobar nunca se muestra como "en este equipo".
 
-- **Notas privadas:** las notas con `privado: true` solo van a una IA en tu equipo, salvo que actives otro destino. Los resúmenes de varias notas las dejan fuera y te avisan. El contenido queda protegido, pero el nombre de la nota sí puede viajar como contexto.
+- **Notas privadas:** las notas con `privado: true` o la etiqueta `privado` solo van a una IA en tu equipo, salvo que actives otro destino. Los resúmenes de varias notas las dejan fuera y te avisan. El contenido queda protegido, pero el nombre de la nota sí puede viajar como contexto.
 - **Límite:** puedes restringir todo a **Solo mi red y mi VPN** o a **Solo este equipo**. Vale por dispositivo.
-- **Lo que reciben los agentes:** `boveda`, el CSV de datos y el índice de la wiki no entregan nada de una nota privada.
+- **Lo que reciben los agentes:** `boveda`, el CSV de datos y el índice de la wiki no entregan nada de una nota privada, tampoco de sus archivos adjuntos.
 
 Lo comprobé con un servidor falso que anota todo lo que recibe, 10 textos únicos en notas privadas y 24 comandos de IA:
 
@@ -88,26 +88,26 @@ Un agente sin mapa lee de más a medida que crece el vault. `boveda` hace que **
 
 | Notas | `boveda` | `grep`, máximo 250 líneas | Listar y abrir 3 notas |
 |---:|---:|---:|---:|
-| 100 | ~540 | ~23.100 | ~2.100 |
-| 1.000 | ~570 | ~23.100 | ~3.700 |
-| 20.000 | ~600 | ~23.100 | ~3.700 |
-| 20.000, con una palabra que está en una sola nota | ~60 | **~25** | ~420 |
+| 100 | ~580 | ~23.100 | ~2.100 |
+| 1.000 | ~630 | ~23.100 | ~3.700 |
+| 20.000 | ~650 | ~23.100 | ~3.700 |
+| 20.000, con una palabra que está en una sola nota | ~130 | **~25** | ~420 |
 
-El costo de `boveda` casi no crece, y con palabras comunes entrega unas 6 veces menos que un agente cuidadoso. Con palabras raras, `grep` es más barato.
+El costo de `boveda` casi no crece, y con palabras comunes entrega entre 3 y 6 veces menos que un agente cuidadoso. Con palabras raras, `grep` es más barato.
 
-**Lo que importa es la tarea completa**, así que también se midió con un agente real: Claude Code con Haiku 5.5, en vaults inventados y solo con búsqueda por palabras.
+**Lo que importa es la tarea completa**, así que también se midió con un agente real: Claude Code con Haiku 5.5, en vaults inventados.
 
 | Prueba | Aciertos sin `boveda` | Aciertos con `boveda` | Costo con `boveda` | Costo con `boveda` y `AGENTS.md` |
 |---|---:|---:|---:|---:|
-| Preguntas sueltas, 300 notas | 24 de 24 | 23 de 24 | −25 % ± 7 | −15 % ± 4 |
-| Otras preguntas, 300 notas | 21 de 24 | 24 de 24 | −42 % ± 6 | −32 % ± 6 |
-| Preguntas sueltas, 3.000 notas | 23 de 24 | 24 de 24 | −40 % ± 11 | −35 % ± 6 |
-| 8 preguntas seguidas en una sesión | 30 de 40 | 39 de 40 | −27 % ± 6 | −5 % ± 6 |
-| 8 preguntas seguidas sobre un proyecto | 40 de 40 | 40 de 40 | +2 % ± 38 | +13 % ± 43 |
+| Preguntas sueltas, 300 notas | 22 de 24 | 24 de 24 | −24 % ± 12 | −15 % ± 17 |
+| Otras preguntas, 300 notas | 21 de 24 | 24 de 24 | −40 % ± 23 | −30 % ± 33 |
+| Preguntas sueltas, 3.000 notas | 23 de 24 | 24 de 24 | −28 % ± 2 | −20 % ± 6 |
+| 8 preguntas seguidas en una sesión | 28 de 40 | 36 de 40 | −31 % ± 14 | −17 % ± 13 |
+| 8 preguntas seguidas sobre un proyecto | 40 de 40 | 40 de 40 | +12 % ± 24 | +33 % ± 56 |
 
 - **Dónde conviene:** cuando lo que buscas está repartido entre muchas notas.
-- **Dónde no:** si todo está en una sola nota corta, abrirla cuesta lo mismo. En el proyecto de prueba, `boveda` acertó todo, pero no ahorró.
-- **Falta medir** la búsqueda por significado, otros modelos y vaults reales.
+- **Dónde no:** si todo está en una sola nota corta, abrirla cuesta menos. En el proyecto de prueba, `boveda` acertó todo, pero no ahorró.
+- **Falta medir** otros modelos y vaults reales.
 
 Repítelo tú: [benchmark, límites y datos crudos](.obsidian/plugins/raiz/pruebas/benchmark/README.md). El costo pondera la caché, la entrada y la salida según su precio.
 
@@ -119,11 +119,13 @@ Las ideas vienen de [Lymi](https://github.com/haruxvi/Lymi), otro proyecto mío:
 
 Raíz anota cada llamada a la IA y cada consulta de un agente, y lo muestra en **IA: ver consumo de tokens**. Para ver lo que de verdad gastó Claude Code en una carpeta, usa `boveda.js costo`, que lee sus registros sin mostrar su contenido. La lectura del registro y los pesos de costo se adaptaron de [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) (Microsoft, MIT).
 
-También incorpora ideas de [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU) y [Serena](https://github.com/oraios/serena), reescritas desde cero:
-- **Escribir por secciones** en vez de reescribir páginas enteras.
-- **Lecciones entre sesiones**, para no volver a investigar lo mismo.
-- **Búsqueda por significado** con resguardo de RAM: mejoró 5 de 12 consultas y no empeoró ninguna.
-- **Recorrido del grafo** que no se pierde por las notas centrales.
+También incorpora ideas de varios proyectos, reescritas desde cero. Entró solo lo que mejoró el resultado sin gastar más a medida que crece el vault:
+- **Escribir por secciones** en vez de reescribir páginas enteras ([Serena](https://github.com/oraios/serena)).
+- **Lecciones entre sesiones**, para no volver a investigar lo mismo ([memU](https://github.com/NevaMind-AI/memU)).
+- **Recorrido del grafo** que no se pierde por las notas centrales, y **quién llama a cada función** ([graphify](https://github.com/Graphify-Labs/graphify) y [Aider](https://github.com/Aider-AI/aider)).
+- **Búsqueda por significado sin red ni modelo:** un diccionario de 3 MB sabe que «factura» e *invoice* hablan de lo mismo ([semble](https://github.com/MinishLab/semble)).
+- **Dos notas para una respuesta:** si la primera nombra a otra, también la trae ([HippoRAG](https://github.com/OSU-NLP-Group/HippoRAG)).
+- **Recuerdos que saben cuándo hacen falta** ([doc2query](https://github.com/castorini/docTTTTTquery)).
 
 ### Memoria para tus agentes y tus proyectos
 Cada sesión nueva de un agente suele partir de cero: vuelve a leer el repo, repite errores ya resueltos y gasta tokens en lo que ya se sabía. Este vault le da memoria persistente, tanto a un agente que programa contigo como a un sistema de varios agentes con un orquestador.
@@ -144,27 +146,46 @@ Lo que se midió en las pruebas:
 | Prueba | Resultado |
 |---|---|
 | Retomar un proyecto | Una llamada: estado, pendientes, últimas decisiones, lo aprendido y las ejecuciones parecidas, dentro de un presupuesto (600 tokens por defecto) |
-| Memoria con 10.000 recuerdos | El contexto respeta el presupuesto y tarda ~200 ms |
+| Memoria con 10.000 recuerdos | El contexto respeta el presupuesto y tarda ~300 ms |
 | 6 agentes anotando a la vez | 240 eventos, ninguna línea rota ni perdida |
 | Una segunda ejecución | Empezó sabiendo por qué falló la primera |
 | Respetar una decisión que el código no explica (Claude Code, Haiku) | Sin la memoria anclada: 0 de 4. Con ella: 4 de 4 |
 | Lo que recibe cada agente trabajador | Entre 9 y 80 tokens por ejecución, sin contar su contexto inicial |
-| Herramientas de un trabajador (`--perfil agente`) | 5 herramientas, ~900 tokens por vuelta, frente a ~1.700 del perfil completo |
+| Herramientas de un trabajador (`--perfil agente`) | 5 herramientas, ~940 tokens por vuelta, frente a ~1.570 del perfil completo |
 
 - **Sirve con cualquier agente:** Hermes, un bot de Grok, Claude Code, Codex, OpenCode o tu propio orquestador en Python. Se conecta por MCP o por terminal, y los datos son markdown y JSON por líneas.
 - **Tope de gasto y plazo:** cuando se pasan, la respuesta dice **DETENER**.
 - **Nada de esto quita lo que ya hay:** sin perfil, el servidor MCP expone las mismas herramientas de siempre y cuesta lo mismo por vuelta.
 - **Conecta tu app una sola vez:** dile a tu IA "conéctate a mi vault en `<ruta>`: lee su `AGENTS.md`. Vamos a hacer una aplicación que…", o usa el botón **🔌 Conectar la carpeta de tu app**. Desde entonces, `contexto "tarea"` reúne en unos 900 tokens el estado, las decisiones, los errores y qué funciones tocar. En Claude Code el estado llega solo al abrir la sesión.
-- **Entiende el código:** halla la función por lo que hace, aunque preguntes en español y el código esté en inglés; dice quién la llama (`usos`) y cómo se llega de una a otra (`camino`). Con once librerías que no usamos para ajustarla, halló la función correcta en el 80 % de 251 preguntas con ~530 tokens; Graphify, en el 57 % con ~1500. Usadas por Claude en preguntas sueltas, casi empatan entre sí y con no usar nada: la ventaja está en la memoria. [Resultados, límites y cómo repetirlo](.obsidian/plugins/raiz/pruebas/benchmark/README.md).
-- **Recuerda aunque el proyecto crezca:** con casi mil recuerdos entrega lo que toca tu tarea en ~800 tokens, en vez de 44 mil. Con Claude real cuesta unas 7 veces menos que tener todo en un archivo, y acierta algo menos (30 de 60 contra 37). En Claude Code, lo importante llega solo al escribir tu mensaje.
+- **Entiende el código en más de 45 lenguajes:** halla la función por lo que hace, aunque preguntes en español y el código esté en inglés; dice quién la llama (`usos`), aunque otras se llamen igual, y cómo se llega de una a otra (`camino`). También sigue lo que une a una app por fuera del código: rutas, plantillas, componentes, páginas web y tablas SQL.
+- **Recuerda aunque el proyecto crezca:** con mil recuerdos entrega lo que toca tu tarea en ~930 tokens, en vez de 44 mil. Con Claude real acierta más que teniendo todo en un archivo (58 de 72 tareas contra 48; sin memoria, 12) y cuesta casi 7 veces menos. En Claude Code, lo importante llega solo al escribir tu mensaje.
 - **Escucha tus clases:** transcribe audio y video en tu equipo y los encuentra con el minuto (necesita Whisper).
-- **Lee tus PDF y recuerda tus imágenes:** `buscar` encuentra dentro de los PDF, con la página y sin gastar tokens en prepararlos. Las imágenes las mira tu IA una vez y quedan buscables.
+- **Lee tus documentos y recuerda tus imágenes:** `buscar` encuentra dentro de PDF, Word, PowerPoint, Excel, LibreOffice y EPUB, sin instalar nada ni gastar tokens en prepararlos. Las imágenes las mira tu IA una vez y quedan buscables.
 - **Recuerdos con evidencia:** los que sirven suben, los que hacen fallar avisan y se retiran.
 - **Memoria anclada al código:** una decisión o un error se puede unir a un archivo o función (`--archivo src/auth.js#login`). Aparece cuando la IA va a tocar ese código y, si el código cambió y ya no coincide, sale **POR REVISAR** en vez de darse por cierta. Es una señal, no una prueba: compara texto. En otras dos tareas de la misma prueba no hubo diferencia, porque la IA acertaba igual sin ella. [Cómo se usa](<13 Wiki/Reglas.md>) y [cómo se midió](.obsidian/plugins/raiz/pruebas/benchmark/README.md).
 - **Privacidad:** tus proyectos y la memoria de tus agentes no se suben a GitHub, y los recuerdos que parecen claves o contraseñas se rechazan.
 - **Lo que pone el vault y lo que pones tú:** el vault aporta la memoria, el registro y el tope. La calidad de las respuestas depende del modelo y del orquestador que conectes, y `boveda` suma los costos que le informan los agentes, no ve la factura de tu proveedor.
 
 Las reglas para los agentes están en [AGENTS.md](AGENTS.md).
+
+### Frente a Graphify y no usar nada
+[Graphify](https://github.com/Graphify-Labs/graphify) convierte tu proyecto en un mapa que la IA puede consultar. A las dos se les preguntó lo mismo y, siempre que se pudo, decidieron jueces ajenos: compiladores, errores reales ya resueltos y documentación oficial.
+
+| Prueba | `boveda` | Graphify |
+|---|---|---|
+| Quién llama a una función, aunque otras se llamen igual (600) | **559 respuestas perfectas**, 229 tokens | 337, 709 tokens |
+| Lo mismo en 36 lenguajes, con nombres que no se repiten (2.115) | **1.941 perfectas**, 141 tokens | 853, **71 tokens** |
+| Quién la usa desde una página web o una plantilla (62) | **54**, y 4 de más | 12 |
+| Hallar una función por lo que hace, en inglés y en español (251) | **209** y **187**, ~400 tokens | 144 y 85, ~1.600 tokens |
+| De un error real al archivo que hay que arreglar, en primer lugar (88) | **53** | 18 |
+| Lo mismo con Claude: aciertos y costo (70). Claude solo: 64, US$ 0,150 | 65, **US$ 0,138** | 64, US$ 0,155 |
+| Preguntas sueltas sobre librerías famosas, con Claude (96). Claude solo: 81, **US$ 0,232** | 82, US$ 0,242 | 84, US$ 0,261 |
+| El dato que está dentro de un PDF (48) | **44**, 600 tokens | 10, 2.363 tokens |
+| Leer un proyecto de 2.746 archivos por primera vez | **2,4 s** | 29,6 s |
+
+- **Dónde Graphify hace más:** mapas visuales y relaciones entre ideas que deduce un modelo. `boveda` no hace ninguna de las dos.
+- **Dónde no conviene ninguna:** en preguntas sueltas sobre código que la IA ya conoce.
+- **Lo midió quien hizo `boveda`.** Los exámenes se corrieron una sola vez, con proyectos que no se habían mirado, y todo se puede repetir: [resultados, límites y guiones](.obsidian/plugins/raiz/pruebas/benchmark/README.md). No se comparó con las demás herramientas que dieron ideas, salvo semble.
 
 ### Instalación
 1. Descarga o clona este repositorio y ábrelo en [Obsidian](https://obsidian.md) como vault. Necesitas una versión reciente: 1.9 o superior para las bases, y la última para el Llavero.
@@ -182,7 +203,7 @@ Las pruebas viven en [.obsidian/plugins/raiz/pruebas](.obsidian/plugins/raiz/pru
 node .obsidian/plugins/raiz/pruebas/correr.js
 ```
 
-En unos 20 segundos comprueban el plugin y la herramienta para agentes sin abrir Obsidian. GitHub las corre solas en cada cambio, en Linux y Windows. Con Obsidian abierto con el puerto de depuración, `pruebas/obsidian/correr.js` prueba también lo que se ve: cada panel, los botones, las notas privadas, la red de verdad y una carrera completa al estilo Notion con unas 280 páginas. Al terminar deja tu vault como estaba.
+En cerca de un minuto comprueban el plugin y la herramienta para agentes sin abrir Obsidian. GitHub las corre solas en cada cambio, en Linux y Windows. Con Obsidian abierto con el puerto de depuración, `pruebas/obsidian/correr.js` prueba también lo que se ve: cada panel, los botones, las notas privadas, la red de verdad y una carrera completa al estilo Notion con unas 280 páginas. Al terminar deja tu vault como estaba.
 
 ### Carpetas
 | Carpeta | Contenido |
@@ -224,9 +245,9 @@ An Obsidian vault for organizing personal, academic and training life, with the 
 | **Library** | Games, books, anime, manga, movies, series, videos and courses, with automatic covers, filters and a status board. |
 | **Knowledge** | Maps of content, unlinked mentions, AI-related notes, questions over the whole vault and spaced repetition. |
 | **Wiki for AI and agents** | A knowledge base maintained by the AI (the *LLM Wiki* pattern): linked summaries, entities, concepts and topics. It comes with ready-made rules for agents in `AGENTS.md`, and Raíz keeps the index, log and data up to date by itself. |
-| **Token savings that scale** | `boveda`, a tool for agents (CLI and MCP server). It searches by keyword and by meaning, reads and writes by section, walks the graph and remembers lessons across sessions. A search costs almost the same with 100 notes as with 20,000. It measures what it spends, even when it isn't worth it, and never lets private notes out. |
+| **Token savings that scale** | `boveda`, a tool for agents (CLI and MCP server). It searches your notes, PDFs, Word, PowerPoint, Excel files and books by keyword and by meaning, even if you ask in Spanish and they're in English. It reads and writes by section, walks the graph and remembers lessons across sessions. A search costs almost the same with 100 notes as with 20,000. It measures what it spends, even when it isn't worth it, and never lets private notes out. |
 | **Projects and memory for agents** | One note per development project (context, current status, to-dos and decisions) and a memory your agents share across sessions. An agent picks up a project with a single ~600-token call, and multi-agent systems log every step under a spending cap and a deadline. |
-| **Privacy you can verify** | Raíz shows where the text goes with each AI. Notes with `privado: true` stay on your computer unless you allow otherwise, and you can limit everything to your network or your computer. |
+| **Privacy you can verify** | Raíz shows where the text goes with each AI. Notes with `privado: true` or the `privado` tag stay on your computer unless you allow otherwise, and you can limit everything to your network or your computer. |
 | **Homelab (optional)** | Use an AI on your server, combine AIs by use, and follow guides to connect over VPN and sync without a cloud. Without a server, nothing changes. |
 | **Inbox, agenda and tags** | Quick capture, events and meetings, dated tasks and organized tags. |
 | **Customization** | A background image per note or per section (including images from your PC), typography for body text, headings and the interface, and a calm theme with muted colors. |
@@ -262,9 +283,9 @@ Each AI has a destination, and Raíz shows it in **Settings → Raíz**. If the 
 
 The destination comes from the real address, not the provider's name. Anything that can't be verified is never shown as "this computer".
 
-- **Private notes:** notes with `privado: true` only go to an AI on your computer unless you enable another destination. Summaries of several notes leave them out and tell you so. The content is protected, but a note's name can still travel as context.
+- **Private notes:** notes with `privado: true` or the `privado` tag only go to an AI on your computer unless you enable another destination. Summaries of several notes leave them out and tell you so. The content is protected, but a note's name can still travel as context.
 - **Limit:** you can restrict everything to your network and VPN, or to this computer. It applies per device.
-- **What agents get:** `boveda`, the data CSV and the wiki index hand out nothing from a private note.
+- **What agents get:** `boveda`, the data CSV and the wiki index hand out nothing from a private note, including its attachments.
 
 I tested this with a fake server that logs everything it receives, 10 unique strings in private notes and 24 AI commands:
 
@@ -292,26 +313,26 @@ An agent without a map reads too much as the vault grows. `boveda` makes it **qu
 
 | Notes | `boveda` | `grep`, 250 lines at most | List files and open 3 |
 |---:|---:|---:|---:|
-| 100 | ~540 | ~23,100 | ~2,100 |
-| 1,000 | ~570 | ~23,100 | ~3,700 |
-| 20,000 | ~600 | ~23,100 | ~3,700 |
-| 20,000, with a word found in a single note | ~60 | **~25** | ~420 |
+| 100 | ~580 | ~23,100 | ~2,100 |
+| 1,000 | ~630 | ~23,100 | ~3,700 |
+| 20,000 | ~650 | ~23,100 | ~3,700 |
+| 20,000, with a word found in a single note | ~130 | **~25** | ~420 |
 
-The cost of `boveda` barely grows, and with common words it returns about 6 times less than a careful agent reads. With rare words, `grep` is cheaper.
+The cost of `boveda` barely grows, and with common words it returns 3 to 6 times less than a careful agent reads. With rare words, `grep` is cheaper.
 
-**What matters is the whole task**, so it was also measured with a real agent: Claude Code with Haiku 5.5, on made-up vaults and with word search only.
+**What matters is the whole task**, so it was also measured with a real agent: Claude Code with Haiku 5.5, on made-up vaults.
 
 | Test | Correct without `boveda` | Correct with `boveda` | Cost with `boveda` | Cost with `boveda` and `AGENTS.md` |
 |---|---:|---:|---:|---:|
-| One-off questions, 300 notes | 24 of 24 | 23 of 24 | −25% ± 7 | −15% ± 4 |
-| Other questions, 300 notes | 21 of 24 | 24 of 24 | −42% ± 6 | −32% ± 6 |
-| One-off questions, 3,000 notes | 23 of 24 | 24 of 24 | −40% ± 11 | −35% ± 6 |
-| 8 questions in a row in one session | 30 of 40 | 39 of 40 | −27% ± 6 | −5% ± 6 |
-| 8 questions in a row about one project | 40 of 40 | 40 of 40 | +2% ± 38 | +13% ± 43 |
+| One-off questions, 300 notes | 22 of 24 | 24 of 24 | −24% ± 12 | −15% ± 17 |
+| Other questions, 300 notes | 21 of 24 | 24 of 24 | −40% ± 23 | −30% ± 33 |
+| One-off questions, 3,000 notes | 23 of 24 | 24 of 24 | −28% ± 2 | −20% ± 6 |
+| 8 questions in a row in one session | 28 of 40 | 36 of 40 | −31% ± 14 | −17% ± 13 |
+| 8 questions in a row about one project | 40 of 40 | 40 of 40 | +12% ± 24 | +33% ± 56 |
 
 - **Where it pays off:** when what you're looking for is spread across many notes.
-- **Where it doesn't:** if everything is in one short note, opening it costs the same. On the test project, `boveda` got everything right but saved nothing.
-- **Still to be measured:** search by meaning, other models and real vaults.
+- **Where it doesn't:** if everything is in one short note, opening it costs less. On the test project, `boveda` got everything right but saved nothing.
+- **Still to be measured:** other models and real vaults.
 
 Run it yourself: [benchmark, limits and raw data](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish). Cost weighs cache, input and output by their price.
 
@@ -323,11 +344,13 @@ The ideas come from [Lymi](https://github.com/haruxvi/Lymi), another project of 
 
 Raíz logs every AI call and every agent query, and shows them in **IA: ver consumo de tokens**. To see what Claude Code really spent in a folder, run `boveda.js costo`, which reads its logs without showing their content. The log reading and cost weights are adapted from [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) (Microsoft, MIT).
 
-It also takes ideas from [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU) and [Serena](https://github.com/oraios/serena), rewritten from scratch:
-- **Writing by section** instead of rewriting whole pages.
-- **Lessons across sessions**, so the agent doesn't research the same thing twice.
-- **Search by meaning** with a RAM safeguard: it improved 5 of 12 queries and made none worse.
-- **Graph walking** that doesn't get lost through hub notes.
+It also takes ideas from several projects, rewritten from scratch. Only what improved results without costing more as the vault grows made it in:
+- **Writing by section** instead of rewriting whole pages ([Serena](https://github.com/oraios/serena)).
+- **Lessons across sessions**, so the agent doesn't research the same thing twice ([memU](https://github.com/NevaMind-AI/memU)).
+- **Graph walking** that doesn't get lost through hub notes, and **who calls each function** ([graphify](https://github.com/Graphify-Labs/graphify) and [Aider](https://github.com/Aider-AI/aider)).
+- **Search by meaning with no network or model:** a 3 MB dictionary knows that *factura* and "invoice" are about the same thing ([semble](https://github.com/MinishLab/semble)).
+- **Two notes for one answer:** if the first one names another, it brings that one too ([HippoRAG](https://github.com/OSU-NLP-Group/HippoRAG)).
+- **Memories that know when they're needed** ([doc2query](https://github.com/castorini/docTTTTTquery)).
 
 ### Memory for your agents and your projects
 Every new agent session tends to start from scratch: it rereads the repo, repeats mistakes that were already fixed and spends tokens on what was already known. This vault gives it persistent memory, both for an agent that codes with you and for a multi-agent system with an orchestrator.
@@ -348,27 +371,46 @@ What the tests measured:
 | Test | Result |
 |---|---|
 | Picking up a project | One call: status, to-dos, latest decisions, lessons and similar runs, within a budget (600 tokens by default) |
-| Memory with 10,000 entries | The context stays within budget and takes ~200 ms |
+| Memory with 10,000 entries | The context stays within budget and takes ~300 ms |
 | 6 agents logging at the same time | 240 events, no broken or lost lines |
 | A second run | It started out knowing why the first one failed |
 | Respecting a decision the code doesn't explain (Claude Code, Haiku) | Without anchored memory: 0 of 4. With it: 4 of 4 |
 | What each worker agent receives | Between 9 and 80 tokens per run, not counting its initial context |
-| A worker's tools (`--perfil agente`) | 5 tools, ~900 tokens per turn, versus ~1,700 for the full profile |
+| A worker's tools (`--perfil agente`) | 5 tools, ~940 tokens per turn, versus ~1,570 for the full profile |
 
 - **Works with any agent:** Hermes, a Grok bot, Claude Code, Codex, OpenCode or your own Python orchestrator. It connects over MCP or the command line, and the data is plain markdown and JSON lines.
 - **Spending cap and deadline:** once either is passed, the answer says **DETENER** (stop).
 - **Nothing existing is lost:** without a profile, the MCP server exposes the same tools as before and costs the same per turn.
 - **Connect your app once:** tell your AI "connect to my vault at `<path>`: read its `AGENTS.md`. We're going to build an app that…", or use the **🔌 Conectar la carpeta de tu app** button. From then on, `contexto "task"` gathers status, decisions, past errors and which functions to touch in about 900 tokens. In Claude Code the status arrives by itself when a session opens.
-- **Understands the code:** finds a function by what it does, even if you ask in Spanish and the code is in English; tells you who calls it (`usos`) and how one function reaches another (`camino`). On eleven libraries we didn't use for tuning, it found the right function in 80% of 251 questions with ~530 tokens; Graphify, 57% with ~1,500. When Claude uses them for one-off questions, they nearly tie with each other and with using nothing: the advantage is the memory. [Results, limits and how to rerun it](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish).
-- **Remembers as the project grows:** with almost a thousand memories it hands over what your task needs in ~800 tokens instead of 44,000. With real Claude it costs about 7 times less than keeping everything in one file, and gets slightly fewer right (30 of 60 versus 37). In Claude Code, what matters arrives on its own when you send a message.
+- **Understands code in more than 45 languages:** finds a function by what it does, even if you ask in Spanish and the code is in English; tells you who calls it (`usos`), even if others share its name, and how one function reaches another (`camino`). It also follows what ties an app together outside the code: routes, templates, components, web pages and SQL tables.
+- **Remembers as the project grows:** with a thousand memories it hands over what your task needs in ~930 tokens instead of 44,000. With real Claude it gets more right than keeping everything in one file (58 of 72 tasks versus 48; without memory, 12) and costs almost 7 times less. In Claude Code, what matters arrives on its own when you send a message.
 - **Listens to your classes:** transcribes audio and video on your computer and finds them by the minute (needs Whisper).
-- **Reads your PDFs and remembers your images:** `buscar` searches inside PDFs, with the page number and no tokens spent preparing them. Your AI looks at each image once and it becomes searchable.
+- **Reads your documents and remembers your images:** `buscar` searches inside PDF, Word, PowerPoint, Excel, LibreOffice and EPUB files, with nothing to install and no tokens spent preparing them. Your AI looks at each image once and it becomes searchable.
 - **Memories with evidence:** the ones that help rise, the ones that cause failures carry a warning and get retired.
 - **Memory anchored to code:** a decision or an error can be tied to a file or function (`--archivo src/auth.js#login`). It shows up when the AI is about to touch that code and, if the code changed and no longer matches, it's flagged **POR REVISAR** (needs review) instead of being taken as true. It's a hint, not proof: it compares text. In two other tasks of the same test it made no difference, because the AI got them right without it. [How to use it](<13 Wiki/Reglas.md>) and [how it was measured](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish).
 - **Privacy:** your projects and your agents' memory are not uploaded to GitHub, and memories that look like keys or passwords are rejected.
 - **What the vault provides and what you provide:** the vault brings the memory, the log and the cap. Answer quality depends on the model and the orchestrator you connect, and `boveda` adds up the costs your agents report; it can't see your provider's bill.
 
 The rules for agents are in [AGENTS.md](AGENTS.md).
+
+### Compared with Graphify and with using nothing
+[Graphify](https://github.com/Graphify-Labs/graphify) turns your project into a map the AI can query. Both were asked the same questions and, wherever possible, the judges were independent: compilers, real bugs that were already fixed, and official documentation.
+
+| Test | `boveda` | Graphify |
+|---|---|---|
+| Who calls a function, even if others share its name (600) | **559 perfect answers**, 229 tokens | 337, 709 tokens |
+| The same in 36 languages, with names that don't repeat (2,115) | **1,941 perfect**, 141 tokens | 853, **71 tokens** |
+| Who uses it from a web page or a template (62) | **54**, plus 4 wrong | 12 |
+| Finding a function by what it does, in English and in Spanish (251) | **209** and **187**, ~400 tokens | 144 and 85, ~1,600 tokens |
+| From a real bug to the file that needs fixing, ranked first (88) | **53** | 18 |
+| The same with Claude: right answers and cost (70). Claude alone: 64, US$0.150 | 65, **US$0.138** | 64, US$0.155 |
+| One-off questions about famous libraries, with Claude (96). Claude alone: 81, **US$0.232** | 82, US$0.242 | 84, US$0.261 |
+| A fact inside a PDF (48) | **44**, 600 tokens | 10, 2,363 tokens |
+| Reading a 2,746-file project for the first time | **2.4 s** | 29.6 s |
+
+- **Where Graphify does more:** visual maps and relationships between ideas inferred by a model. `boveda` does neither.
+- **Where neither pays off:** one-off questions about code the AI already knows.
+- **The author of `boveda` ran these tests.** The exams were run only once, on projects nobody had looked at, and everything can be repeated: [results, limits and scripts](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish). The other tools that contributed ideas were not compared, except semble.
 
 ### Getting started
 1. Download or clone this repository and open it in [Obsidian](https://obsidian.md) as a vault. Use a recent version: 1.9 or later for databases, and the latest one for the keychain.
@@ -386,7 +428,7 @@ The tests live in [.obsidian/plugins/raiz/pruebas](.obsidian/plugins/raiz/prueba
 node .obsidian/plugins/raiz/pruebas/correr.js
 ```
 
-In about 20 seconds they check the plugin and the agent tool without opening Obsidian. GitHub runs them on every change, on Linux and Windows. With Obsidian open on the debugging port, `pruebas/obsidian/correr.js` also tests what you see: every panel, the buttons, private notes, the real network and a full Notion-style degree with about 280 pages. When it finishes, your vault is left as it was.
+In about a minute they check the plugin and the agent tool without opening Obsidian. GitHub runs them on every change, on Linux and Windows. With Obsidian open on the debugging port, `pruebas/obsidian/correr.js` also tests what you see: every panel, the buttons, private notes, the real network and a full Notion-style degree with about 280 pages. When it finishes, your vault is left as it was.
 
 ### Folders
 | Folder | Contents |

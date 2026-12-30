@@ -62,14 +62,14 @@ const id = (s.match(/m-\w+/) || [])[0];
 caso('guarda en su proyecto sin decir cuál', /en Mi tienda/.test(s), s);
 s = puente(A, 'contexto', 'arreglar el cobro: cobrar con tarjeta falla');
 caso('trae la memoria con su evidencia', /decimales/.test(s) && /comprobado: falló en producción/.test(s), s);
-caso('y la función, con su línea y quién la usa', /src\/pagos\.js:2 export async function cobrarTarjeta\(monto\) ← la usan src\/carrito\.js#Carrito\.pagar/.test(s), s);
+caso('y la función, con su línea y quién la usa', /src\/pagos\.js(:|\n +)2 cobrarTarjeta\(monto\) ← src\/carrito\.js#Carrito\.pagar/.test(s), s);
 const cod = s.split('Código que')[1] || '';
 caso('la función real va antes que la de las pruebas', cod.indexOf('src/pagos.js') > -1 && (cod.indexOf('tests/') < 0 || cod.indexOf('src/pagos.js') < cod.indexOf('tests/')), cod);
 caso('no mira node_modules', !/Ajena/.test(s));
 for (let i = 0; i < 60; i++) fs.appendFileSync(path.join(A, 'src/pagos.js'), `\nexport function cobrarTarjeta${i}(monto) {\n  return tarjeta.cobrar(monto, ${i});\n}\n`);
 for (const p of [150, 300, 900]) {
   s = puente(A, 'contexto', 'cobrar con tarjeta', '--presupuesto', String(p));
-  caso(`respeta el tope de ${p} tokens y deja sitio al código`, s.length / 4 < p + 60 && (p < 300 || /src\/pagos\.js:/.test(s)), `${s.length / 4} ${s}`);
+  caso(`respeta el tope de ${p} tokens y deja sitio al código`, s.length / 4 < p + 60 && (p < 300 || /^- src\/pagos\.js(:|$)/m.test(s)), `${s.length / 4} ${s}`);
 }
 fs.writeFileSync(path.join(A, 'src/envios.js'), 'export function calcularDespacho(comuna) {\n  return tabla[comuna];\n}\n');
 caso('ve al instante el código nuevo', /src\/envios\.js:1/.test(puente(A, 'contexto', 'calcular despacho por comuna')));
@@ -79,10 +79,13 @@ fs.unlinkSync(path.join(A, 'src/envios.js'));
 caso('y deja de ver el borrado', !/envios\.js/.test(puente(A, 'contexto', 'calcular despacho por comuna')));
 for (let i = 0; i < 25; i++) puente(A, 'memoria', 'guardar', 'hecho', `Cobrar con tarjeta, nota ${i} ${'abcdefghijklmnopqrstuvwxy'[i].repeat(9)}: ${'detalle largo del cobro '.repeat(5)}${i * 37}`);
 s = puente(A, 'contexto', 'cobrar con tarjeta');
-caso('con mucha memoria, el código conserva su sitio', (s.match(/^- src\/pagos\.js:/gm) || []).length >= 5 && /Memoria \(/.test(s), s);
+caso('con mucha memoria, el código conserva su sitio', (s.match(/^  \d+ cobrarTarjeta\d*\(monto\)/gm) || []).length >= 5 && (s.match(/src\/pagos\.js/g) || []).length === 1 && /Memoria \(/.test(s), s);
 fs.mkdirSync(path.join(A, 'graphify-out'));
-fs.writeFileSync(path.join(A, 'graphify-out/graph.json'), JSON.stringify({ nodes: [{ id: 'a', label: 'devolver()', source_file: 'src/pagos.js' }, { id: 'b', label: '.reembolso()', source_file: 'src/soporte.js' }], links: [{ source: 'b', target: 'a', relation: 'calls' }] }));
-caso('si hay grafo de Graphify, usa sus relaciones', /devolver\(id\) ← la usan src\/soporte\.js#reembolso/.test(puente(A, 'contexto', 'devolver')), puente(A, 'contexto', 'devolver'));
+fs.writeFileSync(path.join(A, 'src/soporte.js'), "const acciones = require('./pagos');\nfunction reembolso(id) {\n  return acciones['dev' + 'olver'](id);\n}\n");
+fs.writeFileSync(path.join(A, 'graphify-out/graph.json'), JSON.stringify({ nodes: [{ id: 'a', label: 'devolver()', source_file: 'src/pagos.js' }, { id: 'b', label: '.reembolso()', source_file: 'src/soporte.js' }, { id: 'c', label: 'oculta()', source_file: 'privado/oculta.js' }], links: [{ source: 'b', target: 'a', relation: 'calls' }, { source: 'c', target: 'a', relation: 'calls' }] }));
+s = puente(A, 'contexto', 'devolver');
+caso('si hay grafo de Graphify, usa sus relaciones', /devolver\(id\) ← src\/soporte\.js#reembolso/.test(s), s);
+caso('pero no nombra un archivo que boveda no lee', !/oculta/.test(s), s);
 fs.writeFileSync(path.join(A, 'graphify-out/graph.json'), '{roto');
 caso('un grafo roto no molesta', /devolver\(id\)/.test(puente(A, 'contexto', 'devolver')));
 s = run(V, 'memoria', 'contexto', 'cobrar tarjeta', '--proyecto', 'Mi tienda');
@@ -140,6 +143,9 @@ caso('dos carpetas no comparten proyecto sin querer', /ya está conectado/.test(
 const rota = carpeta('Rota', { [LOCAL]: '{ // comentario\n' });
 s = run(V, 'conectar', rota);
 caso('unos ajustes ilegibles no se tocan', leer(rota, LOCAL) === '{ // comentario\n' && /no es un JSON válido/.test(s) && /^Conectado/.test(s), s);
+const dePowershell = carpeta('De PowerShell', { [LOCAL]: '\ufeff{ "model": "x" }\r\n', 'src/a.js': 'export const a = 1;\n' }); // PowerShell 5.1 guarda con marca BOM
+s = run(V, 'conectar', dePowershell);
+caso('unos ajustes guardados por PowerShell sí se leen, y no pierden nada', ((x) => x.model === 'x' && x.hooks.SessionStart.length === 1)(JSON.parse(leer(dePowershell, LOCAL).replace(/^\ufeff/, ''))) && !/no es un JSON/.test(s), s);
 const subida = carpeta('Subida', { [LOCAL]: '{}' });
 execFileSync('git', ['add', '-f', LOCAL], { cwd: subida });
 s = run(V, 'conectar', subida);
@@ -160,11 +166,25 @@ caso('desconectar deja el AGENTS.md como estaba', leer(A, 'AGENTS.md') === AG, J
 caso('y los ajustes también', JSON.stringify(JSON.parse(leer(A, LOCAL))) === JSON.stringify({ model: AJ.model, permissions: AJ.permissions, hooks: AJ.hooks }), leer(A, LOCAL));
 caso('quita el puente y conserva la nota y la memoria', !hay(A, '.raiz') && hay(V, '14 Proyectos/Mi tienda.md') && /decimales/.test(run(V, 'memoria', 'contexto', 'decimales', '--proyecto', 'Mi tienda')), s);
 run(V, 'desconectar', sinGit);
-caso('lo que creó desde cero desaparece', !hay(sinGit, 'AGENTS.md') && !hay(sinGit, LOCAL) && !hay(sinGit, '.raiz'));
+caso('lo que creó desde cero desaparece', !hay(sinGit, 'AGENTS.md') && !hay(sinGit, '.claude') && !hay(sinGit, '.raiz'));
 const roto = carpeta('SinVault', {});
 run(V, 'conectar', roto);
 fs.writeFileSync(path.join(roto, PUENTE), leer(roto, PUENTE).replace(/const guion = .*;/, 'const guion = "/no/existe.js";'));
 caso('si el vault se movió, los avisos callan y el resto lo explica', gancho(roto, lee) === '' && /vuelve a conectar/.test(puente(roto, 'contexto', 'x')));
+
+// ── La ayuda de la terminal nombra todo lo que se puede pedir ("gancho" es interno)
+const guion = fs.readFileSync(BOVEDA, 'utf8');
+for (const orden of ['seccion', 'camino Uno', 'agregar', 'agregar_a_seccion Uno', 'reemplazar Uno Dos', 'memoria olvidar']) {
+  s = run(V, ...orden.split(' '));
+  caso(`"${orden}" dice cómo se escribe`, /Se escribe así: \S/.test(s) && !/undefined/.test(s), s);
+}
+const cli = guion.slice(guion.indexOf('async function principal()'), guion.indexOf('if (require.main === module)'));
+const comandos = [...new Set([...cli.matchAll(/case '(\w+)':/g)].map((m) => m[1]))].filter((x) => x !== 'gancho');
+const deMemoria = [...new Set([...cli.slice(cli.indexOf("case 'memoria'"), cli.indexOf("case 'proyecto'")).matchAll(/sub === '(\w+)'/g)].map((m) => m[1]))];
+s = run(V, 'ayuda');
+const nombra = (x) => new RegExp(`(?:^|[:·] )${x}(?![\\wáéíóúñ])`, 'm').test(s);
+caso('la ayuda nombra todos los comandos', comandos.length > 25 && comandos.filter((x) => !nombra(x)).length === 0, `${comandos.length}: ${comandos.filter((x) => !nombra(x))}`);
+caso('y todo lo que hace la memoria', deMemoria.length > 10 && deMemoria.filter((x) => !nombra(`memoria ${x}`)).length === 0, `${deMemoria.length}: ${deMemoria.filter((x) => !nombra(`memoria ${x}`))}`);
 
 console.log(`\n${ok} OK, ${mal} FALLA`);
 process.exit(mal ? 1 : 0);

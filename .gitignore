@@ -31,6 +31,7 @@
 # Datos locales de Raíz: consumo de IA y la caché de la herramienta para agentes
 .obsidian/plugins/raiz/consumo.jsonl
 .obsidian/plugins/raiz/.boveda-cache.json
+.obsidian/plugins/raiz/.boveda-cache.json.*
 .obsidian/plugins/raiz/.boveda-medicion.jsonl
 .obsidian/plugins/raiz/.boveda-respaldos/
 .obsidian/plugins/raiz/.boveda-local.json

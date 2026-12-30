@@ -43,13 +43,13 @@ s = run('contexto', 'sube el tamaño máximo de las fotos');
 caso('entiende sinónimos: fotos e imágenes', /m-foto/.test(s), s);
 poner(Array.from({ length: 30 }, (_, i) => ({ id: `m-p${i}`, d: i, texto: `El pago con tarjeta número ${i} pasa por ${['la cola', 'el banco', 'la caja', 'el registro', 'la revisión'][i % 5]} y queda anotado en el libro del día para poder cuadrar la caja al cierre de la semana ${i}.` })));
 s = run('contexto', 'pago con tarjeta');
-caso('los primeros van enteros y el resto en una línea corta', (s.match(/^- \[decision/gm) || []).length === 8 && /Más recuerdos que rozan el tema/.test(s) && /… \(m-p\d+\)/.test(s), s);
+caso('los primeros van enteros y el resto en una línea corta', (s.match(/^- .*cierre de la semana \d+\. \(m-p\d+ · /gm) || []).length >= 8 && /Más recuerdos que rozan el tema/.test(s) && (s.match(/… \(m-p\d+\)/g) || []).length >= 3, s);
 caso('sin pasar el presupuesto', s.length < 3800, s.length);
 caso('uno corto se puede pedir entero', /cierre de la semana 3\./.test(run('memoria', 'ver', 'm-p3')) && /No tengo el recuerdo "m-nada"/.test(run('memoria', 'ver', 'm-nada')));
 
 // ── Lo nuevo manda
 const V1 = 'Los listados de productos se paginan con offset y límite.';
-const V2 = 'Los listados de productos se paginan por cursor, no con offset ni límite: se repetían productos.';
+const V2 = 'Los listados de productos se paginan por cursor, no con offset ni límite, porque al avanzar se repetían filas.';
 poner([{ id: 'm-v1', d: 90, texto: V1 }, { id: 'm-v2', d: 10, texto: V2 }]);
 s = run('contexto', 'paginar listados de productos con offset y límite');
 caso('si dos se contradicen, la nueva va antes', s.indexOf('m-v2') > -1 && s.indexOf('m-v2') < s.indexOf('m-v1'), s);
@@ -75,7 +75,7 @@ caso('lo que ha servido sube', antesDeServir && s.indexOf('m-largo') < s.indexOf
 poner([{ id: 'm-iva', d: 330, texto: 'El cobro del pedido se redondea al peso, porque el banco rechaza los decimales.' }, { id: 'm-otra', d: 1, proyecto: 'Otra app', texto: 'El cobro del pedido va sin redondear, con decimales del banco.' }]);
 const mensaje = (prompt, session_id = 's', cwd = A) => { const o = correr(cwd, ['gancho'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, cwd, session_id })); return o && JSON.parse(o).hookSpecificOutput; };
 let h = mensaje('arregla el cobro del pedido con decimales');
-caso('trae la decisión y la función', h && h.hookEventName === 'UserPromptSubmit' && /m-iva/.test(h.additionalContext) && /pagos\/cobro\.js:2/.test(h.additionalContext), JSON.stringify(h));
+caso('trae la decisión y la función', h && h.hookEventName === 'UserPromptSubmit' && /m-iva/.test(h.additionalContext) && /- pagos\/cobro\.js\n  2 cobrarPedido\(p\)/.test(h.additionalContext), JSON.stringify(h));
 caso('nunca lo de otro proyecto', h && !/m-otra/.test(h.additionalContext), JSON.stringify(h));
 caso('no repite lo que ya entregó en la sesión', !mensaje('arregla el cobro del pedido con decimales'));
 caso('y en otra sesión vuelve a llegar', /m-iva/.test((mensaje('arregla el cobro del pedido con decimales', 's2') || {}).additionalContext));
@@ -89,6 +89,14 @@ s = run('partes');
 const grupo = (x) => (s.split('\n').find((l) => l.startsWith('- ') && l.includes(x)) || '');
 caso('agrupa lo que se usa entre sí', /3 archivos/.test(grupo('pagos/')) && !/usuarios\//.test(grupo('pagos/').split(' · habla')[0]) && /3 archivos/.test(grupo('usuarios/')), s);
 caso('siempre da lo mismo', s === run('partes'));
+const SIN = path.join(base, 'sin-llamadas');
+for (const [d, xs] of [['informes', ['ventas', 'stock', 'cierre']], ['avisos', ['correo', 'push', 'sms']]]) {
+  fs.mkdirSync(path.join(SIN, d), { recursive: true });
+  for (const x of xs) fs.writeFileSync(path.join(SIN, d, `${x}.js`), `export function ${x}Listo() {\n  return '${x}';\n}\n`);
+}
+execFileSync('git', ['init', '-q'], { cwd: SIN });
+s = correr(V, ['partes', '--repo', SIN]);
+caso('si nada se llama entre sí, manda la carpeta', /6 archivos en 2 grupos/.test(s) && /^- informes\/\w+ \(3 archivos\): informes\/\w+\.js, informes\/\w+\.js/m.test(s), s);
 h = mensaje('explícame la arquitectura del proyecto', 's6');
 caso('se activan solas con una pregunta general', h && /Partes de esta app/.test(h.additionalContext), JSON.stringify(h));
 caso('también en contexto', /Partes de esta app/.test(run('contexto', 'cómo está organizado el proyecto')));

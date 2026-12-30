@@ -15,7 +15,7 @@ w('Notas/Pública.md', '# Pública\nEsta nota enlaza a [[Secreto]] y a [[Árbol 
 w('Notas/Árbol binario.md', '---\nresumen: "Estructura de datos jerárquica"\n---\n# Árbol binario\nCada nodo tiene hasta dos hijos.\n\n```python\n# Esto NO es un título\ndef f(): pass\n```\n\n## Recorridos\nInorden, preorden y postorden.\n');
 w('Ignorada/Oculta.md', '# Oculta\nsuperpalabraunica\n');
 fs.writeFileSync(path.join(V, '.ignore'), 'Ignorada/\n');
-w('Notas/Gigante.md', '# Gigante\n' + 'palabragigante '.repeat(40000));
+w('Notas/Gigante.md', `# Gigante\nEl comienzo tiene un palabragigante.\n${'relleno '.repeat(400000)}palabrafinal\n`);
 w('13 Wiki/Conceptos/Pila CRLF.md', '---\r\ntipo: wiki\r\nclase: concepto\r\nresumen: "x"\r\nactualizado: 2026-01-01\r\nrevisado: false\r\n---\r\n# Pila CRLF\r\n\r\n## Menciones\r\n- [[A]]: uno\r\n\r\n## Otra\r\nfin\r\n');
 w('13 Wiki/Fuentes/Fuente.md', '# Fuente\ncontenido original\n');
 w('13 Wiki/Registro.md', '# Registro\n');
@@ -33,7 +33,7 @@ caso('explorar no expone la privada', !/hunter2|Secreto\.md/.test(run('explorar'
 caso('camino hacia privada bloqueado', /privada/.test(run('camino', 'Pública', 'Secreto')));
 // Índice
 caso('.ignore respetado', /Sin resultados/.test(run('buscar', 'superpalabraunica')));
-caso('nota gigante omitida sin romper', /Sin resultados/.test(run('buscar', 'palabragigante')));
+caso('de una nota gigante se lee el comienzo, y se dice que falta el resto', /Gigante\.md/.test(run('buscar', 'palabragigante')) && /Sin resultados.+Gigante\.md \(muy largo: solo leí el comienzo\)/.test(run('buscar', 'palabrafinal')), run('buscar', 'palabrafinal'));
 caso('títulos dentro de código no cuentan', !/Esto NO es un título/.test(run('esqueleto', 'Árbol binario')), run('esqueleto', 'Árbol binario'));
 caso('tildes: buscar "arbol" sin tilde encuentra "Árbol"', /Árbol binario/.test(run('buscar', 'arbol binario')));
 caso('seccion por título parcial', /Inorden/.test(run('seccion', 'Árbol binario', 'recorr')));

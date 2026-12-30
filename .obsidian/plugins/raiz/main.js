@@ -2667,11 +2667,11 @@ module.exports = class RaizPlugin extends Plugin {
     txt = txt.replace(/```[\s\S]*?```/g, '');
     txt = txt.replace(/%%[\s\S]*?%%/g, '');
     txt = txt.replace(/^.*`(?:BUTTON|INPUT|VIEW)\[.*$/gm, ''); // líneas de widgets (botones, campos)
-    txt = txt.replace(/<%[\s\S]*?%>/g, '');
+    txt = txt.replace(/<%[\s\S]{0,5000}?%>/g, ''); // con topes: una página recortada con miles de marcas sin cerrar no puede congelar Obsidian
     txt = txt.replace(/<p hidden>[^<]*<\/p>/g, '');
-    txt = txt.replace(/<[^>]+>/g, '');
-    txt = txt.replace(/!\[\[[^\]]*\]\]/g, '');
-    txt = txt.replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, '$2').replace(/\[\[([^\]]*)\]\]/g, '$1');
+    txt = txt.replace(/<[^<>]+>/g, '');
+    txt = txt.replace(/!\[\[[^[\]]*\]\]/g, '');
+    txt = txt.replace(/\[\[([^[\]|]*)\|([^\]]{0,500})\]\]/g, '$2').replace(/\[\[([^[\]]*)\]\]/g, '$1');
     const sections = [];
     let current = { head: '', lines: [] };
     for (const line of txt.split('\n')) {
@@ -5124,7 +5124,7 @@ module.exports = class RaizPlugin extends Plugin {
     const raw = await this.app.vault.cachedRead(file);
     const blank = (s) => s.replace(/[^\n]/g, ' ');
     let t = raw;
-    for (const re of [/^---\r?\n[\s\S]*?\r?\n---/, /```[\s\S]*?```/g, /%%[\s\S]*?%%/g, /`[^`\n]*`/g, /!?\[\[[^\]]*\]\]/g, /\[[^\]]*\]\([^)]*\)/g, /https?:\/\/\S+/g, /<[^>]+>/g, /(^|\s)#[\p{L}\p{N}_/-]+/gu, /^\s*[-*]\s*❓.*$/gm, /^#{1,6} .*$/gm]) t = t.replace(re, blank);
+    for (const re of [/^---\r?\n[\s\S]*?\r?\n---/, /```[\s\S]*?```/g, /%%[\s\S]*?%%/g, /`[^`\n]*`/g, /!?\[\[[^[\]]*\]\]/g, /\[[^[\]]*\]\([^)]{0,2000}\)/g, /https?:\/\/\S+/g, /<[^<>]+>/g, /(^|\s)#[\p{L}\p{N}_/-]+/gu, /^\s*[-*]\s*❓.*$/gm, /^#{1,6} .*$/gm]) t = t.replace(re, blank);
     const out = { mtime: file.stat.mtime, raw, masked: t };
     this.textCache.set(file.path, out);
     return out;
@@ -5578,7 +5578,7 @@ module.exports = class RaizPlugin extends Plugin {
     return this.app.vault.getMarkdownFiles().filter((f) => this.isWikiPage(f));
   }
   wikiSources() {
-    return this.app.vault.getFiles().filter((f) => f.path.startsWith(this.wikiSub('Fuentes/')) && /^(md|pdf|txt)$/i.test(f.extension));
+    return this.app.vault.getFiles().filter((f) => f.path.startsWith(this.wikiSub('Fuentes/')) && /^(md|pdf|txt|csv|docx|pptx|xlsx|od[tps]|epub)$/i.test(f.extension));
   }
   wikiClassOf(f) {
     const c = String(this.fm(f).clase || '').toLowerCase();
@@ -5720,9 +5720,12 @@ module.exports = class RaizPlugin extends Plugin {
     if (f instanceof TFile) await this.app.vault.process(f, (d) => d.replace(/\s*$/, '\n') + entry);
     else await this.writeIfChanged(path, `# Registro de la wiki\n${entry}`);
   }
+  /** `privado: true` o la etiqueta privado, en las propiedades o en el texto (#privado, #privado/salud). La misma regla está en esPrivada, de boveda.js. */
   isPrivate(file) {
-    const fm = this.fm(file);
-    return fm.privado === true || /^(true|sí|si)$/i.test(String(fm.privado || '')) || toArr(fm.tags).map((t) => String(t).toLowerCase()).includes('privado');
+    const c = this.app.metadataCache?.getFileCache?.(file);
+    const de = (re) => Object.entries(this.fm(file)).filter(([k]) => re.test(k)).flatMap(([, v]) => toArr(v)).map((v) => String(v ?? '').trim());
+    if (de(/^(privad[oa]|private)$/i).some((v) => /^(true|s[ií]|yes)(?![\p{L}\p{N}_])/iu.test(v))) return true;
+    return [...de(/^(tags?|etiquetas?)$/i).flatMap((v) => v.split(/[\s,]+/)), ...((c && getAllTags(c)) || [])].some((t) => /^#?(privad[oa]|private)(\/|$)/i.test(t));
   }
   wikiFm(clase, resumen, fuentes) {
     return ['---', 'tipo: wiki', `clase: ${clase}`, `resumen: ${JSON.stringify(String(resumen || '').replace(/\s+/g, ' ').trim())}`, 'fuentes:', ...fuentes.map((s) => `  - ${JSON.stringify(`[[${s}]]`)}`), `actualizado: ${isoDate(moment())}`, 'revisado: false', ...(clase === 'respuesta' ? ['resultado: ""'] : []), 'tags:', '  - wiki', '---'].join('\n');
@@ -5758,7 +5761,7 @@ module.exports = class RaizPlugin extends Plugin {
   async ingestToWiki(file) {
     file = file || this.activeFile();
     if (this.isWikiPage(file) || this.wikiSystemPaths().has(file.path)) throw new Error('Esa nota ya es parte de la wiki. Abre una fuente: un artículo de Fuentes, un libro, un apunte…');
-    if (file.extension !== 'md') throw new Error('Por ahora la IA de Raíz lee notas .md. Para un PDF, pídeselo a tu agente o conviértelo a texto.');
+    if (file.extension !== 'md') throw new Error('Por ahora la IA de Raíz lee notas .md. Un PDF o un documento de Office, pídeselo a tu agente: los lee con boveda.');
     await this.ensureWiki();
     this.exigirNoPrivada(file, 'chat', true);
     const secreta = this.isPrivate(file);
@@ -6671,7 +6674,8 @@ module.exports = class RaizPlugin extends Plugin {
       `- Antes de editar un archivo que no conoces: \`node "${bov}" memoria archivo <ruta> --proyecto "${nombre}"\` (decisiones y errores anteriores sobre ese código, y si siguen vigentes).`,
       `- Cada decisión o error sobre un código concreto: \`node "${bov}" memoria guardar decision "<qué y por qué>" --proyecto "${nombre}" --archivo <ruta>#<función>\` (queda también en la nota). Si es general: \`node "${bov}" agregar "${nombre}" "Decisiones" "- AAAA-MM-DD: qué y por qué"\`.`,
       `- Si un recuerdo sale POR REVISAR, comprueba el código: \`node "${bov}" memoria confirmar <id>\` si sigue siendo cierto, \`memoria olvidar <id>\` si no.`,
-      `- Lo que sirva la próxima vez (una o dos frases, nada de claves): \`node "${bov}" memoria guardar <hecho|decision|error|procedimiento> "<texto>" --proyecto "${nombre}"\`.`,
+      `- Lo que sirva la próxima vez (una o dos frases, nada de claves): \`node "${bov}" memoria guardar <hecho|decision|error|procedimiento> "<texto>" --cuando "<cómo lo pediría alguien>" --proyecto "${nombre}"\`.`,
+      `- Si buscas una regla y no aparece: \`node "${bov}" memoria mas "<sinónimos y términos formales>" --proyecto "${nombre}"\`.`,
       `- Con MCP: \`node "${bov}" mcp --perfil proyectos\`.`,
     ].join('\n');
     await navigator.clipboard.writeText(txt);

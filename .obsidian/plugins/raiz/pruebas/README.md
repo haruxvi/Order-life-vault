@@ -9,7 +9,7 @@ Desde la carpeta del vault:
 node .obsidian/plugins/raiz/pruebas/correr.js
 ```
 
-Tardan unos 15 segundos. Con `--mutaciones` además rompen el plugin a propósito, una línea a la vez, para comprobar que las pruebas lo notan:
+Tardan cerca de un minuto. Con `--mutaciones` además rompen el plugin a propósito, una línea a la vez, para comprobar que las pruebas lo notan:
 
 ```bash
 node .obsidian/plugins/raiz/pruebas/correr.js --mutaciones
@@ -28,7 +28,30 @@ GitHub las corre solas en cada cambio, en Linux y en Windows, con Node 22 y 24 (
 | `boveda-app.test.js` | Una app conectada: conectar y desconectar sin perder nada de lo que ya tenía, el contexto con código dentro de su tope, funciones en varios lenguajes, recuerdos que suben o se retiran y los avisos de Claude Code. |
 | `boveda-codigo.test.js` | Quién llama a cada función y cómo se llega de una a otra, en Python, JavaScript, Go y Java; preguntas en español sobre código en inglés; PDF (también dañados, cifrados y privados) e imágenes. |
 | `boveda-largo.test.js` | Un proyecto que crece: la decisión correcta entre cientos, lo nuevo sobre lo viejo, lo que llega solo al escribir, las partes de una app y las transcripciones. |
-| `mutaciones.js` | 81 errores puestos a propósito, 33 en `main.js` y 48 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba. |
+| `boveda-notas.test.js` | Las notas como las escribe una persona: lo privado marcado de cualquier forma, enlaces de todo tipo, alias, etiquetas, propiedades y tareas sin marcar. |
+| `boveda-lectura.test.js` | Que todo lo escrito en una nota se encuentre y se lea entero: en 160 notas al azar, cada palabra visible sale y ninguna oculta. Lo que no cabe en la respuesta, o el archivo que no se pudo leer, se dice. |
+| `boveda-escribir.test.js` | Que se escriba en la sección que se pidió y no en otra, nunca vacío, y que con cualquier duda la nota quede igual. |
+| `boveda-significado.test.js` | Buscar por lo que las palabras quieren decir, en español y en inglés: en las notas, en la memoria y para hallar dónde se arregla un error. |
+| `boveda-documentos.test.js` | Lo que hay dentro de un Word, PowerPoint, Excel, LibreOffice, EPUB, CSV o texto; también dañados, con contraseña, privados o hechos para llenar la memoria. |
+| `boveda-hostil.test.js` | Archivos, notas y mensajes rotos o hechos para colgar la herramienta. Cada grupo corre aparte y con límite de tiempo. |
+| `boveda-cortes.test.js` | Lo que pasa cuando no alcanza el tiempo: lee lo que puede, lo guarda, lo dice y sigue en el próximo mensaje. También un archivo bloqueado y un proyecto con más archivos de los que lee. |
+| `mutaciones.js` | 665 errores puestos a propósito, 37 en `main.js` y 628 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba, que antes tiene que pasar con el programa intacto. |
+
+Y estas, solo sobre el código (qué define cada archivo y quién usa cada función):
+
+| Archivo | Qué comprueba |
+|---|---|
+| `boveda-lenguajes.test.js` | Las funciones y clases de un archivo en cada lenguaje: su nombre, dónde empiezan y dónde terminan. |
+| `boveda-llamadas.test.js` | Lo que se llama sin paréntesis, lo que solo se nombra, lo que se parece pero es otra cosa, y quién importa un archivo. |
+| `boveda-tipos.test.js` | Dos clases sin relación con un método del mismo nombre: quién usa `Caja.cobrar` no puede traer lo que es de `Cuenta`. Lo que no se sabe va aparte, como posible. |
+| `boveda-objetos.test.js` | Lo mismo en Pascal, Visual Basic, F#, PowerShell, OCaml, Crystal, SystemVerilog, Lua y Perl. |
+| `boveda-nombres.test.js` | De dónde viene cada nombre: importado con otro nombre, de un paquete de fuera, de un hook o de un almacén, tapado por una variable o en la base de datos que usa la app. |
+| `boveda-maneras.test.js` | Lo mismo escrito de muchas maneras: `prototype`, sobrecargas, objetos que reúnen servicios. Y que puedas pedir una función como te salga: `Caja.cobrar`, `caja.py:12` o `App\Caja::cobrar`. |
+| `boveda-paginas.test.js` | Quién usa una función desde una página o una plantilla: un `onclick`, un `<script src>`, `{{ pedido.total }}`, en Django, Rails, Laravel, Spring, ASP.NET, Go, Angular o Vue. Y quién usa un archivo que no se importa: una plantilla, un componente, un `.css`. |
+| `boveda-nombradas.test.js` | Funciones que se usan sin llamarlas: `add_action('init', 'menu')`, `pedidos#pagar`, `patch("tienda.caja.cobrar")`, una escena de Godot o un `Procfile`. Si dos clases tienen un método con ese nombre, de cuál es. |
+| `boveda-textos.test.js` | Un texto o un comentario que nombra a una función no la llama; el código que un texto lleva dentro, sí. |
+| `boveda-expresiones.test.js` | Todos los lugares de una línea donde cabe una llamada, en 46 lenguajes. |
+| `boveda-formatos.test.js` | Que el estilo no cambie la respuesta: los casos de arriba con tabuladores, llaves abajo, un argumento por línea o comentarios con código por todas partes. |
 
 Las pruebas de `boveda` crean su propio vault en una carpeta temporal y la borran al terminar: no leen ni tocan tus notas.
 
@@ -71,5 +94,8 @@ Tardan entre 15 y 30 minutos y manejan Obsidian solas: no lo uses mientras tanto
 
 ## Al cambiar el plugin
 - Si agregas una función, agrega su caso en el archivo que corresponda: una línea `caso('qué debe pasar', condición, detalle)`.
-- Si una mutación dice `NO APLICA`, la línea que rompía ya no existe en `main.js`: actualiza su texto en `mutaciones.js`.
+- Los casos sobre código están en `casos/`: son archivos de ejemplo con una marca en cada línea que llama a algo, como `caja.cobrar(1); //«Caja.cobrar»`. Las marcas se explican en `lib/marcas.js`.
+- Para no esperar a todas las mutaciones, corre solo las de una suite: `node .obsidian/plugins/raiz/pruebas/mutaciones.js boveda-tipos`. Con `--revisar` solo mira, en un segundo, que cada línea que rompe siga ahí.
+- Si una mutación dice `NO APLICA`, la línea que rompía ya no existe en `main.js` o en `boveda.js`: actualiza su texto en `mutaciones.js`.
 - Si una mutación dice `NO DETECTADO`, a las pruebas les falta comprobar justo eso.
+- Si dice `NO SIRVE`, la suite ya falla sin ningún error puesto: arréglala antes, porque así todo parecería detectado.

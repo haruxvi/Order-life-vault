@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
-const { BOVEDA, carpetaTemporal } = require('./lib/comun');
+const { BOVEDA, carpetaTemporal, cronometro } = require('./lib/comun');
 const { crearVault } = require('./lib/vault-de-prueba');
 const { textoPdf, simbolosDe } = require(BOVEDA);
 let ok = 0, mal = 0;
@@ -92,9 +92,9 @@ let colgado = 0;
 for (let i = 0; i < 150; i++) {
   const b = Buffer.from(sano);
   for (let k = 0; k < 12; k++) b[(i * 7919 + k * 104729) % b.length] = (i * 31 + k * 17) & 255;
-  const t0 = Date.now();
+  const tardo = cronometro();
   try { textoPdf(b.subarray(0, b.length - (i % 5) * 60)); } catch (e) { /* dañado: basta con un error normal */ }
-  if (Date.now() - t0 > 1000) colgado++;
+  if (tardo() > 1000) colgado++;
 }
 caso('150 PDF dañados: ninguno lo cuelga ni lo tumba', !colgado, colgado);
 const PAP = path.join(V, '08 Académico', 'Papers');

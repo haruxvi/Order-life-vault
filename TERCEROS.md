@@ -66,9 +66,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Diccionario de significado
+`significado.bin`, el archivo de 3 MB con que `boveda.js` sabe que «factura» y *invoice* hablan de lo mismo, sale de datos ajenos con licencia libre. Cómo se hizo está en `.obsidian/plugins/raiz/pruebas/benchmark/significado.py`.
+
+| Qué | De dónde | Licencia |
+|---|---|---|
+| Los números de cada palabra, achicados | [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M), hecho con [Model2Vec](https://github.com/MinishLab/model2vec) | MIT · Copyright (c) 2024 Thomas van Dongen |
+| El modelo del que aprendió ese | [bge-m3](https://huggingface.co/BAAI/bge-m3), de [FlagEmbedding](https://github.com/FlagOpen/FlagEmbedding) | MIT · Copyright (c) 2022 staoxiao |
+| Qué palabras se usan más | [FrequencyWords](https://github.com/hermitdave/FrequencyWords) de Hermit Dave, de los subtítulos de [OpenSubtitles](https://www.opensubtitles.org) | CC BY-SA 4.0 |
+| Lo mismo | [Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) en español e inglés | CC BY-SA 4.0 y GFDL |
+| Lo mismo | [OpenAssistant oasst1](https://huggingface.co/datasets/OpenAssistant/oasst1) | Apache-2.0 |
+
+Los números se distribuyen con la licencia MIT (el texto es el de arriba, con esos autores) y la lista de palabras, con [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Cambios: solo quedan las 40.000 palabras más usadas, con 128 números de 4 bits cada una.
+
 ## Lo propio
 Son de mi autoría:
-- El plugin **Raíz** (`.obsidian/plugins/raiz`), incluida la herramienta para agentes `boveda.js`, que adapta ideas de mi proyecto [Lymi](https://github.com/haruxvi/Lymi) y, reescritas desde cero sin copiar código, de [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU) y [Serena](https://github.com/oraios/serena).
+- El plugin **Raíz** (`.obsidian/plugins/raiz`), incluida la herramienta para agentes `boveda.js`, que adapta ideas de mi proyecto [Lymi](https://github.com/haruxvi/Lymi) y, reescritas desde cero sin copiar código, de [graphify](https://github.com/Graphify-Labs/graphify), [memU](https://github.com/NevaMind-AI/memU), [Serena](https://github.com/oraios/serena), [Aider](https://github.com/Aider-AI/aider), [semble](https://github.com/MinishLab/semble), [HippoRAG](https://github.com/OSU-NLP-Group/HippoRAG) y [doc2query](https://github.com/castorini/docTTTTTquery).
 - El tema `.obsidian/snippets/raiz-theme.css`.
 - Los banners SVG de `06 Plantillas/Banners`, generados con código.
 - Las plantillas de `06 Plantillas` y las notas y paneles del vault.

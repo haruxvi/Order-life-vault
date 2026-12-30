@@ -46,7 +46,8 @@ def main():
         os.mkdir(tmp + "/datos")
         plugin = pathlib.Path(tmp) / "vault/.obsidian/plugins/raiz"
         plugin.mkdir(parents=True)
-        shutil.copy(BOVEDA, plugin)
+        for f in (BOVEDA, os.path.join(os.path.dirname(BOVEDA), "significado.bin")):
+            shutil.copy(f, plugin)
         (pathlib.Path(tmp) / "vault/14 Proyectos").mkdir()
         (pathlib.Path(tmp) / "vault/13 Wiki").mkdir()
         for b in BRAZOS:

@@ -18,9 +18,9 @@ def verdad(a):
     """(seguras, dudosas) de una función, según jedi."""
     import jedi
 
-    raiz, archivos, f = a
+    raiz, archivos, arrobas, f = a
     proyecto = jedi.Project(raiz, sys_path=[raiz], smart_sys_path=False)
-    si, duda = set(), set()
+    si, duda = set(), {tuple(x) for x in arrobas}  # @decorador llama a la función, pero no se escribe como una llamada: ni a favor ni en contra
     for rel, sitios in archivos.items():
         guion = jedi.Script(path=f"{raiz}/{rel}", project=proyecto)
         for l, c in sitios:
@@ -52,7 +52,7 @@ def main():
             os.mkdir(f"{tmp}/{d}")
         for origen in sorted(p for p in pathlib.Path(a.src).iterdir() if p.is_dir() and any(p.rglob("*.py"))):
             raiz = pathlib.Path(tmp) / origen.name
-            defs, sitios = [], {}
+            defs, sitios, arrobas = [], {}, {}
             for f in sorted(origen.rglob("*.py")):
                 rel = f.relative_to(origen).as_posix()
                 if OMITIR.search(rel):
@@ -66,6 +66,9 @@ def main():
                     for h in ast.iter_child_nodes(n):
                         if isinstance(h, (ast.FunctionDef, ast.AsyncFunctionDef)) and isinstance(n, (ast.Module, ast.ClassDef)):
                             defs.append({"archivo": rel, "linea": h.lineno, "nombre": h.name, "clase": clase})
+                        for x in getattr(h, "decorator_list", []):
+                            if isinstance(x, (ast.Name, ast.Attribute)):
+                                arrobas.setdefault(x.id if isinstance(x, ast.Name) else x.attr, []).append((rel, x.lineno))
                         if isinstance(h, ast.Call):
                             g = h.func
                             if isinstance(g, ast.Name):
@@ -83,7 +86,7 @@ def main():
             aptas = [d for d in defs if not d["nombre"].startswith("__") and veces[(d["archivo"], d["clase"], d["nombre"])] == 1 and 1 <= sum(map(len, sitios.get(d["nombre"], {}).values())) <= 60]
             elegidas = azar.sample(aptas, min(a.funciones, len(aptas)))
             with ProcessPoolExecutor(6) as ex:
-                verdades = list(ex.map(verdad, [(str(raiz), sitios[d["nombre"]], d) for d in elegidas]))
+                verdades = list(ex.map(verdad, [(str(raiz), sitios[d["nombre"]], arrobas.get(d["nombre"], []), d) for d in elegidas]))
             correr = lambda *c: subprocess.run(c, cwd=raiz, env=env, capture_output=True, text=True, encoding="utf8", timeout=300).stdout
             correr("node", str(BOVEDA), "usos", "x", "--repo", str(raiz))
             correr("git", "init", "-q")
@@ -93,6 +96,7 @@ def main():
                 s = correr("node", str(BOVEDA), "usos", f"{d['archivo']}#{ref(d)}", "--repo", str(raiz), "--presupuesto", "3000")
                 a1, _, b1 = s.partition("Posibles (")
                 hallar = lambda t: {(m[0], int(m[1])) for m in re.findall(r"^- (.+?):(\d+)", t, re.M)}
+                a1 = a1.split("La nombran sin")[0]  # nombrarla no es llamarla
                 return hallar(a1), hallar(a1) | hallar(b1), len(s) // 4
 
             def graphify(d):

@@ -12,12 +12,12 @@ En la terminal, desde la carpeta del vault, `…` es `node .obsidian/plugins/rai
 | Necesitas | Herramienta MCP `raiz-boveda` | Sin MCP (terminal, desde la carpeta del vault) |
 |---|---|---|
 | Lo aprendido en sesiones anteriores (**al empezar**) | `lecciones` | `node .obsidian/plugins/raiz/boveda.js lecciones` |
-| Encontrar algo (por palabras y por significado) | `buscar` | `… boveda.js buscar "consulta"` |
+| Encontrar algo (por palabras, significado, otro idioma, alias, etiqueta o propiedad) o saber qué hay pendiente | `buscar` | `… boveda.js buscar "consulta"` |
 | Ver de qué trata una nota, sus secciones y las páginas que tiene dentro | `esqueleto` | `… boveda.js esqueleto "Nota"` |
-| Leer solo una parte de una nota | `seccion` | `… boveda.js seccion "Nota" "Título"` |
+| Leer solo una parte de una nota | `seccion`; si el título se repite, con la línea que da `buscar` | `… boveda.js seccion "Nota.md:45" "Título"` |
 | Enlaces de una nota y quién la enlaza | `vecinos` | `… boveda.js vecinos "Nota"` |
 | El vecindario de un tema, hasta 3 saltos | `explorar` | `… boveda.js explorar "Nota" --profundidad 2` |
-| Un dato dentro de un PDF (sale la página) | `buscar`, y `seccion` con `Página N` | `… boveda.js seccion "apunte.pdf" "Página 3"` |
+| Un dato dentro de un PDF, Word, PowerPoint, Excel o EPUB | `buscar`, y `seccion` con la página, el título, la diapositiva o la hoja | `… boveda.js seccion "apunte.pdf" "Página 3"` |
 | Cómo se conectan dos notas | `camino` | `… boveda.js camino "Nota A" "Nota B"` |
 | Datos diarios (sueño, peso, metas, ánimo…) | `datos` | `… boveda.js datos --desde 2026-10-01 --columnas sueno,peso` |
 | Cuánto ahorraste (estimado) | `medicion` | `… boveda.js medicion` |
@@ -42,7 +42,8 @@ Para trabajar en un proyecto de desarrollo, o dentro de un sistema de varios age
 | Ver o crear proyectos | `proyecto` lista / ver / crear | `… boveda.js proyecto crear "Nombre" --resumen "…" --repo "…" --stack a,b` |
 | Dejar el estado al día | `reemplazar_seccion` | `… boveda.js reemplazar "Nombre" "Estado actual" "…"` |
 | Anotar una decisión o un pendiente | `agregar_a_seccion` | `… boveda.js agregar "Nombre" "Decisiones" "- AAAA-MM-DD: qué y por qué"` |
-| Guardar algo para la próxima vez | `memoria` guardar | `… boveda.js memoria guardar procedimiento "…" --proyecto "Nombre"` |
+| La regla que buscas no apareció | `memoria` mas | `… boveda.js memoria mas "sinónimos y términos formales"` |
+| Guardar algo para la próxima vez | `memoria` guardar, con `cuando` | `… boveda.js memoria guardar procedimiento "…" --cuando "cómo lo pediría alguien" --proyecto "Nombre"` |
 | Guardar una decisión o un error sobre un código concreto | `memoria` guardar con `archivo` | `… boveda.js memoria guardar decision "qué y por qué" --proyecto "Nombre" --archivo src/auth.js#login` |
 | Saber qué se decidió sobre un archivo, antes de editarlo | `memoria` contexto con `archivo` | `… boveda.js memoria archivo src/auth.js` |
 | Decir que un recuerdo POR REVISAR sigue siendo cierto | `memoria` confirmar | `… boveda.js memoria confirmar m-xxxx` |
@@ -91,20 +92,24 @@ Respeta lo que ya hubiera en esos archivos. `desconectar "<carpeta>"` lo quita t
 ### Un solo contexto
 Dentro de una app conectada, `node .raiz/boveda.cjs contexto "lo que vas a hacer"` reúne en unos 900 tokens: el estado del proyecto, los recuerdos que tocan la tarea, **las funciones que más se le parecen** (con su línea y quién las usa) y, si las hay, notas de estudio, wiki o biblioteca. El diario y lo personal no se ofrecen por esta vía.
 
-- Puedes preguntar en español aunque el código esté en inglés: "cobrar" también busca `payment` y `charge`. Si no lo encuentra, prueba con la palabra que usaría el código.
+- Puedes preguntar con otras palabras o en otro idioma: "cobrar" también busca `payment` y `charge`. Si no lo encuentra, prueba con la palabra que usaría el código.
+- **Un error, pégalo completo.** La traza, las rutas, los módulos y los nombres que trae dicen dónde mirar mejor que un resumen.
 - `partes` dice qué grupos de archivos trabajan juntos y por dónde se entra a cada uno; en el vault, qué temas forman tus enlaces. Se calcula solo cuando preguntas por el conjunto ("¿cómo está organizada la app?"): no gasta nada en las demás tareas ni crea enlaces.
-- `usos archivo#función` lista cada línea que la llama, y `camino A B` cómo se llega de una a otra. Lo que no es seguro sale como "posible".
+- `usos archivo#función` lista cada línea que la llama. Sigue los imports y el tipo de cada objeto, así que `caja.cobrar()` y `cuenta.cobrar()` no se mezclan. El nombre va como te salga: `Caja.cobrar`, `caja.py:12`, `App\Caja::cobrar` o la línea donde se define. También mira las páginas y plantillas (`onclick`, `{{ pedido.total }}`) y los textos que la nombran (`add_action('init', 'menu')`). Con solo un archivo dice quién lo usa, sea código, una plantilla o un `.css`; con una tabla o función de SQL, quién la usa desde la app. Lo que no es seguro sale como "posible".
+- `camino A B` dice cómo se llega de una función a otra.
 - `--alcance codigo` trae solo código. Si la app tiene un grafo de Graphify (`graphify-out/graph.json`), usa sus relaciones.
 
-### PDF e imágenes
-- **PDF:** no hay que hacer nada. `buscar` lee el texto de los PDF del vault y dice en qué página está. Un PDF escaneado no tiene texto.
+### Documentos, imágenes y audio
+- **PDF, Word, PowerPoint, Excel, LibreOffice, EPUB, CSV y texto:** no hay que hacer nada ni instalar nada. `buscar` lee lo que dicen y te da la página, el título, la diapositiva o la hoja; de una planilla, cada fila sale con el nombre de sus columnas. Un PDF escaneado no tiene texto, y un `.doc`, `.xls` o `.ppt` antiguo hay que guardarlo como `.docx`, `.xlsx` o `.pptx`.
 - **Imágenes:** la IA mira cada una una sola vez. `imagenes` dice cuáles faltan y `describir "imagen.png" "qué muestra y qué dice"` lo guarda en `13 Wiki/Imágenes.md`; desde entonces `buscar` las encuentra. Si la imagen cambia, `imagenes` avisa.
 - **Audio y video:** `transcribir "clase.mp3"` escribe el texto en `13 Wiki/Transcripciones`, y `buscar` da la frase con su minuto. Usa Whisper en tu equipo, sin subir nada (`pip install openai-whisper` y ffmpeg; agrega `--idioma es`; `--modelo base` tarda la mitad y se equivoca más), o un `.srt` o `.vtt` con el mismo nombre. De un video solo transcribe lo que se dice.
 - Lo enlazado desde una nota privada es privado: ni se busca ni se nombra.
 
 ### Recuerdos con evidencia
 - **Lo nuevo manda:** si una decisión cambia, guárdala con `--reemplaza <id>` y la vieja deja de entregarse.
-- Con muchos recuerdos, los primeros salen enteros y el resto en una línea corta: `memoria ver <id>` da uno completo.
+- Con muchos recuerdos, los primeros salen enteros y el resto en una línea corta: `memoria ver <id>` da uno completo. El id puede ir corto, como sale.
+- **Una regla rara vez está escrita como la pide alguien.** Con más de 60 recuerdos, `memoria mas "otras palabras"` trae unos pocos más, sin repetir los que ya viste. Usa sinónimos y los términos con que la escribiría el equipo.
+- `memoria guardar … --cuando "me equivoqué de importe y quiero borrar el pago"`: en qué situación hará falta, con palabras corrientes. No se muestra ni gasta después: solo ayuda a encontrarlo.
 - `memoria guardar … --evidencia "pasa la prueba X"`: deja dicho cómo se comprobó.
 - `memoria sirvio <id>`: la próxima vez sale antes.
 - `memoria fallo <id> "motivo"`: sale con el aviso y más abajo. Cuando falla dos veces más de las que sirvió, **se retira**: deja de entregarse, pero sigue en `memoria revisar`.
