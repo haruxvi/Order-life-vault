@@ -1901,6 +1901,58 @@ function tareasAbiertas(idx, consulta) {
   const L = [`Pendiente: ${suyas.length} tarea(s) sin marcar o evento(s) por venir${suyas.length > 12 ? '; los 12 primeros' : ''}.`, ...suyas.slice(0, 12).map((t) => `- ${t.fecha ? `${t.fecha} (${cuando(faltan(t.fecha))}) ` : ''}${t.texto} · ${t.donde}`)];
   return { L, solo: !sobre.length, notas: suyas.slice(0, 12).map((t) => t.n) };
 }
+// ───────────── ¿Alquilar o comprar? Buscar una y otra vez en una nota corta sale más caro que leerla una vez ─────────────
+const VUELTA = 4000; // lo que cuesta una consulta más, en caracteres: pedirla y volver a leer la conversación
+const MAX_ENTERA = 24000; // una nota más larga no se entrega entera nunca: ahí conviene seguir buscando
+const GASTADO = path.join(AUX, '.boveda-sesion.json');
+let CUENTA = null; // { t, notas: { ruta: [caracteres gastados, veces que se entregó entera] } }. Usada como biblioteca, no hay sesión y no se lleva
+/** Lo que esta sesión ya gastó en cada nota. El servidor MCP lo tiene en memoria (un proceso es una conversación); la terminal, en un archivo. */
+function cuentaDeSesion() {
+  const t = Date.now();
+  if (!CUENTA) return null;
+  if (CUENTA.clave && !CUENTA.t) Object.assign(CUENTA, (leerJson(GASTADO) || {})[CUENTA.clave]);
+  if (t - (CUENTA.t || 0) > PAUSA_SESION) CUENTA.notas = {};
+  CUENTA.t = t;
+  return CUENTA;
+}
+function guardarCuenta({ clave, t, notas }) {
+  if (!clave) return;
+  const todas = leerJson(GASTADO) || {};
+  delete todas[clave]; // al final: se conservan las 30 sesiones más recientes
+  try {
+    fs.writeFileSync(GASTADO, JSON.stringify(Object.fromEntries([...Object.entries(todas).slice(-29), [clave, { t, notas }]])));
+  } catch (e) {
+    /* solo lectura: a lo sumo se sigue como si fuera la primera consulta */
+  }
+}
+/** Las propiedades de una nota que dicen algo: ["estado: activo", "resumen: …"]. */
+const propiedadesDe = (n) => Object.entries(n.fm).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
+/** El texto entero de una nota, con sus propiedades, títulos y líneas. Lo mismo que muestra `seccion`: sin paneles ni comentarios. */
+function textoEntero(n) {
+  const partes = n.secciones.map((s) => {
+    const camino = s.titulo.split(' > ');
+    const titulo = s.parte > 1 ? '' : `${'#'.repeat(Math.min(camino.length, 6))} ${camino.pop()}${n.doc ? '' : ` (línea ${s.linea})`}`;
+    return [titulo, s.texto].filter(Boolean).join('\n');
+  });
+  return [propiedadesDe(n).join(' · '), ...partes].filter(Boolean).join('\n');
+}
+/**
+ * Anota que una respuesta iba a mostrar `mostrado` caracteres de una nota. Si con lo que esta sesión ya gastó en ella alcanzaba para
+ * leerla, devuelve su texto entero: así en una nota nunca se gasta más del doble de lo que costaba leerla, preguntes lo que preguntes.
+ * La primera consulta no cambia, salvo que la nota quepa en `deInmediato`.
+ */
+function convieneEntera(n, mostrado, deInmediato = 0) {
+  const cuenta = cuentaDeSesion();
+  const [gastado, veces] = (cuenta && cuenta.notas[n.rel]) || [0, 0];
+  const texto = (gastado || deInmediato) && !sinLeer(n) ? textoEntero(n) : '';
+  // Si después de entregarla se sigue buscando en ella, quizá la conversación se resumió: va otra vez, pero cada vez más tarde
+  const toca = texto && (texto.length <= deInmediato || (gastado && texto.length <= MAX_ENTERA && gastado + VUELTA >= texto.length * 2 ** veces));
+  if (cuenta) {
+    cuenta.notas[n.rel] = toca ? [0, veces + 1] : [gastado + VUELTA + mostrado, veces];
+    guardarCuenta(cuenta);
+  }
+  return toca ? `■ ${n.rel} · Va entera: es más barato que seguir buscando en ella. Lo que te pregunten de esta nota, respóndelo desde aquí sin volver a buscar; lo que no aparezca, no está en ella.\n${texto}` : '';
+}
 async function buscar(consulta, limite = 8, modo = 'auto') {
   const idx = cargarIndice();
   const q = [...new Set(tokens(consulta))];
@@ -2007,12 +2059,15 @@ async function buscar(consulta, limite = 8, modo = 'auto') {
     return nada;
   }
   const L = [`${elegidos.length} sección(es) de ${idx.notas.length} notas, por ${sim || significado() ? 'palabras y significado' : 'palabras'}. Léelas con \`seccion\` si el fragmento no basta.`];
-  for (const [i, p] of elegidos.entries()) {
+  const bloques = elegidos.map((p, i) => {
     const { d } = p;
     if (!i) p.mejor = mejorParte(d, idfs, 520); // la primera casi siempre trae la respuesta: se muestra más de ella
     const res = d.n.fm.resumen ? ` — ${d.n.fm.resumen.length > 300 ? `${d.n.fm.resumen.slice(0, 300)}…` : d.n.fm.resumen}` : '';
-    L.push(`■ ${d.n.rel}${d.n.doc ? '' : `:${p.mejor.s.linea}`} · ${p.mejor.s.titulo}${res}`, `  ${p.mejor.fragmento || '(solo el título)'}${p.repite ? ` (${p.repite} más con la misma frase)` : ''}`);
-  }
+    return { n: d.n, t: `■ ${d.n.rel}${d.n.doc ? '' : `:${p.mejor.s.linea}`} · ${p.mejor.s.titulo}${res}\n  ${p.mejor.fragmento || '(solo el título)'}${p.repite ? ` (${p.repite} más con la misma frase)` : ''}` };
+  });
+  const principal = elegidos[0].d.n;
+  const entera = convieneEntera(principal, bloques.reduce((x, y) => x + (y.n === principal ? y.t.length : 0), 0));
+  L.push(...bloques.filter((x) => !entera || x.n !== principal).map((x) => x.t));
   // Decir qué falta evita la peor respuesta: "no está en tus notas" cuando la nota lo llama de otra forma
   const palabras = [...new Set(String(consulta).toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}+#]+/u))].filter((w) => tokens(w).length);
   const calzo = (w) => (cercanas.get(tokens(w)[0]) || []).filter((x) => x[1] >= 0.3).slice(0, 3).map((x) => x[0]);
@@ -2027,7 +2082,7 @@ async function buscar(consulta, limite = 8, modo = 'auto') {
   );
   if (ausentes.length) L.push(`Ninguna nota usa: ${ausentes.join(', ')}. Si la respuesta no está arriba, busca otra vez con sinónimos o palabras más concretas (nombres, oficios, objetos) antes de decir que no existe.${ilegibles && ` Además, ${ilegibles}`}`);
   else if (!otras.length && junta < q.length) L.push('Ningún resultado reúne todas las palabras. Si la respuesta no está arriba, busca otra vez con sinónimos o palabras más concretas antes de decir que no existe.');
-  const salida = recortar([...(tareas ? tareas.L : []), ...L].join('\n'));
+  const salida = `${entera && `${entera}\n\nEn otras notas:\n`}${recortar([...(tareas ? tareas.L : []), ...L].join('\n'))}`;
   const tocados = [...porNota.keys()];
   medir('buscar', consulta, salida.length, tocados.map((rel) => idx.notas.find((n) => n.rel === rel)).filter(Boolean));
   return salida;
@@ -2065,7 +2120,9 @@ function seccion(ref, titulo) {
     otras.length && `(También calza con: ${enumerar(otras)}.)`,
     dentro.length && `(Dentro tiene: ${enumerar(dentro)}.)`,
   ].filter(Boolean).map((x) => `\n\n${x}`).join('');
-  const salida = `${aviso(n)}${n.rel}${n.doc ? '' : `:${s.linea}`} · ${s.titulo}\n\n${s.texto || '(solo el título: no tiene texto debajo)'}${pie}`;
+  const suya = `${aviso(n)}${n.rel}${n.doc ? '' : `:${s.linea}`} · ${s.titulo}\n\n${s.texto || '(solo el título: no tiene texto debajo)'}${pie}`;
+  const entera = convieneEntera(n, suya.length);
+  const salida = entera ? `${aviso(n)}${entera}` : suya;
   medir('seccion', `${n.rel} > ${titulo || s.titulo}`, salida.length, [n]);
   return salida;
 }
@@ -2089,9 +2146,7 @@ function esqueleto(ref) {
   const n = buscarNota(idx, ref);
   if (!n) return noEncuentro(idx, ref);
   if (n.privada) return `"${n.rel}" es privada: no sale de la bóveda.`;
-  const fm = Object.entries(n.fm)
-    .filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))
-    .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
+  const fm = propiedadesDe(n);
   const L = [`${aviso(n)}${n.rel} (${n.bytes} bytes, ~${tok(n.largo || n.bytes)} tokens si la abrieras entera)${n.omitida ? ` · No se pudo leer: ${n.omitida}.` : n.cortada ? ` · Es muy largo: solo leí los primeros ${MAX_TEXTO / 1e6} millones de caracteres.` : ''}`, ...fm.map((x) => `  ${x}`), 'Secciones:', ...conPartes(n).map((s) => `- ${s.titulo} (${n.doc ? '' : `línea ${s.linea}, `}${s.largo ? `${s.largo} caracteres${s.partes > 1 ? ` en ${s.partes} partes` : ''}` : 'solo el título'})`)];
   // Las páginas que cuelgan de esta (padre: [[esta]]) se ven en Obsidian con un bloque base, que es código y no se indexa
   // Se muestran dos niveles, como un árbol de carpetas: área → colección → asignaturas
@@ -9993,7 +10048,9 @@ async function proyecto(a = {}) {
   if (acc === 'ver') {
     const p = buscarProyecto(cargarIndice(), a.proyecto || a.nombre);
     if (p) {
-      const salida = bloqueProyecto(p, 4000);
+      // Si el proyecto cabe en una respuesta, va entero: con un resumen, cada pregunta siguiente es otra búsqueda
+      const resumen = bloqueProyecto(p, 4000);
+      const salida = convieneEntera(p, resumen.length, MAX_SALIDA - 400) || resumen;
       medir('proyecto', p.rel, salida.length, [p]);
       return salida;
     }
@@ -10076,6 +10133,7 @@ const INSTRUCCIONES =
 const INSTRUCCIONES_MEMORIA =
   ' Memoria: al empezar una tarea, `memoria` accion=contexto (con el proyecto, si es de uno); al terminar, guarda solo lo que sirva la próxima vez y actualiza la sección "Estado actual" del proyecto.';
 function servidorMcp() {
+  CUENTA = { notas: {} };
   const expuestas = herramientasDelPerfil();
   const enviar = (msg) => process.stdout.write(JSON.stringify(msg) + '\n');
   let buffer = '';
@@ -10132,6 +10190,7 @@ function opcion(nombre) {
   return i > -1 ? process.argv[i + 1] : undefined;
 }
 async function principal() {
+  CUENTA = { clave: process.env.CLAUDE_CODE_SESSION_ID || claveSuelta(), notas: {} };
   const args = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !(i > 0 && all[i - 1].startsWith('--')));
   const [cmd, ...resto] = args;
   const out = (t) => process.stdout.write(String(t) + '\n');

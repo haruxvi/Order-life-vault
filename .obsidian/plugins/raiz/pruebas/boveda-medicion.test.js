@@ -100,8 +100,9 @@ w('08 Académico/Redes/Laboratorio.md', '# Laboratorio\nLas clases prácticas us
 w('08 Académico/Cálculo/Certamen 1.md', '# Certamen 1\nEntran los límites y las derivadas.\n');
 w('08 Académico/Cálculo/Certamen 2.md', '# Certamen 2\nEntran las integrales impropias y las series.\n');
 w('10 Agenda/Control.md', '# Control\nEl kinesiólogo vio la rodilla: es el menisco.\n');
-w('14 Proyectos/Faro.md', `---\ntipo: proyecto\nestado: activo\n---\n# Faro\n## Estado actual\nFunciona.\n## Decisiones\n${Array.from({ length: 30 }, (_, i) => (i === 4 ? '- 2025-01-05: los adjuntos no pasan de 25 MB.' : `- 2025-02-${i}: cambiar el color ${i}.`)).join('\n')}\n`);
-const bus = (...a) => execFileSync(process.execPath, [BOVEDA, ...a, '--raiz', VB], { encoding: 'utf8', env: { ...process.env, RAIZ_BOVEDA_DATOS: DB } });
+w('14 Proyectos/Faro.md', `---\ntipo: proyecto\nestado: activo\n---\n# Faro\n## Estado actual\nFunciona.\n## Decisiones\n${Array.from({ length: 80 }, (_, i) => (i === 4 ? '- 2025-01-05: los adjuntos no pasan de 25 MB.' : `- 2025-02-${i}: cambiar el color ${i}, porque el anterior no se leía bien con el sol de frente.`)).join('\n')}\n`);
+let sesion = 0; // cada consulta, una sesión distinta: en la misma, la segunda vez la nota puede venir entera (boveda-sesion.test.js)
+const bus = (...a) => execFileSync(process.execPath, [BOVEDA, ...a, '--raiz', VB], { encoding: 'utf8', env: { ...process.env, RAIZ_BOVEDA_DATOS: DB, CLAUDE_CODE_SESSION_ID: `s${sesion++}` } });
 let s = bus('buscar', 'rodilla especialista', '--modo', 'palabras');
 caso('una frase repetida en 30 diarios sale una vez y no tapa la respuesta', /menisco/.test(s) && (s.match(/Me dolió la rodilla/g) || []).length === 1 && /29 más con la misma frase/.test(s), s);
 caso('avisa qué palabra no usa ninguna nota', /Ninguna nota usa: especialista/.test(s), s);
@@ -115,7 +116,7 @@ w('README.md', '# Vault\nMemoria dinámica y punteros para tus agentes. Memoria 
 w('08 Académico/Informática/Heap.md', '# Heap\nLa memoria dinámica se pide con new.\n');
 caso('las notas de la persona van antes que la documentación del vault', /Heap\.md/.test(bus('buscar', 'memoria dinámica', '--modo', 'palabras').split('\n')[1]));
 s = bus('proyecto', 'ver', 'Faro');
-caso('el proyecto dice cuántas decisiones no muestra', /las 6 últimas de 30/.test(s) && /usa `buscar`/.test(s), s);
+caso('el proyecto dice cuántas decisiones no muestra', /las 6 últimas de 80/.test(s) && /usa `buscar`/.test(s), s);
 s = bus('memoria', 'contexto', 'subir adjuntos', '--proyecto', 'Faro');
 caso('el contexto trae la decisión antigua que toca la tarea', /25 MB/.test(s), s);
 const AG = fs.readFileSync(path.join(__dirname, '../../../../AGENTS.md'), 'utf8');

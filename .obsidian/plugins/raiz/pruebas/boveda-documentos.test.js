@@ -144,7 +144,8 @@ caso('Archivos minúsculos que se inflan al abrirse: no llenan la memoria', h.st
 const V = path.join(base, 'vault'), DATOS = path.join(base, 'datos');
 fs.mkdirSync(DATOS);
 crearVault(V);
-const run = (...a) => { try { return execFileSync(process.execPath, [BOVEDA, ...a], { cwd: base, env: { ...process.env, RAIZ_VAULT: V, RAIZ_BOVEDA_DATOS: DATOS }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch (e) { return `${e.stdout || ''}${e.stderr || e.message}`.trim(); } };
+let sesion = 0; // cada consulta, una sesión distinta: en la misma, la segunda vez la nota puede venir entera (boveda-sesion.test.js)
+const run = (...a) => { try { return execFileSync(process.execPath, [BOVEDA, ...a], { cwd: base, env: { ...process.env, RAIZ_VAULT: V, RAIZ_BOVEDA_DATOS: DATOS, CLAUDE_CODE_SESSION_ID: `s${sesion++}` }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch (e) { return `${e.stdout || ''}${e.stderr || e.message}`.trim(); } };
 const D = path.join(V, '08 Académico/Papers');
 for (const [f, t] of Object.entries({ 'Repetido.docx': dobles, 'Biología.docx': apunte, 'Reservado.docx': docx(p('El tornasol violeta es secreto.')), '~$Biología.docx': 'x'.repeat(162), 'requirements.txt': 'tornasolpaquete==1.0 para el proyecto\n', 'Bloqueado.docx': Buffer.from('d0cf11e0a1b11ae1'.padEnd(200, '0'), 'hex') })) fs.mkdirSync(D, { recursive: true }), fs.writeFileSync(path.join(D, f), t);
 fs.mkdirSync(path.join(V, '02 Diario'), { recursive: true });
