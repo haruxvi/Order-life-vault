@@ -874,11 +874,10 @@ function paginasPdf(buf) {
       }
     }
     dibujar(partes.join('\n'), r, [1, 0, 0, 1, 0, 0], est, 0);
-    const t = est.out
+    const t = sinCortes(est.out
       .join('')
       .replace(/[\u0000-\u0008\u000b-\u001f\ufffd]/g, '')
-      .replace(/([\p{L}])[ ]?([´`¨˜ˆ])[ ]?(?=[\p{L}])/gu, '$1$2')
-      .replace(/([\p{Ll}])-\n([\p{Ll}])/gu, '$1$2')
+      .replace(/([\p{L}])[ ]?([´`¨˜ˆ])[ ]?(?=[\p{L}])/gu, '$1$2'))
       .replace(/[ \t]+/g, ' ')
       .replace(/ ?\n ?/g, '\n')
       .replace(/\n{2,}/g, '\n')
@@ -1336,6 +1335,12 @@ function seccionesDeParrafos(ps, nombre) {
   return out;
 }
 const textoPdf = (buf) => paginasPdf(buf).map((x) => x.texto);
+/** Une la palabra que se cortó al final de la línea. En "English-" y "to-German" el guion es suyo: sigue otro, y "englishto" no es una palabra. */
+const sinCortes = (texto) =>
+  texto.replace(/(?<=\p{Ll})[-¬]\n(\p{Ll}+)(?=(-?))/gu, (_, b, otro, i, todo) => {
+    const sig = otro && significado();
+    return otro && !(sig && sig.id(sinAcentos(todo.slice(Math.max(0, i - 40), i).match(/\p{L}+$/u)[0] + b)) >= 0) ? `-${b}` : b;
+  });
 const VINETA = /^(?:[-•·*–—▪◦○●■□➢✓]\s?|\(?(?:\d{1,3}|\p{L})[.)]\s)/u;
 /** En una hoja las frases se cortan donde se acaba el papel. Se juntan las líneas de un mismo párrafo, para leer y encontrar la frase entera. */
 function enParrafos(texto) {
@@ -2446,7 +2451,7 @@ foreach ($n in $env:RAIZ_PAGINAS.Split(',')) {
   $p = $pdf.GetPage([uint32]$n - 1)
   $s = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
   $o = New-Object Windows.Data.Pdf.PdfPageRenderOptions
-  $k = [Math]::Min([int]$env:RAIZ_LARGO, $motor::MaxImageDimension) / [Math]::Max($p.Size.Width, $p.Size.Height)
+  $k = [Math]::Min([double]$env:RAIZ_LARGO, [double]$motor::MaxImageDimension) / [Math]::Max([double]$p.Size.Width, [double]$p.Size.Height)
   $o.DestinationWidth = [uint32]($p.Size.Width * $k)
   $o.DestinationHeight = [uint32]($p.Size.Height * $k)
   $sinValor.Invoke($null, @($p.RenderToStreamAsync($s, $o))).Wait()
@@ -2512,10 +2517,9 @@ async function leerFotos(abs, paginas, idioma, segundos = TIEMPO_LEER) {
 }
 /** El texto de una página listo para una nota: sin nada que Obsidian tome por un título, un comentario o un bloque de código. */
 const textoPagina = (t) =>
-  enParrafos(String(t || '')
+  enParrafos(sinCortes(String(t || '')
     .replace(/[\u0000-\u0008\u000b-\u001f\ufffd]/g, '')
-    .replace(/%%/g, '')
-    .replace(/(\p{Ll})[-¬]\n(\p{Ll})/gu, '$1$2')
+    .replace(/%%/g, ''))
     .split('\n')
     .map((l) => l.replace(/^\s*(?:#+\s*|`{3,}|~{3,})/, '').trim())
     .filter((l) => /[\p{L}\p{N}]/u.test(l))

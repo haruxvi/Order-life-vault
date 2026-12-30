@@ -73,6 +73,8 @@ caso('una medida dañada no lo tumba', roto.length === 2 && roto.every((x) => x.
 const parrafos = (...ls) => textoDocumento('pdf', pdf([texto(...ls)]))[0].texto;
 let r = parrafos('El arrendatario entrega en este acto una garantia equivalente a', 'un mes de renta, que el arrendador devolvera al termino del', 'contrato. Los gastos comunes los paga siempre el arrendatario.', 'Los pagos se hacen por transferencia a la cuenta del arrendador.');
 caso('una frase cortada por el ancho de la hoja queda entera', /garantia equivalente a un mes de renta, que el arrendador devolvera al termino del contrato\./.test(r) && r.split('\n').length === 2, r);
+r = parrafos('These results about the infor-', 'mation-theoretic view improve English-', 'to-German translation and reach state-', 'of-the-art scores with autono-', 'mous agents.');
+caso('una palabra partida se une, y un guion que era suyo se queda', /information-theoretic/.test(r) && /English-to-German/.test(r) && /state-of-the-art/.test(r) && /autonomous agents/.test(r), r);
 r = parrafos('El contrato se firma ante la corredora de propiedades senora', 'Marta Soto, que guarda una copia para las partes que la pidan.');
 caso('también si sigue con un nombre propio', r.split('\n').length === 1, r);
 r = parrafos('Condiciones generales', 'El arrendatario se compromete a cumplir con lo que sigue ahora', '- pagar la renta dentro de los primeros cinco dias del mes', '- cuidar el inmueble y avisar de cualquier dano en el techo', '1. entregar las llaves el ultimo dia del contrato firmado', 'a) no subarrendar el inmueble sin permiso del dueno actual');

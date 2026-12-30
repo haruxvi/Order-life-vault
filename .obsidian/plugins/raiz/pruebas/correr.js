@@ -28,7 +28,7 @@ for (const f of suites) {
   ok += Number(totales[1]);
   mal += Number(totales[2]);
   console.log(`${Number(totales[2]) || r.status ? 'FALLA ' : 'OK    '} ${f}: ${totales[1]} bien, ${totales[2]} mal (${seg} s)`);
-  if (Number(totales[2]) || r.status) console.log(salida.split('\n').filter((l) => /^(FALLA|NO DETECTADO|NO APLICA)/.test(l)).join('\n'));
+  if (Number(totales[2]) || r.status) console.log(salida.split('\n').filter((l) => /^(FALLA|NO DETECTADO|NO APLICA| +→)/.test(l)).map((l) => l.slice(0, 1200)).join('\n'));
 }
 console.log(`\n${ok} OK, ${mal} FALLA${rotas.length ? ` · ${rotas.length} suite(s) sin terminar` : ''}`);
 process.exit(mal || rotas.length ? 1 : 0);
