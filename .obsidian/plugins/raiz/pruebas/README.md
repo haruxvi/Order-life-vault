@@ -39,7 +39,7 @@ GitHub las corre solas en cada cambio, en Linux y en Windows, con Node 22 y 24 (
 | `boveda-mensaje.test.js` | Lo que llega solo con tu mensaje cuando preguntas quién llama a una función o cómo se llega de una a otra, dicho de muchas formas, y que no se confunda cuando hablas de otra cosa. |
 | `boveda-hallar.test.js` | Preguntar por una función con tus palabras ("¿dónde se calcula el envío?"), recuperar la frase exacta de una conversación larga y no traer recuerdos de otros temas. |
 | `boveda-escaneado.test.js` | PDF escaneados: cuáles lo son, leerlos una vez, encontrarlos por página, no perder lo que ya se leyó, y lo privado. En Windows usa el lector que trae el sistema; en los demás, uno simulado. |
-| `mutaciones.js` | 800 errores puestos a propósito, 37 en `main.js` y 763 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba, que antes tiene que pasar con el programa intacto. |
+| `mutaciones.js` | 839 errores puestos a propósito, 37 en `main.js` y 802 en `boveda.js`. Cada uno tiene que hacer fallar a su prueba, que antes tiene que pasar con el programa intacto. |
 
 Y estas, solo sobre el código (qué define cada archivo y quién usa cada función):
 

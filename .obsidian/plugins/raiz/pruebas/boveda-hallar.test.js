@@ -22,6 +22,7 @@ const archivos = {
   'src/net/sleep.js': ['const sleep = (ms) => new Promise((r) => setTimeout(r, ms));', 'module.exports = { sleep };'],
   'src/io/files.js': ['function openFile(file, line) {', '  return readLine(file, line);', '}', 'function readLine(file, line) {', "  return `${file}:${line}`;", '}', 'function functionName(code) {', "  return code.split('function ')[1];", '}', 'function findModule(name, code) {', '  return code.includes(name);', '}', 'module.exports = { openFile, readLine, functionName, findModule };'],
   'src/crypto/keys.js': ['function decryptSeed(seed, password) {', '  return seed + password;', '}', '/**', ' * @param {string[]} keys', ' */', 'function rotateKeys(keys) {', '  return keys.reverse();', '}', 'module.exports = { decryptSeed, rotateKeys };'],
+  'src/search/find.js': ['function find(list) {', '  return list[0];', '}', 'function firstOf(list) {', '  return find(list);', '}', 'module.exports = { find, firstOf };'],
   'src/io/photos.js': ['function downloadPhotos(url) {', '  return url;', '}', 'module.exports = { downloadPhotos };'],
   'src/graph/measures.py': ['import math', '', '', 'def eccentricity(G, v=None, sp=None,', '                 weight=None):', '    """Returns the eccentricity of nodes in G.', '', '    The eccentricity of a node v is the maximum distance from v.', '    """', '    return max(G[v])', '', '', 'def barycenter(G):', '    # sin docstring', '    return min(G)', '', '', '@cached(size=3)', 'def periphery(G):', "    'Nodes that are farthest away'", '    return max(G)'],
   'src/ui/tabs.ts': ['/** Paints the tab that is open. */', 'export function renderTab(tab: string): string {', '  return tab;', '}', '// ----- Ventanas -----', 'export function dragWindow(x: number, y: number) {', '  return x + y;', '}', 'export function scrollTo(offset: number) {', '  return offset;', '}'],
@@ -55,6 +56,10 @@ for (const [m, f] of [
   s = mensaje(m);
   caso(`la encuentra: "${m}"`, hallo(s)[0] === f, lista(s) || s);
 }
+s = mensaje('find the code that is used to decrypt a seed');
+caso('las palabras de la pregunta no son una función del proyecto que se llame igual', hallo(s)[0] === 'decryptSeed' && !/uso\(s\)/.test(s), s);
+s = mensaje('who uses find in this project?');
+caso('salvo que pregunte por ella', /find\.js:1 find: 1 uso\(s\)/.test(s) && /firstOf/.test(s), s);
 s = mensaje('¿Qué función lee una línea de un archivo?');
 caso('si lo que se busca es un archivo o una línea, esas palabras cuentan', hallo(s)[0] === 'readLine', lista(s));
 s = mensaje('en el aviso quiero el archivo y la línea');

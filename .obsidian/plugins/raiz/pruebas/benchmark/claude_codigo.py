@@ -3,10 +3,11 @@
     python claude_codigo.py --repo src/py-werkzeug --graphify <ruta> --en en.json --es es.json --usos usos.json --caminos caminos.json [--salida r.json]
 
 GASTA TOKENS: 72 sesiones cortas (unos US$ 0,20) con Haiku. Las preguntas y sus respuestas salen de las otras pruebas (graphify.py, usos.py, caminos.py),
-elegidas al azar con semilla fija. Las correcciones no las hace un modelo: la función pedida, la lista exacta de llamadas según jedi,
+elegidas al azar con semilla fija. Con --ajenos bancos/tienda.json la memoria del proyecto se llena de recuerdos de otros temas (unos 1.000), y las
+preguntas siguen siendo de código: mide cuánto estorba una memoria llena. Las correcciones no las hace un modelo: la función pedida, la lista exacta de llamadas según jedi,
 o un camino en el que jedi confirma cada llamada. Cada herramienta se instala como dicen sus instrucciones.
 """
-import argparse, json, os, pathlib, random, re, shutil, subprocess, tempfile
+import argparse, datetime, json, os, pathlib, random, re, shutil, subprocess, tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 from caminos import vale
@@ -24,6 +25,7 @@ def main():
     ap.add_argument("--semilla", type=int, default=34)
     ap.add_argument("--salida")
     ap.add_argument("--brazos", default="solo,boveda,graphify")
+    ap.add_argument("--ajenos")
     a = ap.parse_args()
     BRAZOS = a.brazos.split(",")
     repo = pathlib.Path(a.repo).resolve()
@@ -62,6 +64,13 @@ def main():
         for b in BRAZOS:
             subprocess.run(["git", "init", "-q"], cwd=dir_(b))
         subprocess.run(["node", str(plugin / "boveda.js"), "conectar", dir_("boveda"), "--proyecto", "Repo"], cwd=tmp + "/vault", env=env, capture_output=True)
+        if a.ajenos:
+            b = leer(a.ajenos)
+            memoria = pathlib.Path(tmp) / "vault/15 Agentes/Memoria/memoria.jsonl"
+            memoria.parent.mkdir(parents=True, exist_ok=True)
+            hoy = datetime.datetime.now(datetime.timezone.utc)
+            memoria.write_text("".join(json.dumps({"id": f"m-{i:08x}", "ts": (hoy - datetime.timedelta(hours=8 * i)).isoformat(), "tipo": "decision", "proyecto": "Repo", "texto": t, "etiquetas": []}, ensure_ascii=False) + "\n"
+                                       for i, t in enumerate([*(c["decision"] for c in b["casos"]), *(r[0] for r in b["ruido"])])), encoding="utf8")
         if "graphify" in BRAZOS:
           subprocess.run([a.graphify, "update", "."], cwd=dir_("graphify"), env=env, capture_output=True)
           subprocess.run([a.graphify, "install", "--project", "--platform", "claude"], cwd=dir_("graphify"), env=env, capture_output=True)

@@ -77,6 +77,12 @@ const muchos = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`src/m$
   const avisos = [1, 2, 3, 4].map((i) => correr(d, app, ['gancho'], { ...apurado, input: mensaje('revisa cómo calcular impuesto del monto', app, `s${i}`) }));
   caso('sin tiempo, un aviso responde igual con lo que alcanzó a leer', /calcularImpuesto/.test(recibido(avisos[0].t)) && /lleva 100 de los 250/.test(recibido(avisos[0].t)), avisos[0].t);
   const nuevos = (i, n) => deCodigo(avisos[i].leidos) >= n && deCodigo(avisos[i].leidos) <= n + 5; // y las 5 que muestra, por su comentario
+  const perdida = { '.obsidian/app.json': '{}' };
+  const dp = datos('aviso-camino', crear('vault-camino', perdida, false));
+  correr(dp, app, ['conectar', app, '--proyecto', 'Impuestos']);
+  fs.unlinkSync(path.join(dp.datos, fs.readdirSync(dp.datos).find((f) => /^\.codigo-.*\.json$/.test(f))));
+  r = correr(dp, app, ['gancho'], { ...apurado, input: mensaje('¿cómo se llega de calcularImpuesto1 a calcularImpuesto10?', app, 's1') });
+  caso('con archivos sin leer, no dice que no hay camino', /Hasta donde alcancé a leer, no encontré llamadas que lleven de calcularImpuesto1 a calcularImpuesto10/.test(recibido(r.t)), r.t);
   caso('el siguiente sigue desde ahí', /lleva 200 de los 250/.test(recibido(avisos[1].t)) && nuevos(1, 100), `${deCodigo(avisos[1].leidos)} ${avisos[1].t}`);
   caso('hasta que termina y no vuelve a leer nada más que lo que muestra', /calcularImpuesto/.test(recibido(avisos[2].t)) && !/lleva/.test(avisos[2].t) && nuevos(2, 50) && nuevos(3, 0), avisos.map((x) => deCodigo(x.leidos)).join(' '));
   r = correr(d, app, ['gancho'], { input: mensaje('¿quién llama a `calcularImpuesto7`?', app, 's9') });

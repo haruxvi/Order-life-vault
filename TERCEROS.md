@@ -36,6 +36,7 @@ Estos plugins se usan en el vault, pero **no se redistribuyen** porque su reposi
 ## Servicios externos
 - La **IA** funciona con el proveedor que elijas: local (Ollama, LM Studio, OpenClaw y otros), por suscripción (con el programa oficial de cada empresa: Claude Code, Codex CLI, Gemini CLI, Kimi Code CLI, OpenCode) o con tu API key (OpenRouter, OpenAI, Anthropic, xAI, DeepSeek, Mistral y otros). Ninguno viene incluido: cada servicio, programa y modelo (por ejemplo `qwen2.5` o `bge-m3`) se instala o contrata aparte y se rige por sus propios términos y licencias.
 - La **Biblioteca** consulta APIs públicas para obtener portadas y datos: Steam, OpenLibrary, AniList, Jikan/MyAnimeList, TVMaze y Wikipedia. Las portadas descargadas pertenecen a sus titulares y no se incluyen en este repositorio.
+- Los **programas que leen audio y PDF escaneados** (Whisper, ffmpeg, Tesseract y Poppler) no vienen incluidos: si los quieres, los instalas tú y cada uno conserva su licencia. En Windows, los PDF escaneados se leen con lo que trae el sistema.
 - Los **videos y cursos** usan el servicio público oEmbed de YouTube para obtener el título y la miniatura.
 - La **tipografía** puede descargar fuentes de Google Fonts al elegirlas. Cada fuente conserva su licencia, en su mayoría SIL Open Font License.
 

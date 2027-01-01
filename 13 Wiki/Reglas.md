@@ -85,7 +85,7 @@ Se hace **una vez por app**. Deja allí:
 | Qué | Para qué | ¿Se sube a git? |
 |---|---|---|
 | `.raiz/boveda.cjs` | Un puente al vault, con su ruta | No |
-| Una sección en `AGENTS.md` (y en `CLAUDE.md` o `GEMINI.md` si existen) | Le dice a la IA cómo usar la memoria | Como tú quieras: no lleva rutas |
+| Una sección en `AGENTS.md` (y en `CLAUDE.md` o `GEMINI.md` si existen). Si no tenías ninguno, también un `CLAUDE.md` de una línea que lo incluye | Le dice a la IA cómo usar la memoria, una sola vez | Como tú quieras: no lleva rutas |
 | Avisos en `.claude/settings.local.json` | Claude Code recibe el estado al abrir y lo que se sabe de cada archivo al tocarlo. Además puede usar `contexto` y `memoria` sin pedir permiso | No |
 
 Respeta lo que ya hubiera en esos archivos. `desconectar "<carpeta>"` lo quita todo y conserva la nota y los recuerdos. Funciona con IA que trabajan en tu equipo; una IA en la web no puede llegar a tu vault. Los avisos automáticos son solo de Claude Code: las demás dependen de seguir el `AGENTS.md`.

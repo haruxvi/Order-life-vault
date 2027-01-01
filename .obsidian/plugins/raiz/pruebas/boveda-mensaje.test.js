@@ -47,6 +47,7 @@ const archivos = {
   'src/nota.js': ['function guardar(n) {', '  return n;', '}', 'function archivar(n) {', '  return guardar(n);', '}', 'module.exports = { guardar, archivar };'],
   ...Object.fromEntries([1, 2, 3, 4].map((i) => [`src/vista${i}.js`, [`function pintar() {`, `  return ${i};`, '}', `function vista${i}() {`, '  return pintar();', '}', `module.exports = { vista${i} };`]])),
   'src/señas.js': ['function señalar(x) {', '  return x;', '}', 'function destacar(x) {', '  return señalar(x);', '}', 'module.exports = { señalar, destacar };'],
+  'src/estado.js': ['// Guarda una copia del estado del formulario para poder restaurarlo después de un error', 'function respaldar(f) {', '  return { ...f };', '}', 'function enviar(f) {', '  return f;', '}', 'function reintentar(f) {', '  return enviar(f);', '}', 'function salvar(f) {', '  return respaldar(f);', '}', 'module.exports = { respaldar, enviar, reintentar, salvar };'],
   'src/registro.js': ['function anotarEvento(x) {', '  return x;', '}', 'module.exports = { anotarEvento };'],
   'src/muchos.js': ["const { anotarEvento } = require('./registro');", ...Array.from({ length: 60 }, (_, i) => `function paso${i}(valor) {\n  return anotarEvento('paso número ${i} del recorrido', valor);\n}`)],
   'src/duda.js': ['class Motor {', '  arrancar() {', '    return 1;', '  }', '}', 'function encender(m) {', '  return m.arrancar();', '}', 'function salir(m) {', '  return encender(m);', '}', 'class Reloj {', '  arrancar() {', '    return 2;', '  }', '}', 'module.exports = { Motor, Reloj, encender, salir };'],
@@ -108,6 +109,52 @@ caso('un mensaje largo, que nombra de todo, busca como siempre', !/COMPROBADA/.t
 s = mensaje(`${'La pantalla se quedó pegada después de pagar y no volvió. '.repeat(8)}Creo que el error llega de comprar a pedirBanco.`);
 caso('y tampoco arma un camino', !/se llega por/.test(s), s);
 
+// ── Cuando la nombra solo para describir la que busca
+const LISTA = /^Código que más se le parece/m;
+const hallo = (t) => [...(t.split(LISTA)[1] || '').matchAll(/^ {0,2}(?:- \S+?:)?\d+ ([\p{L}\p{N}_$.]+)\(/gmu)].map((m) => m[1]);
+for (const [m, f] of [
+  ['¿Qué función archiva la nota después de que se llama a guardar?', 'archivar'],
+  ['which function opens the caja before cobrar is called?', '_abrirCaja'],
+  ['necesito el nombre de la función de la tienda que hace que el cliente pueda comprar antes de usar validar', 'comprar'],
+  ['whats the fnction that saves the pedido after validar is called', 'Pedido.guardar'],
+  ['the one that opens the caja before cobrar is called, where is it', '_abrirCaja'],
+  ['¿dónde está lo que archiva la nota después de llamar a guardar?', 'archivar'],
+  ['is there something to open the caja before cobrar is called?', '_abrirCaja'],
+  ['¿Qué función se usa para abrir la caja y mostrarla en pantalla antes de cobrar?', '_abrirCaja'],
+]) {
+  s = mensaje(m);
+  caso(`busca la otra: "${m}"`, hallo(s).includes(f) && !/uso\(s\)|COMPROBADA/.test(s), s);
+}
+s = mensaje('¿Qué función hace lo mismo que cobrar(), pero además agrega una línea al pedido?');
+caso('si la escribe como código, además el comienzo de quién la usa', hallo(s).includes('añadirLinea') && USOS_COBRAR(s) && !/COMPROBADA/.test(s), s);
+s = mensaje('¿Qué función llama a cobrar y después agrega la línea?', 'otra');
+caso('si la que busca es la que la llama, las dos cosas, sin darla por contestada', USOS_COBRAR(s) && LISTA.test(s) && !/COMPROBADA/.test(s), s);
+s = mensaje('¿y quién usa cobrar?', 'otra');
+caso('y si después pregunta por ella, llega entera', USOS_COBRAR(s) && SEGURO.test(s), s);
+const USOS_ENVIAR = (t) => /src\/estado\.js:5 enviar: 1 uso\(s\)/.test(t) && /estado\.js:9 reintentar/.test(t);
+for (const m of ['Revisando el registro vi un error en lo que guarda una copia del estado del formulario antes de que se llame a enviar. ¿En qué archivo está?', 'some code guarda copia del estado del formulario si enviar falla, me lo ubicas? lo usan en varios lados', 'whatever guarda la copia del estado del formulario when enviar is called, show me']) {
+  s = mensaje(m);
+  caso(`dicho de otra forma, si hay una que calza va también: "${m.slice(0, 60)}…"`, hallo(s).includes('respaldar') && USOS_ENVIAR(s) && !/COMPROBADA/.test(s), s);
+}
+s = mensaje('En la reunión dijeron que la pantalla azul del vendedor usa enviar tres veces por minuto');
+caso('si no hay otra que calce, pregunta por la que nombra', USOS_ENVIAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
+s = mensaje('Me dijeron que al guardar una copia del estado del formulario después de un error se usa respaldar');
+caso('si la que calza es la misma que nombra, también', /respaldar: 1 uso/.test(s) && /salvar/.test(s) && SEGURO.test(s) && !LISTA.test(s), s);
+for (const m of ['¿Quién llama a enviar cuando se guarda una copia del estado del formulario después de un error?', 'El formulario guarda una copia del estado para poder restaurarlo después de un error. ¿Quién de producción llama a enviar?']) {
+  s = mensaje(m);
+  caso(`lo que se cuenta alrededor no describe a otra: "${m}"`, USOS_ENVIAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
+}
+s = mensaje('¿Qué función llama a anotarEvento con el número siete del recorrido?');
+caso('y de una muy usada, solo el comienzo', /anotarEvento: 60 uso/.test(s) && / más; pide más/.test(s) && (s.match(/muchos\.js:\d+/g) || []).length < 40, s);
+s = mensaje('¿Qué función llama a validar y cobrar y deja todo en el flujo del pedido?');
+caso('que haya un camino entre las que nombra no la contesta', LISTA.test(s) && USOS_COBRAR(s) && !/COMPROBADA/.test(s), s);
+s = mensaje('¿Qué función llama a señalar y enviar y deja todo en el flujo del pedido?');
+caso('y si no lo hay, no viene al caso', LISTA.test(s) && !/No encontré/.test(s), s);
+for (const m of ['¿qué función llama directamente a cobrar?', '¿Qué funciones de la tienda usan cobrar?', '¿hay algún sitio donde se esté tirando de cobrar todavía, o ya nadie la usa?', 'Hay que imprimir la boleta. ¿Qué función imprime la boleta del cliente? Dime también quién usa cobrar']) {
+  s = mensaje(m);
+  caso(`esta sí pregunta por ella: "${m}"`, USOS_COBRAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
+}
+
 // ── Cómo se llega de una a otra
 const CADENA = /De comprar a pedirBanco se llega por 3 llamada\(s\):\nsrc\/tienda\.js:2 comprar \(llama en la línea \d\)\n→ src\/caja\.js:(?:5 validar \(llama en la línea 6\)|11 añadirLinea \(llama en la línea 12\))\n→ src\/caja\.js:2 cobrar \(llama en la línea 3\)\n→ src\/banco\.js:1 pedirBanco\n\(comprobado, llamada por llamada\)/;
 for (const m of ['¿cómo se llega de comprar a pedirBanco?', 'pedirBanco se ejecuta sola cuando entro por comprar, ¿qué pasa en el medio?', 'trace comprar -> pedirBanco pls', 'why does comprar end up running pedirBanco?']) {
@@ -125,6 +172,24 @@ s = mensaje('¿qué camino hay desde pasear hasta Motor.arrancar?');
 caso('con dos llamadas posibles ya no se sabe: no lo da', !/se llega por/.test(s), s);
 s = mensaje('¿cómo llega Pedido.cerrar a guardar?');
 caso('no toma un trozo de un nombre como si fuera otro', !/se llega por/.test(s) || /De Pedido\.cerrar a Pedido\.guardar se llega por 1 llamada/.test(s), s);
+
+s = mensaje('Para el informe que guarda una copia del estado del formulario después de un error: ¿cómo se llega de comprar a pedirBanco?');
+caso('el camino que se pide se da, aunque el mensaje describa otra cosa', CADENA.test(s) && SEGURO.test(s), s);
+s = mensaje('Hazme una lista ordenada de las funciones que se van llamando desde comprar hasta llegar a pedirBanco, así la pego en la documentación');
+caso('y si no está claro, va igual, con lo demás y sin darla por contestada', CADENA.test(s) && LISTA.test(s) && !/COMPROBADA/.test(s), s);
+
+// ── Si no hay cómo llegar, lo dice: quién usa a una de las dos no es la respuesta
+const SIN_CAMINO = (t, de, a) => t.includes(`No encontré llamadas que lleven de ${de} a ${a}, ni al revés.`) && !/COMPROBADA/.test(t);
+s = mensaje('¿qué llamadas hay entre reintentar y señalar?');
+caso('dice que no encontró el camino, y quién usa a cada una', SIN_CAMINO(s, 'reintentar', 'señalar') && /Quién usa a cada una:/.test(s) && /señalar: 1 uso/.test(s) && /reintentar: ningún uso/.test(s), s);
+s = mensaje('Estoy con señalar y enviar. ¿Por dónde pasan las llamadas que van de la primera a la segunda?', 'perdido');
+caso('en el orden en que se nombran', SIN_CAMINO(s, 'señalar', 'enviar') && /señalar: 1 uso/.test(s) && /enviar: 1 uso/.test(s), s);
+s = mensaje('¿seguro que no hay un camino de llamadas entre señalar y enviar?', 'perdido');
+caso('si ya las mostró, no las repite', SIN_CAMINO(s, 'señalar', 'enviar') && !/Quién usa a cada una|uso\(s\)/.test(s), s);
+env.RAIZ_BOVEDA_PLAZO = '-1000';
+s = mensaje('¿cómo se llega de comprar a pedirBanco?');
+caso('si no alcanzó el tiempo, no dice que no lo hay', /Hasta donde alcancé a leer, no encontré llamadas que lleven de comprar a pedirBanco/.test(s) && !/COMPROBADA/.test(s), s);
+delete env.RAIZ_BOVEDA_PLAZO;
 
 // ── En la misma sesión
 s = mensaje('anotarEvento falla con valores vacíos', 'misma');

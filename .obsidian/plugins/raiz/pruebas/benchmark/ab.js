@@ -5,6 +5,7 @@
 //   Opciones: --repeticiones 3 · --notas 300 · --brazos sin,con,con+reglas · --preguntas dato,suma · --salida resultados.json
 //   --banco notas|nuevas|proyecto   qué preguntas (nuevas: escritas antes de mejorar el buscador, para no ajustarlo a la prueba)
 //   --sesion                        todas las preguntas seguidas en una misma sesión, en vez de una sesión por pregunta
+//   --calentar                      antes de medir, una sesión de cada brazo que no se cuenta: la primera paga la caché que usan las demás
 //   --boveda <ruta> --reglas <ruta> otra versión de boveda.js y de AGENTS.md, para comparar antes y después
 // Brazos: sin (leer, buscar y listar archivos) · con (lo mismo + boveda por MCP) · con+reglas (además, el AGENTS.md del vault).
 // Las sesiones son nuevas y aisladas: no cargan tus plugins, tus ajustes ni tus otros servidores MCP.
@@ -204,9 +205,10 @@ async function principal() {
         // modelUsage separa por modelo: Claude Code a veces usa uno más chico para tareas internas
         const porModelo = Object.entries(j.modelUsage || {});
         const h1 = (enSesion ? cadena : [j]).reduce((a, x) => a + usoDe(x.usage).escribir1h, 0);
+        const uso = porModelo.reduce((a, [, u]) => ({ entrada: a.entrada + (u.inputTokens || 0), cache: a.cache + (u.cacheReadInputTokens || 0), escribir: a.escribir + (u.cacheCreationInputTokens || 0), salida: a.salida + (u.outputTokens || 0) }), { entrada: 0, cache: 0, escribir: 0, salida: 0 });
         const eq = porModelo.map(([m, u]) => equivalentes({ entrada: u.inputTokens || 0, cache: u.cacheReadInputTokens || 0, escribir: u.cacheCreationInputTokens || 0, escribir1h: porModelo.length === 1 ? Math.min(h1, u.cacheCreationInputTokens || 0) : 0, salida: u.outputTokens || 0 }, m));
         if (!eq.length || eq.includes(null)) throw new Error('modelo sin precio conocido');
-        listo({ ...fila, eq: eq.reduce((a, b) => a + b, 0), usd: j.total_cost_usd || 0, vueltas: (enSesion ? cadena : [j]).reduce((a, x) => a + (x.num_turns || 0), 0), ...(enSesion ? { bien: preguntas.filter((x, i) => x.bien(cadena[i].result)).length, respuestas: cadena.map((x, i) => ({ id: preguntas[i].id, bien: preguntas[i].bien(x.result), respuesta: String(x.result).slice(0, 300) })), pasos } : { bien: p.bien(j.result), respuesta: String(j.result).slice(0, 300) }), uso: j.modelUsage });
+        listo({ ...fila, eq: eq.reduce((a, b) => a + b, 0), uso, usd: j.total_cost_usd || 0, vueltas: (enSesion ? cadena : [j]).reduce((a, x) => a + (x.num_turns || 0), 0), ...(enSesion ? { bien: preguntas.filter((x, i) => x.bien(cadena[i].result)).length, respuestas: cadena.map((x, i) => ({ id: preguntas[i].id, bien: preguntas[i].bien(x.result), respuesta: String(x.result).slice(0, 300) })), pasos } : { bien: p.bien(j.result), respuesta: String(j.result).slice(0, 300) }), uso: j.modelUsage });
       } catch (e) {
         listo({ ...fila, eq: 0, usd: 0, vueltas: 0, bien: false, error: `${e.message} ${err}`.trim().slice(0, 300) });
       }
@@ -217,6 +219,7 @@ async function principal() {
   const cola = [];
   for (let rep = 1; rep <= reps; rep++) (enSesion ? [null] : preguntas).forEach((p, i) => brazos.forEach((_, j) => cola.push([brazos[(i + j + rep) % brazos.length], rep, p])));
   const filas = [];
+  if (process.argv.includes('--calentar')) await Promise.all(brazos.map((b) => una(b, 0, preguntas[0])));
   await Promise.all(Array.from({ length: Math.min(4, Math.max(2, os.cpus().length)) }, async () => {
     while (cola.length) {
       const f = await una(...cola.shift());

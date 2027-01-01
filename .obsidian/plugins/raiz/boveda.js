@@ -3758,7 +3758,8 @@ function nombradas(raiz, texto, pide, cuantas = 1) {
     const hay = new Set(Object.values(mapa).flatMap(([, sims]) => sims.map((s) => s[0].split('.').pop())));
     const pregunta = palabras.map((x) => pide.test(sinAcentos(x)));
     const lejos = (i) => Math.min(...pregunta.map((si, k) => (si ? Math.abs(i - k) + (k > i ? 0.5 : 0) : Infinity)));
-    const sueltas = palabras.map((x, i) => ({ x, i })).filter(({ x, i }) => !pregunta[i] && x.length > 2 && hay.has(x) && !VACIAS.has(sinAcentos(x)) && !xs.some((y) => y.split(/[.#]/).includes(x)));
+    const dichas = new Set(sinRodeos(texto).match(new RegExp(`${LETRA}+`, 'gu'))); // en "find the code that…", "find" es de la pregunta
+    const sueltas = palabras.map((x, i) => ({ x, i })).filter(({ x, i }) => !pregunta[i] && x.length > 2 && dichas.has(x) && hay.has(x) && !VACIAS.has(sinAcentos(x)) && !xs.some((y) => y.split(/[.#]/).includes(x)));
     for (const { x } of sueltas.sort((a, b) => lejos(a.i) - lejos(b.i))) if (out.length < cuantas) poner(x);
   }
   return out.slice(0, 2);
@@ -3787,21 +3788,40 @@ function ganchoPedido(e) {
       if (t) C.push(t);
     } else {
       const llano = sinAcentos(pedido);
-      const camino = !largo && PIDE_CAMINO.test(llano) && cadenaPedida(r.raiz, nombradas(r.raiz, pedido, PIDE_CAMINO, 2));
+      let parecidas = null;
+      const candidatas = () => (parecidas = parecidas || buscarCodigo(r.raiz, completo, largo ? 8 : 5));
+      const pideOtra = (ds) => {
+        const x = ds.length ? describeOtra(pedido, ds) : '';
+        if (x !== 'quizá') return x;
+        const c = candidatas().find((y) => !ds.some((d) => d.n === y.nombre.split('.').pop()));
+        return c && c.van > 3 ? 'ambas' : '';
+      };
+      const extremos = !largo && PIDE_CAMINO.test(llano) ? nombradas(r.raiz, pedido, PIDE_CAMINO, 2) : [];
+      const camina = extremos.length > 1;
+      const describe = camina ? describeOtra(pedido, extremos.flat()).replace('quizá', '') : '';
+      const camino = camina && cadenaPedida(r.raiz, extremos);
+      const contesta = camino && !describe; // si además parece hablar de otra función, van el camino y todo lo demás
       const exacto = camino ? [camino] : [];
-      // Si lo que se pregunta es quién la usa, va la lista entera: pedirla aparte es otra vuelta
-      const pide = !camino && PIDE_USOS.test(llano);
-      const vista = (d) => `${pide ? 'todos los ' : ''}usos ${d.f}:${d.completo}`;
-      const suyas = (largo || camino ? [] : nombradas(r.raiz, pedido, pide && PIDE_USOS)).flat().filter((d) => !ya.has(vista(d)));
+      const pide = !contesta && PIDE_USOS.test(llano);
+      const dichas = largo || contesta ? [] : camina ? extremos.flat() : nombradas(r.raiz, pedido, pide && PIDE_USOS).flat();
+      const otra = camina ? describe : pideOtra(dichas);
+      // Si lo que se pregunta es quién la usa, va la lista entera: pedirla aparte es otra vuelta. Si solo la nombra para describir otra, van las candidatas
+      const entera = pide && !otra;
+      const vista = (d) => `${entera ? 'todos los ' : ''}usos ${d.f}:${d.completo}`;
+      const enCodigo = (pedido.match(DEL_CODIGO) || []).join(' ');
+      const suyas = dichas.filter((d) => !ya.has(vista(d)) && (otra !== 'otra' || enCodigo.includes(d.n)));
       for (const d of suyas) {
-        exacto.push(usos({ funcion: `${d.f}#${nombreDe(d)}`, repo: r.raiz, proyecto: nombre, presupuesto_tokens: pide ? Math.round(1500 / suyas.length) : 300 }));
+        exacto.push(usos({ funcion: `${d.f}#${nombreDe(d)}`, repo: r.raiz, proyecto: nombre, presupuesto_tokens: Math.round(entera ? 1500 / suyas.length : otra === 'ambas' ? 600 / suyas.length : 300) }));
         ya.add(vista(d));
       }
-      entero = Boolean(camino || (pide && suyas.length));
+      entero = Boolean(contesta || (entera && suyas.length));
       // Se dice antes de la lista, y así de claro: si no, la IA la vuelve a buscar con grep y gasta el doble
-      if (entero && exacto.every((t) => t.includes(COMPROBADO))) C.push(`RESPUESTA YA COMPROBADA, recién calculada sobre el código actual${exacto.some((t) => t.includes(MENOS)) ? ', menos lo que dice "posible"' : ''}: contesta con esto, sin usar herramientas para repetirlo.`);
+      if (camina && !camino && !otra) {
+        const [desde, hasta] = extremos.map(([d]) => d).sort((a, b) => pedido.indexOf(a.n) - pedido.indexOf(b.n)).map(nombreDe);
+        C.push(`${camino === null || porLeer(r.raiz) ? 'Hasta donde alcancé a leer, no' : 'No'} encontré llamadas que lleven de ${desde} a ${hasta}, ni al revés. Puede haber un paso que el código no deja claro.${suyas.length ? ' Quién usa a cada una:' : ''}`);
+      } else if (entero && exacto.every((t) => t.includes(COMPROBADO))) C.push(`RESPUESTA YA COMPROBADA, recién calculada sobre el código actual${exacto.some((t) => t.includes(MENOS)) ? ', menos lo que dice "posible"' : ''}: contesta con esto, sin usar herramientas para repetirlo.`);
       C.push(...exacto);
-      hallado = suyas.length || camino ? [] : buscarCodigo(r.raiz, completo, largo ? 8 : 5);
+      hallado = contesta || (suyas.length && !otra) ? [] : candidatas();
       // Con una sola palabra que calce es casualidad, salvo que pregunten por una función o un archivo
       const viene = hallado.length > 0 && (hallado[0].van > 1 || (!largo && PREGUNTA_DONDE.test(pedido) && DE_CODIGO.test(pedido)));
       const xs = hallado.filter((c) => viene && c.sc >= hallado[0].sc * 0.5 && !ya.has(`${c.archivo}:${c.nombre}`));
@@ -4171,6 +4191,13 @@ function conectar({ carpeta, proyecto, resumen, stack } = {}) {
   const tocados = ['AGENTS.md', ...['GEMINI.md', 'CLAUDE.md'].filter((f) => fs.existsSync(path.join(r.raiz, f)) && !/@\.?\/?AGENTS\.md/.test(fs.readFileSync(path.join(r.raiz, f), 'utf8')))];
   for (const f of tocados) ponerBloque(path.join(r.raiz, f), instruccionesProyecto(nombre));
   L.push(`Agregué una sección al ${tocados.join(' y ')} de la app (sin rutas de tu equipo: puedes subirla o no).`);
+  // Claude Code lee CLAUDE.md y, solo en sus versiones nuevas y si no hay otro, AGENTS.md: con esta línea le llega una vez en todas, y el aviso no la repite.
+  // Si el AGENTS.md ya era de la persona no se crea: apagaría los que tenga en las subcarpetas
+  const deLaPersona = quitarBloque(fs.readFileSync(path.join(r.raiz, 'AGENTS.md'), 'utf8')).trim();
+  if (!deLaPersona && !['CLAUDE.md', '.claude/CLAUDE.md'].some((f) => fs.existsSync(path.join(r.raiz, f)))) {
+    fs.writeFileSync(path.join(r.raiz, 'CLAUDE.md'), `${MARCA[0]}\n@AGENTS.md\n${MARCA[1]}\n`);
+    L.push('Creé un CLAUDE.md de una línea que incluye ese AGENTS.md: así Claude Code lo lee una sola vez.');
+  }
   const absAj = path.join(r.raiz, AJUSTES_CLAUDE);
   let seguido = false;
   try {
@@ -5531,7 +5558,7 @@ function pistasDe(texto) {
 }
 // "¿En qué archivo está la función que valida el cupón?": solo "valida el cupón" dice qué se busca. Lo demás ("archivo", "línea") sale en cualquier código y confunde
 const [COSA, PEDIR, DEL_REPO] = [
-  'funci[oó]n(?:es)?|func|m[eé]todos?|rutinas?|c[oó]digo|archivos?|ficheros?|l[ií]neas?|partes?|m[oó]dulos?|nombres?|path|ruta|ubicaci[oó]n|l[oó]gica|lugar(?:es)?|sitios?|cosas?|pedazo|trozo|functions?|methods?|files?|filename|lines?|code(?:base)?|modules?|names?|location|logic|routines?|piece|bit|thing|stuff|place|spot|implementation',
+  'f[ucnt]{2,5}i?[oó]n(?:es|s)?|func|m[eé]todos?|rutinas?|c[oó]digo|archivos?|ficheros?|l[ií]neas?|partes?|m[oó]dulos?|nombres?|path|ruta|ubicaci[oó]n|l[oó]gica|lugar(?:es)?|sitios?|cosas?|pedazo|trozo|methods?|files?|filename|lines?|code(?:base)?|modules?|names?|location|logic|routines?|piece|bit|thing|stuff|place|spot|implementation',
   'busc(?:a|á|ar|ame|áme|alo)|encuentr(?:a|ame)|encontr(?:á|ar|ame|áme)|ub[ií]c(?:a|á|ar|ame|áme)|localiz(?:a|á|ar|ame)|mu[eé]str(?:a|ame)|mostr(?:á|ar|ame|áme)|d[aeé]me|d[ií]me|dec[ií]me|p[aá]same|ind[ií]ca(?:me)?|f[ií]jate|necesito|quiero|solo|show|find|locate|tell|give|point|get|need|grep|search|look(?:ing)?|jump|take|open|resp[oó]nd[ea](?:me)?|cont[eé]sta(?:me)?|c[ií]ta(?:me)?|answer|reply|respond|cite',
   '(?:en|de|del|of|in|from|inside)\\s+(?:(?:el|la|los|este|mi|the|this|our|my)\\s+)?(?:c[oó]digo|repo(?:sitorio|sitory)?|proyecto|app|codebase|code|project|here)',
 ].map((x) => `(?:${x})`);
@@ -5550,9 +5577,31 @@ const RODEOS = [
   [`${PEDIR}(?:\\s+(?:me|a|to|for|at|out))*(?=\\s*(?:\0|(?:la|el|the|lo)\\s*\0|d?[oó]nde|where|if|si))`, ' '],
   ["oye|hola|porfa(?:vor)?|por\\s+favor|xfa|please|pls|plz|hey|(?:can|could)\\s+(?:you|u)|help\\s+me|ay[uú]dame|me\\s+ayudas\\s+a|puedes|pod[eé]s|podr[ií]as|where(?:['’]?s|\\s+(?:is|are|exactly|would))*", ' '],
 ].map(([re, por, modo = 'giu']) => [new RegExp(`(?<![\\p{L}\\p{N}])(?:${re})(?![\\p{L}\\p{N}])`, modo), por]);
-const PREGUNTA_DONDE = new RegExp(`(?<![\\p{L}\\p{N}])(?:d?[oó]nde|where|which|(?:qu[eé]|cu[aá]l|what|alg[uú]na?|any)\\s+${COSA}|(?:name|nombre|path|ruta|ubicaci[oó]n|location)\\s+(?:of|de|del|to)|${PEDIR}\\s+(?:(?:me|the|la|el|lo|out)\\s+)*${COSA}\\s+(?:que|q|that|which|donde|where)|(?:funci[oó]n|func|fn|m[eé]todo|rutina|c[oó]digo|l[oó]gica|function|method|routine|code|logic)\\s+(?:que|q|that|which))(?![\\p{L}\\p{N}])`, 'iu');
-const DE_CODIGO = /(?<![\p{L}\p{N}])(?:funci[oó]n|func|fn|m[eé]todo|rutina|clase|c[oó]digo|archivo|fichero|l[ií]nea|m[oó]dulo|function|method|routine|class|code|file|line|module)(?:e?s)?(?![\p{L}\p{N}])/iu;
+const PREGUNTA_DONDE = new RegExp(`(?<![\\p{L}\\p{N}])(?:d?[oó]nde|where|which|(?:qu[eé]|cu[aá]l|what|alg[uú]na?|any)\\s+${COSA}|(?:name|nombre|path|ruta|ubicaci[oó]n|location)\\s+(?:of|de|del|to)|${PEDIR}\\s+(?:(?:me|the|la|el|lo|out)\\s+)*${COSA}\\s+(?:que|q|that|which|donde|where)|(?:f[ucnt]{2,5}i?[oó]n|func|fn|m[eé]todo|rutina|c[oó]digo|l[oó]gica|method|routine|code|logic)\\s+(?:que|q|that|which))(?![\\p{L}\\p{N}])`, 'iu');
+const DE_CODIGO = /(?<![\p{L}\p{N}])(?:f[ucnt]{2,5}i?[oó]n|func|fn|m[eé]todo|rutina|clase|c[oó]digo|archivo|fichero|l[ií]nea|m[oó]dulo|method|routine|class|code|file|line|module)(?:e?s)?(?![\p{L}\p{N}])/iu;
 const PIDE_CAMBIO = new RegExp(`(?:^|[.,;:!?¿¡\\n]\\s*|(?<![\\p{L}\\p{N}])(?:y|and|then|luego|despu[eé]s)\\s+)(?:[\\p{L}\\p{N}]+\\s+){0,3}?(?:agr[eé]g|a[ñn][aá]d|camb[ií]|modif|arr[eé]gl|corr[ií][gj]|qu[ií]t|elim[ií]n|b[oó]rr|implem|cr[eé]a|haz|hac[eé]|hag|refact|renom|m[uú]ev|mov|optim|mej[oó]r|actual[ií]|p[oó]n|sub[eí]|b[aá]j|reempl|perm[ií]t|evit|add|chang|fix|remov|delet|updat|creat|mak|renam|improv|replac|allow|support|prevent)[\\p{L}]*(?![\\p{L}\\p{N}])|(?:quiero|necesito|debe|deber[ií]a|para)\\s+que|(?<![\\p{L}])(?:should|must|so\\s+that)(?![\\p{L}])`, 'iu');
+// "¿Qué función…?", "el código que…", "dónde está lo que…": pide algo describiéndolo
+const DESCRIBE = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:${COSA}|helpers?|handlers?|app|programa?|project|proyecto|one)(?:\\s+(?:lives?|vive|called|(?:in|en|of|de|del)\\s+(?:(?:the|la|el|my|our|this|este)\\s+)?[\\p{L}\\p{N}_./]+))?\\s+(?:que|q|that|which|donde|where)|(?:qu[eé]|cu[aá]l|wh?ich|what)\\s+(?:${COSA}|helper|handler|one)|(?:d?[oó]nde|where)(?:\\s+(?:se|est[aá]n?|is|are|does|do|did|hacen?|the|la|el|lo|this|our|eso|de|que))*\\s+(?:${COSA}|que)|something)(?![\\p{L}\\p{N}])`, 'giu');
+// "Lo que…", "whatever…", "vi un error donde…": quizá describe algo. Se pregunta de mil formas: con la duda, decide si hay una función que calce
+const PRESENTA = new RegExp(`(?<![\\p{L}\\p{N}_$])(?:que|q|that|which|whatever|something|algo|d?[oó]nde|where|what|qui[eé]n|who|(?:some|una?|alg[uú]na?|any)\\s+${COSA})(?![\\p{L}\\p{N}_$])`, 'giu');
+/**
+ * "¿Qué función guarda el estado la primera vez que se llama a parse?" nombra a parse, pero pregunta por otra.
+ * '' si pregunta por la nombrada; 'otra' si solo la nombra para describir; 'ambas' si la que busca es la que llama a la nombrada; 'quizá' si no está claro.
+ */
+function describeOtra(texto, ds) {
+  const nombre = new RegExp(`(?<!${LETRA})(?:${LETRA}+[.#])*(?:${ds.map((d) => d.n.replace(/\$/g, '\\$&')).join('|')})(?:\\(\\))?(?!${LETRA})`, 'gu');
+  const deUso = (p) => PIDE_USOS.test(sinAcentos(p));
+  const relleno = /^(?:todav[ií]a|a[uú]n|still|ahora|now|currently|actualmente|(?:intern|direct)(?:amente|a?ly))(?![\p{L}])/iu;
+  const dice = (t) => tokensCodigo(sinRodeos(t).replace(nombre, ' ').split(/\s+/).filter((p) => !deUso(p) && !relleno.test(p)).join(' ')).length;
+  const tras = (re) => [...texto.matchAll(re)].map((k) => texto.slice(k.index + k[0].length).split(/[.?!;]\s|[?!;\n]/)[0]).map((resto) => [resto, resto.slice(0, Math.max(0, resto.search(nombre)))]).filter(([resto]) => resto.search(nombre) > -1);
+  for (const [resto, antes] of tras(DESCRIBE)) {
+    if (dice(resto) < 2) continue;
+    const ps = antes.trim().split(/\s+/);
+    const verbo = ps.findIndex(deUso);
+    return verbo > -1 && verbo < 3 && ps.length - verbo < 5 ? 'ambas' : 'otra';
+  }
+  return tras(PRESENTA).some(([resto, antes]) => dice(resto) > 1 && dice(antes) > 0) ? 'quizá' : '';
+}
 /** Un mensaje corto que pregunta dónde está algo, sin las palabras con que lo pregunta. Si no queda nada, tal como vino. */
 function sinRodeos(texto) {
   if (texto.length > 400 || !PREGUNTA_DONDE.test(texto)) return texto;
@@ -9947,19 +9996,19 @@ function escribirCadena(paso) {
 }
 const COMPROBADO = '(comprobado';
 const MENOS = ', menos lo posible';
-/** Para el aviso de un mensaje que nombra dos funciones: cómo se llega de una a otra, en el sentido que sea. A lo más con una llamada "posible": con dos ya no se sabe. */
+/** Para el aviso de un mensaje que nombra dos funciones: cómo se llega de una a otra, en el sentido que sea; null si no alcanzó el tiempo. A lo más con una llamada "posible": con dos ya no se sabe. */
 function cadenaPedida(raiz, [as, bs]) {
   if (!bs) return '';
   const mapa = mapaCodigo(raiz);
   const ctx = {};
-  const limite = Date.now() + 2500;
+  const limite = Date.now() + PLAZO_AVISO / 2;
   for (const dudosos of [false, true]) for (const [inicios, finales] of [[as, bs], [bs, as]]) for (const B of finales) {
     const paso = cadenaDeLlamadas(raiz, mapa, inicios, B, { ctx, dudosos, limite });
     const t = paso ? escribirCadena(paso) : '';
     const dudas = (t.match(/, (?:posible|la pasa sin llamarla)\)$/gm) || []).length;
     if (t && dudas < 2) return `De ${nombreDe(paso.d)} a ${nombreDe(B)} se llega por ${t}\n${COMPROBADO}, llamada por llamada${dudas ? MENOS : ''})`;
   }
-  return '';
+  return Date.now() > limite ? null : '';
 }
 const nombreDe = (d) => (d.clase && /\.go$/.test(d.f) ? `${d.clase}.${d.n}` : d.completo);
 /** Las líneas de otros archivos que importan este, por ruta relativa, por paquete o por alias. */
