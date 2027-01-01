@@ -48,6 +48,7 @@ const archivos = {
   ...Object.fromEntries([1, 2, 3, 4].map((i) => [`src/vista${i}.js`, [`function pintar() {`, `  return ${i};`, '}', `function vista${i}() {`, '  return pintar();', '}', `module.exports = { vista${i} };`]])),
   'src/señas.js': ['function señalar(x) {', '  return x;', '}', 'function destacar(x) {', '  return señalar(x);', '}', 'module.exports = { señalar, destacar };'],
   'src/estado.js': ['// Guarda una copia del estado del formulario para poder restaurarlo después de un error', 'function respaldar(f) {', '  return { ...f };', '}', 'function enviar(f) {', '  return f;', '}', 'function reintentar(f) {', '  return enviar(f);', '}', 'function salvar(f) {', '  return respaldar(f);', '}', 'module.exports = { respaldar, enviar, reintentar, salvar };'],
+  'src/extra/matizar.js': ['function matizar(c) {', '  return c;', '}', 'function aclarar(c) {', '  return matizar(c);', '}', 'function pulir(c) {', '  return aclarar(c);', '}', 'module.exports = { matizar, aclarar, pulir };'],
   'src/registro.js': ['function anotarEvento(x) {', '  return x;', '}', 'module.exports = { anotarEvento };'],
   'src/muchos.js': ["const { anotarEvento } = require('./registro');", ...Array.from({ length: 60 }, (_, i) => `function paso${i}(valor) {\n  return anotarEvento('paso número ${i} del recorrido', valor);\n}`)],
   'src/duda.js': ['class Motor {', '  arrancar() {', '    return 1;', '  }', '}', 'function encender(m) {', '  return m.arrancar();', '}', 'function salir(m) {', '  return encender(m);', '}', 'class Reloj {', '  arrancar() {', '    return 2;', '  }', '}', 'module.exports = { Motor, Reloj, encender, salir };'],
@@ -144,6 +145,27 @@ for (const m of ['¿Quién llama a enviar cuando se guarda una copia del estado 
   s = mensaje(m);
   caso(`lo que se cuenta alrededor no describe a otra: "${m}"`, USOS_ENVIAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
 }
+for (const m of ['¿Desde qué líneas se llama a enviar, definida en src/estado.js? Las quiero todas y solo las que llaman a esa.', 'which functions call enviar (src\\estado.js:5)?', '¿Qué funciones de src/tienda.js llaman a enviar?']) {
+  s = mensaje(m);
+  caso(`un archivo dice dónde está, no qué hace: "${m}"`, USOS_ENVIAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
+}
+for (const m of [
+  '¿Qué funciones de la tienda usan el guardar de Pedido?', '¿Qué funciones de la tienda usan el guardar de "Pedido"?', '¿Qué funciones de la tienda usan el guardar de la clase "Pedido"?',
+  '¿Qué funciones llaman al método guardar de la clase Pedido?', 'which functions call the guardar method of the Pedido class?', '¿Qué código de la tienda usa el método "guardar", definido en la clase Pedido?',
+]) {
+  s = mensaje(m);
+  caso(`ni su clase: ${m}`, /Pedido\.guardar: 1 uso/.test(s) && /cerrar/.test(s) && SEGURO.test(s) && !LISTA.test(s), s);
+}
+for (const m of ['¿Qué funciones llaman a matizar de src/extra?', '¿Qué funciones llaman a matizar de src\\extra?', '¿Qué funciones llaman a matizar de src/extra/matizar.js?']) {
+  s = mensaje(m);
+  caso(`ni su carpeta, ni un archivo que se llama igual: "${m}"`, /matizar: 1 uso/.test(s) && /aclarar/.test(s) && SEGURO.test(s) && !LISTA.test(s), s);
+}
+s = mensaje('¿Desde dónde se llama a aclarar, la de src/extra/matizar.js:4?');
+caso('el nombre de un archivo no es otra función', /aclarar: 1 uso/.test(s) && /pulir/.test(s) && SEGURO.test(s) && !/matizar: |se llega por/.test(s), s);
+s = mensaje('¿Dónde usa src/extra/matizar.js la función enviar?');
+caso('ni aunque esté más cerca de la pregunta', USOS_ENVIAR(s) && !/matizar: /.test(s), s);
+s = mensaje('¿Quién usa src/extra/matizar.js?');
+caso('salvo que no nombre nada más', /matizar: 1 uso/.test(s) && SEGURO.test(s), s);
 s = mensaje('¿Qué función llama a anotarEvento con el número siete del recorrido?');
 caso('y de una muy usada, solo el comienzo', /anotarEvento: 60 uso/.test(s) && / más; pide más/.test(s) && (s.match(/muchos\.js:\d+/g) || []).length < 40, s);
 s = mensaje('¿Qué función llama a validar y cobrar y deja todo en el flujo del pedido?');

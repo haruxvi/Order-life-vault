@@ -3759,8 +3759,9 @@ function nombradas(raiz, texto, pide, cuantas = 1) {
     const pregunta = palabras.map((x) => pide.test(sinAcentos(x)));
     const lejos = (i) => Math.min(...pregunta.map((si, k) => (si ? Math.abs(i - k) + (k > i ? 0.5 : 0) : Infinity)));
     const dichas = new Set(sinRodeos(texto).match(new RegExp(`${LETRA}+`, 'gu'))); // en "find the code that…", "find" es de la pregunta
+    const fuera = new Set(texto.replace(RUTA_DICHA, ' ').match(new RegExp(`${LETRA}+`, 'gu'))); // la de "cobrar, de src/validar.js" es cobrar
     const sueltas = palabras.map((x, i) => ({ x, i })).filter(({ x, i }) => !pregunta[i] && x.length > 2 && dichas.has(x) && hay.has(x) && !VACIAS.has(sinAcentos(x)) && !xs.some((y) => y.split(/[.#]/).includes(x)));
-    for (const { x } of sueltas.sort((a, b) => lejos(a.i) - lejos(b.i))) if (out.length < cuantas) poner(x);
+    for (const { x } of sueltas.sort((a, b) => fuera.has(b.x) - fuera.has(a.x) || lejos(a.i) - lejos(b.i))) if (out.length < cuantas && (fuera.has(x) || !out.length)) poner(x);
   }
   return out.slice(0, 2);
 }
@@ -5534,6 +5535,8 @@ function verMemoria({ id }) {
   return xs.map((m) => (typeof m === 'string' ? `No tengo el recuerdo "${m}".` : `${lineaRecuerdo(m)}${m.cuando ? `\n  Hace falta cuando: ${m.cuando}` : ''}`)).join('\n');
 }
 const EXT_PISTA = 'pyi?|[cm]?[jt]sx?|vue|svelte|astro|go|java|kts?|rb|php|rs|cs|cc|cpp|c|hpp|h|swift|dart|scala|lua|exs?|sql|sh';
+// La ruta de un archivo de código dentro de un mensaje: src/caja.js:12, C:\app\caja.js
+const RUTA_DICHA = new RegExp(`(?:[^\\s"'\`()<>,;:]+[/\\\\])?[^\\s"'\`()<>,;:/\\\\]+\\.(?:${EXT_PISTA})(?![\\p{L}\\p{N}_(])(?::\\d+)*`, 'giu');
 const DE_PRUEBAS = /(^|[/_.-])(tests?|testing|spec|pruebas?|__tests__|examples?|docs?|benchmarks?|conftest)([/_.-]|$)/i;
 /** Lo que un mensaje nombra con exactitud: archivos, líneas de una traza de error, módulos y nombres de funciones o clases. */
 function pistasDe(texto) {
@@ -5588,11 +5591,21 @@ const PRESENTA = new RegExp(`(?<![\\p{L}\\p{N}_$])(?:que|q|that|which|whatever|s
  * "¿Qué función guarda el estado la primera vez que se llama a parse?" nombra a parse, pero pregunta por otra.
  * '' si pregunta por la nombrada; 'otra' si solo la nombra para describir; 'ambas' si la que busca es la que llama a la nombrada; 'quizá' si no está claro.
  */
-function describeOtra(texto, ds) {
-  const nombre = new RegExp(`(?<!${LETRA})(?:${LETRA}+[.#])*(?:${ds.map((d) => d.n.replace(/\$/g, '\\$&')).join('|')})(?:\\(\\))?(?!${LETRA})`, 'gu');
+function describeOtra(mensaje, ds) {
+  const llamadas = ds.map((d) => d.n.replace(/\$/g, '\\$&')).join('|');
+  const nombre = new RegExp(`(?<!${LETRA})(?:${LETRA}+[.#])*(?:${llamadas})(?:\\(\\))?(?!${LETRA})`, 'gu');
+  // "El método guardar de la clase Pedido, definido en src/pedido.js" es un nombre largo: dice cuál es, no qué hace
+  const [q, grupo] = ['["\'`]?', `(?:${COSA}|clase|class|objeto|object|componente?|carpeta|folder|directorio|directory|paquete|package)`];
+  const sitio = `,?\\s+(?:(?:definid|declarad)[ao]\\s+|de(?:fin|clar)ed\\s+)?(?:del?|en|of|in|from|inside)\\s+(?:(?:el|la|the)\\s+)?(?:${grupo}\\s+${q}${LETRA}+|${q}${LETRA}+${q}\\s+${grupo})${q}(?!${LETRA})`;
+  const apodo = new RegExp(`(?<!${LETRA})(?:${COSA}\\s+)?${q}(${nombre.source})${q}(?:\\s+${COSA}(?!${LETRA}))?(?:${sitio})?`, 'giu');
+  const texto = mensaje.replace(RUTA_DICHA, ' ').replace(apodo, '$1');
   const deUso = (p) => PIDE_USOS.test(sinAcentos(p));
   const relleno = /^(?:todav[ií]a|a[uú]n|still|ahora|now|currently|actualmente|(?:intern|direct)(?:amente|a?ly))(?![\p{L}])/iu;
-  const dice = (t) => tokensCodigo(sinRodeos(t).replace(nombre, ' ').split(/\s+/).filter((p) => !deUso(p) && !relleno.test(p)).join(' ')).length;
+  const ubica = (p) => { // "el guardar de Pedido", "el de src/ventas": su clase o su carpeta, tampoco
+    const x = p.replace(/\\/g, '/').replace(/^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu, '');
+    return ds.some((d) => x === d.clase || (x.includes('/') && `/${d.f}`.includes(`/${x}/`)));
+  };
+  const dice = (t) => tokensCodigo(sinRodeos(t).replace(nombre, ' ').split(/\s+/).filter((p) => !deUso(p) && !relleno.test(p) && !ubica(p)).join(' ')).length;
   const tras = (re) => [...texto.matchAll(re)].map((k) => texto.slice(k.index + k[0].length).split(/[.?!;]\s|[?!;\n]/)[0]).map((resto) => [resto, resto.slice(0, Math.max(0, resto.search(nombre)))]).filter(([resto]) => resto.search(nombre) > -1);
   for (const [resto, antes] of tras(DESCRIBE)) {
     if (dice(resto) < 2) continue;
