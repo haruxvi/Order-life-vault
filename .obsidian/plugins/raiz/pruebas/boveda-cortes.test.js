@@ -83,6 +83,10 @@ const muchos = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`src/m$
   fs.unlinkSync(path.join(dp.datos, fs.readdirSync(dp.datos).find((f) => /^\.codigo-.*\.json$/.test(f))));
   r = correr(dp, app, ['gancho'], { ...apurado, input: mensaje('¿cómo se llega de calcularImpuesto1 a calcularImpuesto10?', app, 's1') });
   caso('con archivos sin leer, no dice que no hay camino', /Hasta donde alcancé a leer, no encontré llamadas que lleven de calcularImpuesto1 a calcularImpuesto10/.test(recibido(r.t)), r.t);
+  const medio = datos('aviso-tope', dp.vault);
+  correr(medio, app, ['conectar', app, '--proyecto', 'Impuestos'], { env: { RAIZ_BOVEDA_ARCHIVOS: '200' } });
+  r = correr(medio, app, ['gancho'], { env: { RAIZ_BOVEDA_ARCHIVOS: '200' }, input: mensaje('¿cómo se llega de calcularImpuesto1 a calcularImpuesto10?', app, 's1') });
+  caso('tampoco si le sobró tiempo pero no caben todos', /Hasta donde alcancé a leer, no encontré llamadas que lleven de calcularImpuesto1 a calcularImpuesto10/.test(recibido(r.t)), r.t);
   caso('el siguiente sigue desde ahí', /lleva 200 de los 250/.test(recibido(avisos[1].t)) && nuevos(1, 100), `${deCodigo(avisos[1].leidos)} ${avisos[1].t}`);
   caso('hasta que termina y no vuelve a leer nada más que lo que muestra', /calcularImpuesto/.test(recibido(avisos[2].t)) && !/lleva/.test(avisos[2].t) && nuevos(2, 50) && nuevos(3, 0), avisos.map((x) => deCodigo(x.leidos)).join(' '));
   r = correr(d, app, ['gancho'], { input: mensaje('¿quién llama a `calcularImpuesto7`?', app, 's9') });

@@ -744,6 +744,7 @@ muts.push(...[
   ['"todavía" cuenta como descripción', ' && !relleno.test(p)', ''],
   ['el archivo de la función describe a otra', "mensaje.replace(RUTA_DICHA, ' ').replace(apodo, '$1')", "mensaje.replace(apodo, '$1')"],
   ['"el método guardar" describe a otra', "mensaje.replace(RUTA_DICHA, ' ').replace(apodo, '$1')", "mensaje.replace(RUTA_DICHA, ' ')"],
+  ['en "qué archivo contiene", "archivo" es del nombre', '`(?<!(?:qu[eé]|cu[aá]l(?:es)?|wh?ich|what|alg[uú]na?|any|some)\\\\s+)${COSA}`', 'COSA'],
   ['"de la clase Pedido" describe a otra', '(?!${LETRA}))?(?:${sitio})?`', '(?!${LETRA}))?`'],
   ['una clase no es un sitio', 'clase|class|objeto|object|componente?|', ''],
   ['"definido en" describe a otra', '(?:(?:definid|declarad)[ao]\\\\s+|de(?:fin|clar)ed\\\\s+)?', ''],
@@ -961,7 +962,7 @@ const probar = ([n, a, b, de], carpeta) => new Promise((listo) => {
   const copia = path.join(carpeta, de ? 'boveda.js' : 'main.js');
   if (n && veces(base, a) !== 1) return listo([noAplica(n, base, a, de), false]);
   fs.writeFileSync(copia, n ? base.replace(a, () => b) : base);
-  const p = spawn(process.execPath, [path.join(__dirname, de ? `${de}.test.js` : 'raiz.test.js')], { env: { ...process.env, ...(n && { RAIZ_LIMITE: String(Math.max(12000, 4 * control[de])) }), [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
+  const p = spawn(process.execPath, [path.join(__dirname, de ? `${de}.test.js` : 'raiz.test.js')], { env: { ...process.env, ...(n && { RAIZ_PRIMERA_FALLA: '1', RAIZ_LIMITE: String(Math.max(12000, 4 * control[de])) }), [de ? 'RAIZ_BOVEDA' : 'RAIZ_MAIN']: copia } });
   let salida = '';
   const antes = Date.now();
   p.stdout.on('data', (x) => (salida += x));
@@ -972,7 +973,7 @@ const probar = ([n, a, b, de], carpeta) => new Promise((listo) => {
       control[de] = Date.now() - antes;
       return listo([`NO SIRVE     ${de || 'raiz'} falla sin ningún error puesto, así que no puede detectar nada:\n${salida.split('\n').filter((l) => /^FALLA/.test(l)).slice(0, 5).join('\n')}`, codigo === 0]);
     }
-    listo([`${codigo === 0 ? 'NO DETECTADO' : 'detectado   '} ${n} (${corte ? 'se colgó' : `${(salida.match(/^FALLA/gm) || []).length} fallas`})`, codigo !== 0]);
+    listo([`${codigo === 0 ? 'NO DETECTADO' : 'detectado   '} ${n}${codigo === 0 ? '' : ` · ${corte ? 'se colgó' : (salida.match(/^FALLA (.*)/m) || ['', 'terminó con error'])[1].slice(0, 100)}`}`, codigo !== 0]);
   });
 });
 const [pide] = process.argv.slice(2);

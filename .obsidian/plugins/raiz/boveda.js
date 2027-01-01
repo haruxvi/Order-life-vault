@@ -5597,7 +5597,8 @@ function describeOtra(mensaje, ds) {
   // "El método guardar de la clase Pedido, definido en src/pedido.js" es un nombre largo: dice cuál es, no qué hace
   const [q, grupo] = ['["\'`]?', `(?:${COSA}|clase|class|objeto|object|componente?|carpeta|folder|directorio|directory|paquete|package)`];
   const sitio = `,?\\s+(?:(?:definid|declarad)[ao]\\s+|de(?:fin|clar)ed\\s+)?(?:del?|en|of|in|from|inside)\\s+(?:(?:el|la|the)\\s+)?(?:${grupo}\\s+${q}${LETRA}+|${q}${LETRA}+${q}\\s+${grupo})${q}(?!${LETRA})`;
-  const apodo = new RegExp(`(?<!${LETRA})(?:${COSA}\\s+)?${q}(${nombre.source})${q}(?:\\s+${COSA}(?!${LETRA}))?(?:${sitio})?`, 'giu');
+  const suelta = `(?<!(?:qu[eé]|cu[aá]l(?:es)?|wh?ich|what|alg[uú]na?|any|some)\\s+)${COSA}`; // en "which file contains…", "file" es de la pregunta
+  const apodo = new RegExp(`(?<!${LETRA})(?:${suelta}\\s+)?${q}(${nombre.source})${q}(?:\\s+${COSA}(?!${LETRA}))?(?:${sitio})?`, 'giu');
   const texto = mensaje.replace(RUTA_DICHA, ' ').replace(apodo, '$1');
   const deUso = (p) => PIDE_USOS.test(sinAcentos(p));
   const relleno = /^(?:todav[ií]a|a[uú]n|still|ahora|now|currently|actualmente|(?:intern|direct)(?:amente|a?ly))(?![\p{L}])/iu;

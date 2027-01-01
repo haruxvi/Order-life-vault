@@ -6,6 +6,15 @@ const path = require('path');
 
 const PLUGIN = path.join(__dirname, '..', '..');
 
+// Con un error puesto a propósito basta la primera falla para saber que se nota (mutaciones.js)
+if (process.env.RAIZ_PRIMERA_FALLA) {
+  const decir = console.log;
+  console.log = (...x) => {
+    decir(...x);
+    if (/^FALLA/.test(x[0])) process.exit(1);
+  };
+}
+
 module.exports = {
   // RAIZ_MAIN deja probar una copia de main.js (así trabajan las mutaciones)
   MAIN: process.env.RAIZ_MAIN || path.join(PLUGIN, 'main.js'),

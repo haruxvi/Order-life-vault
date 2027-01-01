@@ -48,6 +48,7 @@ const archivos = {
   ...Object.fromEntries([1, 2, 3, 4].map((i) => [`src/vista${i}.js`, [`function pintar() {`, `  return ${i};`, '}', `function vista${i}() {`, '  return pintar();', '}', `module.exports = { vista${i} };`]])),
   'src/señas.js': ['function señalar(x) {', '  return x;', '}', 'function destacar(x) {', '  return señalar(x);', '}', 'module.exports = { señalar, destacar };'],
   'src/estado.js': ['// Guarda una copia del estado del formulario para poder restaurarlo después de un error', 'function respaldar(f) {', '  return { ...f };', '}', 'function enviar(f) {', '  return f;', '}', 'function reintentar(f) {', '  return enviar(f);', '}', 'function salvar(f) {', '  return respaldar(f);', '}', 'module.exports = { respaldar, enviar, reintentar, salvar };'],
+  'src/lista.js': ['function contiene(xs, x) {', '  return xs.indexOf(x) > -1;', '}', 'function unir(xs, x) {', '  return contiene(xs, x) ? xs : xs.concat(x);', '}', 'module.exports = { contiene, unir };'],
   'src/extra/matizar.js': ['function matizar(c) {', '  return c;', '}', 'function aclarar(c) {', '  return matizar(c);', '}', 'function pulir(c) {', '  return aclarar(c);', '}', 'module.exports = { matizar, aclarar, pulir };'],
   'src/registro.js': ['function anotarEvento(x) {', '  return x;', '}', 'module.exports = { anotarEvento };'],
   'src/muchos.js': ["const { anotarEvento } = require('./registro');", ...Array.from({ length: 60 }, (_, i) => `function paso${i}(valor) {\n  return anotarEvento('paso número ${i} del recorrido', valor);\n}`)],
@@ -120,6 +121,7 @@ for (const [m, f] of [
   ['whats the fnction that saves the pedido after validar is called', 'Pedido.guardar'],
   ['the one that opens the caja before cobrar is called, where is it', '_abrirCaja'],
   ['¿dónde está lo que archiva la nota después de llamar a guardar?', 'archivar'],
+  ['¿me dices qué archivo contiene el código que archiva la nota cuando nadie la lee?', 'archivar'],
   ['is there something to open the caja before cobrar is called?', '_abrirCaja'],
   ['¿Qué función se usa para abrir la caja y mostrarla en pantalla antes de cobrar?', '_abrirCaja'],
 ]) {
