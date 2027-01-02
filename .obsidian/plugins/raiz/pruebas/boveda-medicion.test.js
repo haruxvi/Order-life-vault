@@ -80,11 +80,18 @@ const esc = execFileSync(process.execPath, [path.join(B, 'escala.js'), '--notas'
 caso('benchmark de escala: corre y muestra dónde pierde', /\| 100 \|/.test(esc) && /Palabras raras/.test(esc), esc);
 const plan = execFileSync(process.execPath, [path.join(B, 'ab.js')], { encoding: 'utf8' });
 caso('benchmark A/B: sin --correr solo muestra el plan', /No se ejecutó nada/.test(plan), plan);
-const { PREGUNTAS, crearVaultAB, resumir } = require(path.join(B, 'ab.js'));
+const { BANCOS, PROYECTOS, crearVaultAB, resumir } = require(path.join(B, 'ab.js'));
+const PREGUNTAS = Object.values(BANCOS).flat();
 const VAB = path.join(base, 'ab');
 crearVaultAB(VAB, 60);
 caso('benchmark A/B: el vault se genera igual cada vez', (() => { const f = (d) => fs.readdirSync(d, { recursive: true }).filter((x) => x.endsWith('.md')).sort().map((x) => fs.readFileSync(path.join(d, x), 'utf8')).join(''); const otra = path.join(base, 'ab2'); crearVaultAB(otra, 60); return f(VAB) === f(otra); })());
 caso('benchmark A/B: cada respuesta modelo pasa y una equivocada no', PREGUNTAS.every((p) => p.bien(p.modelo) && !p.bien('No tengo idea, quizás 999.')), PREGUNTAS.filter((p) => !p.bien(p.modelo) || p.bien('No tengo idea, quizás 999.')).map((p) => p.id).join());
+for (const banco of Object.keys(PROYECTOS)) {
+  crearVaultAB(path.join(base, banco), 20, banco);
+  const nota = fs.readFileSync(path.join(base, banco, `14 Proyectos/${PROYECTOS[banco].nombre}.md`), 'utf8');
+  const faltan = BANCOS[banco].filter((p) => p.bien(nota) === (p.modelo === 'NO ESTÁ')).map((p) => p.id);
+  caso(`benchmark A/B: todo lo que se pregunta de ${PROYECTOS[banco].nombre} está en su nota, y lo que no está, no`, !faltan.length, faltan.join());
+}
 const f = (brazo, rep, id, eq, bien) => ({ brazo, rep, id, eq, bien, vueltas: 1, usd: 0 });
 const res = resumir([f('sin', 1, 'a', 100, true), f('con', 1, 'a', 50, true), f('sin', 1, 'b', 100, true), f('con', 1, 'b', 90, false), f('sin', 2, 'a', 100, true), { ...f('con', 2, 'a', 0, false), error: 'x' }]);
 caso('benchmark A/B: compara solo pares completos y cuenta aciertos', res.con.pares === 2 && Math.round(res.con.cambio) === -30 && res.con.aciertos === 1 && res.con.errores === 1, JSON.stringify(res));

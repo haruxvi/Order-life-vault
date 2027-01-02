@@ -14,11 +14,18 @@ BOVEDA = pathlib.Path(__file__).resolve().parents[2] / "boveda.js"
 OMITIR = re.compile(r"(^|/)(tests?|testing|examples?)(/|_|\.)|\.dist-info")
 
 
-def verdad(a):
-    """(seguras, dudosas) de una función, según jedi."""
+def juez(raiz):
+    """jedi con una caché para cada proceso, al lado del repo: en una compartida, a veces lee un archivo que otro está escribiendo y pierde una llamada."""
     import jedi
 
+    jedi.settings.cache_directory = os.path.join(os.path.dirname(raiz), f"jedi-{os.getpid()}")
+    return jedi
+
+
+def verdad(a):
+    """(seguras, dudosas) de una función, según jedi."""
     raiz, archivos, arrobas, f = a
+    jedi = juez(raiz)
     proyecto = jedi.Project(raiz, sys_path=[raiz], smart_sys_path=False)
     si, duda = set(), {tuple(x) for x in arrobas}  # @decorador llama a la función, pero no se escribe como una llamada: ni a favor ni en contra
     for rel, sitios in archivos.items():

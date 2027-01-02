@@ -31,7 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const CACHE_VERSION = 14;
 const MAX_SALIDA = 6000; // caracteres por respuesta: el presupuesto duro
 const MAX_TEXTO = 3e6; // lo que se lee de una nota o de un documento: unas 500.000 palabras
@@ -3734,6 +3734,8 @@ async function ganchoInicio(e) {
 }
 // Qué pide un mensaje sobre el código: quién usa algo, o cómo se llega de una función a otra. Cada quien lo escribe distinto: se mira qué palabras trae
 const PIDE_USOS = /\b(?:us(?:an?|os?|en?|es|ar|ando|ad[oa]s?|aban?|ed|ing|ages?)|utili[zc]\w+|ocup\w+|llam\w+|invo[ck]\w+|import\w*|hered\w+|instanci\w+|depend\w*|referenc\w+|call(?:s|ed|ers?|ing)?|consum\w+|instantiat\w+|rel(?:y|ies|ying) on|need(?:s|ed)|appears?|exercis\w+|renam\w+|renombr\w+|delet\w+|remov\w+|borr\w+|elimin\w+|quito|saco|cargo|romp\w+|pet[ae]n?|truen?\w+|ca(?:e|en|er|eria)|afect\w+|aparec\w+|impact\w*|huerfan\w+|muerto|desuso|nadie|alguien|firma|break\w*|broke\w*|affect\w*|orphan\w*|unused|dead|safe to|blow\w*|blast|signature|anymore|any\s?where|algun lado|alguna parte|go(?:es)? through)\b/;
+// "There used to be a class…", "¿cómo se llama el archivo?", "el código heredado", "devuelve una instancia de…": traen una palabra de uso y no preguntan quién usa nada
+const NO_ES_USO = /(?<![\p{L}\p{N}])(?:(?<!(?:is|are|was|were|be|been|being|gets?|['’]s)\s+(?:\S+\s+)?)used\s+to|c[oó]mo\s+(?:se\s+)?llam\p{L}*(?!\s+a(?!\p{L}))|(?:what|how)\s+(?:it|this|that|they)(?:['’]?s|['’]re|\s+(?:is|are|was|were))\s+called|what(?:['’]?s|\s+(?:is|are|was|were))\s+(?:it|this|that|they|the\s+\p{L}+)\s+called|(?:c[oó]digo|proyecto|repo\p{L}*|sistema|app)\s+(?:(?:que|lo|la|me|nos|te|le)\s+)*hered\p{L}+|hered(?:[eé]|amos)\s+(?:este|esta|el|la|una?)\s+(?:c[oó]digo|proyecto|repo\p{L}*|sistema|app)|(?:devuelv|retorn|regres|entreg)\p{L}*\s+(?:una?|la|otra)\s+(?:\p{L}+\s+)?instancias?)(?![\p{L}\p{N}])/giu;
 const PIDE_CAMINO = /\b(?:lleg\w+|alcanza\w*|camino|cadena|ruta|recorrido|secuencia|flujo|hilo|saltos?|intermedi\w+|medio|conexion|conecta\w*|termina\w*|acab\w+|dispar\w+|entre|desde|hasta|pasan?|por donde|quien llama a quien|path|chain|trace|route|flow|sequence|stack|hops?|reach\w*|ends? up|eventually|somehow|between|entry point|indirect\w*|gets? (?:there|here|from|to)|getting (?:from|to)|leads? to|from|connect\w*|relat(?:ed|ion))\b|[-=]+>|→/;
 const LETRA = '[\\p{L}\\p{N}_$]'; // las de un nombre en el código: tamañoMaximo, añadir_linea
 const DEL_CODIGO = new RegExp(`[\\w./-]+#[\\p{L}\\p{N}_$.]+|\`[\\p{L}\\p{N}_$.]+(?:\\(\\))?\`|(?<![\\p{L}\\p{N}_$/.])(?!\\p{N})${LETRA}+(?:\\.(?!\\p{N})${LETRA}+)+(?![\\p{L}\\p{N}_$/])|${LETRA}+(?=\\(\\))|(?<![\\p{L}\\p{N}_$/.-])(?=${LETRA}*\\p{L})(?=${LETRA}*_)${LETRA}{3,}(?![\\p{L}\\p{N}_$/-])|(?<!${LETRA})\\p{Ll}+\\p{Lu}${LETRA}*`, 'gu');
@@ -3788,43 +3790,48 @@ function ganchoPedido(e) {
       const t = partesCodigo(r.raiz, 1600);
       if (t) C.push(t);
     } else {
-      const llano = sinAcentos(pedido);
+      const dicho = pedido.replace(NO_ES_USO, ' · ');
+      const llano = sinAcentos(dicho);
       let parecidas = null;
       const candidatas = () => (parecidas = parecidas || buscarCodigo(r.raiz, completo, largo ? 8 : 5));
-      const pideOtra = (ds) => {
-        const x = ds.length ? describeOtra(pedido, ds) : '';
+      const enCodigo = (pedido.match(DEL_CODIGO) || []).join(' ');
+      const deCodigo = (d) => enCodigo.includes(d.n) || /[_$\d]|\p{Ll}\p{Lu}/u.test(d.n); // y no una palabra corriente, como "register"
+      const pideOtra = (ds, camina) => {
+        const x = ds.length ? describeOtra(dicho, ds, !ds.some(deCodigo)) : '';
         if (x !== 'quizá') return x;
+        if (directa(dicho, ds, camina)) return '';
         const c = candidatas().find((y) => !ds.some((d) => d.n === y.nombre.split('.').pop()));
         return c && c.van > 3 ? 'ambas' : '';
       };
-      const extremos = !largo && PIDE_CAMINO.test(llano) ? nombradas(r.raiz, pedido, PIDE_CAMINO, 2) : [];
+      const extremos = !largo && PIDE_CAMINO.test(llano) ? nombradas(r.raiz, dicho, PIDE_CAMINO, 2) : [];
       const camina = extremos.length > 1;
-      const describe = camina ? describeOtra(pedido, extremos.flat()).replace('quizá', '') : '';
+      const describe = !camina ? '' : extremos.every((ds) => ds.some(deCodigo)) ? describeOtra(dicho, extremos.flat()).replace('quizá', '') : pideOtra(extremos.flat(), true);
       const camino = camina && cadenaPedida(r.raiz, extremos);
       const contesta = camino && !describe; // si además parece hablar de otra función, van el camino y todo lo demás
       const exacto = camino ? [camino] : [];
       const pide = !contesta && PIDE_USOS.test(llano);
-      const dichas = largo || contesta ? [] : camina ? extremos.flat() : nombradas(r.raiz, pedido, pide && PIDE_USOS).flat();
+      const dichas = largo || contesta ? [] : camina ? extremos.flat() : nombradas(r.raiz, dicho, pide && PIDE_USOS).flat();
       const otra = camina ? describe : pideOtra(dichas);
-      // Si lo que se pregunta es quién la usa, va la lista entera: pedirla aparte es otra vuelta. Si solo la nombra para describir otra, van las candidatas
+      // Si lo que se pregunta es quién la usa, va la lista entera: pedirla aparte es otra vuelta. Si solo la nombra para describir otra, o pregunta qué
+      // hay dentro de ella, van las candidatas
       const entera = pide && !otra;
       const vista = (d) => `${entera ? 'todos los ' : ''}usos ${d.f}:${d.completo}`;
-      const enCodigo = (pedido.match(DEL_CODIGO) || []).join(' ');
-      const suyas = dichas.filter((d) => !ya.has(vista(d)) && (otra !== 'otra' || enCodigo.includes(d.n)));
+      const suyas = dichas.filter((d) => !ya.has(vista(d)) && otra !== 'dentro' && (otra !== 'otra' || enCodigo.includes(d.n)));
       for (const d of suyas) {
         exacto.push(usos({ funcion: `${d.f}#${nombreDe(d)}`, repo: r.raiz, proyecto: nombre, presupuesto_tokens: Math.round(entera ? 1500 / suyas.length : otra === 'ambas' ? 600 / suyas.length : 300) }));
         ya.add(vista(d));
       }
       entero = Boolean(contesta || (entera && suyas.length));
-      // Se dice antes de la lista, y así de claro: si no, la IA la vuelve a buscar con grep y gasta el doble
+      // Se dice antes de la lista, y así de claro: si no, la IA la vuelve a buscar con grep y gasta el doble. Si no consta que pregunten eso, con un "si"
+      const siEsEso = directa(dicho, contesta ? extremos.flat() : dichas, contesta) ? '' : `Si preguntan ${contesta ? 'cómo se llega de una a otra' : 'quién la usa'}: `;
       if (camina && !camino && !otra) {
         const [desde, hasta] = extremos.map(([d]) => d).sort((a, b) => pedido.indexOf(a.n) - pedido.indexOf(b.n)).map(nombreDe);
         C.push(`${camino === null || porLeer(r.raiz) ? 'Hasta donde alcancé a leer, no' : 'No'} encontré llamadas que lleven de ${desde} a ${hasta}, ni al revés. Puede haber un paso que el código no deja claro.${suyas.length ? ' Quién usa a cada una:' : ''}`);
-      } else if (entero && exacto.every((t) => t.includes(COMPROBADO))) C.push(`RESPUESTA YA COMPROBADA, recién calculada sobre el código actual${exacto.some((t) => t.includes(MENOS)) ? ', menos lo que dice "posible"' : ''}: contesta con esto, sin usar herramientas para repetirlo.`);
+      } else if (entero && exacto.every((t) => t.includes(COMPROBADO))) C.push(`${siEsEso}RESPUESTA YA COMPROBADA, recién calculada sobre el código actual${exacto.some((t) => t.includes(MENOS)) ? ', menos lo que dice "posible"' : ''}: contesta con esto, sin usar herramientas para repetirlo.`);
       C.push(...exacto);
       hallado = contesta || (suyas.length && !otra) ? [] : candidatas();
       // Con una sola palabra que calce es casualidad, salvo que pregunten por una función o un archivo
-      const viene = hallado.length > 0 && (hallado[0].van > 1 || (!largo && PREGUNTA_DONDE.test(pedido) && DE_CODIGO.test(pedido)));
+      const viene = hallado.length > 0 && (hallado[0].van > 1 || otra === 'dentro' || (!largo && PREGUNTA_DONDE.test(pedido) && DE_CODIGO.test(pedido)));
       const xs = hallado.filter((c) => viene && c.sc >= hallado[0].sc * 0.5 && !ya.has(`${c.archivo}:${c.nombre}`));
       // Con una candidata muy por encima de las demás, la lista acierta casi siempre: otra búsqueda sobra. Con un empate hay que mirar
       const clara = !largo && xs[0] === hallado[0] && !(hallado[1] && hallado[1].sc > hallado[0].sc * 0.9) && !porLeer(r.raiz) && PREGUNTA_DONDE.test(pedido);
@@ -5584,14 +5591,59 @@ const PREGUNTA_DONDE = new RegExp(`(?<![\\p{L}\\p{N}])(?:d?[oó]nde|where|which|
 const DE_CODIGO = /(?<![\p{L}\p{N}])(?:f[ucnt]{2,5}i?[oó]n|func|fn|m[eé]todo|rutina|clase|c[oó]digo|archivo|fichero|l[ií]nea|m[oó]dulo|method|routine|class|code|file|line|module)(?:e?s)?(?![\p{L}\p{N}])/iu;
 const PIDE_CAMBIO = new RegExp(`(?:^|[.,;:!?¿¡\\n]\\s*|(?<![\\p{L}\\p{N}])(?:y|and|then|luego|despu[eé]s)\\s+)(?:[\\p{L}\\p{N}]+\\s+){0,3}?(?:agr[eé]g|a[ñn][aá]d|camb[ií]|modif|arr[eé]gl|corr[ií][gj]|qu[ií]t|elim[ií]n|b[oó]rr|implem|cr[eé]a|haz|hac[eé]|hag|refact|renom|m[uú]ev|mov|optim|mej[oó]r|actual[ií]|p[oó]n|sub[eí]|b[aá]j|reempl|perm[ií]t|evit|add|chang|fix|remov|delet|updat|creat|mak|renam|improv|replac|allow|support|prevent)[\\p{L}]*(?![\\p{L}\\p{N}])|(?:quiero|necesito|debe|deber[ií]a|para)\\s+que|(?<![\\p{L}])(?:should|must|so\\s+that)(?![\\p{L}])`, 'iu');
 // "¿Qué función…?", "el código que…", "dónde está lo que…": pide algo describiéndolo
-const DESCRIBE = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:${COSA}|helpers?|handlers?|app|programa?|project|proyecto|one)(?:\\s+(?:lives?|vive|called|(?:in|en|of|de|del)\\s+(?:(?:the|la|el|my|our|this|este)\\s+)?[\\p{L}\\p{N}_./]+))?\\s+(?:que|q|that|which|donde|where)|(?:qu[eé]|cu[aá]l|wh?ich|what)\\s+(?:${COSA}|helper|handler|one)|(?:d?[oó]nde|where)(?:\\s+(?:se|est[aá]n?|is|are|does|do|did|hacen?|the|la|el|lo|this|our|eso|de|que))*\\s+(?:${COSA}|que)|something)(?![\\p{L}\\p{N}])`, 'giu');
+const PIEZA = `(?:${COSA}|helpers?|handlers?|app|programa?|project|proyecto|one|class(?:es)?|clases?|scripts?|componente?s?|snippets?|utilidad(?:es)?|utilit(?:y|ies)|servicios?|services?|jobs?|steps?|pasos?|middlewares?|hooks?|decorators?|decorador(?:es)?|controllers?|controlador(?:es)?|parts?|bloques?|blocks?|procedures?|procedimientos?|process(?:es)?|procesos?)`;
+const DESCRIBE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${PIEZA}(?:\\s+(?:somewhere|anywhere|around|(?:out\\s+)?there|(?:in\\s+)?here|(?:por\\s+)?ah[ií]|aqu[ií]|ac[aá]|all[aá]))?(?:\\s+(?:lives?|vive|called|(?:in|en|of|de|del)\\s+(?:(?:the|la|el|my|our|this|este)\\s+)?[\\p{L}\\p{N}_./]+))?\\s+(?:que|q|that|which|donde|where)|(?:qu[eé]|cu[aá]l|wh?ich|what)\\s+${PIEZA}|(?:locate|find|(?:hunt|look|search)ing\\s+for|busco|buscando|encontrar|encuentro|ubicar|localizar)\\s+(?:(?:the|an?|la|el|una?)\\s+)?${PIEZA}|(?:d?[oó]nde|where)(?:\\s+(?:se|est[aá]n?|is|are|does|do|did|hacen?|the|la|el|lo|this|our|eso|de|que))*\\s+(?:${COSA}|que)|something)(?![\\p{L}\\p{N}])`, 'giu');
 // "Lo que…", "whatever…", "vi un error donde…": quizá describe algo. Se pregunta de mil formas: con la duda, decide si hay una función que calce
 const PRESENTA = new RegExp(`(?<![\\p{L}\\p{N}_$])(?:que|q|that|which|whatever|something|algo|d?[oó]nde|where|what|qui[eé]n|who|(?:some|una?|alg[uú]na?|any)\\s+${COSA})(?![\\p{L}\\p{N}_$])`, 'giu');
 /**
- * "¿Qué función guarda el estado la primera vez que se llama a parse?" nombra a parse, pero pregunta por otra.
- * '' si pregunta por la nombrada; 'otra' si solo la nombra para describir; 'ambas' si la que busca es la que llama a la nombrada; 'quizá' si no está claro.
+ * ¿Van casi juntos la pregunta, la palabra de uso y el nombre ("¿quién usa cobrar?", "where is it used", "cobrar ya no se usa"), o los dos extremos
+ * de un `camino` ("de comprar a pagar")? Entonces pide eso, cuente lo que cuente el resto del mensaje.
  */
-function describeOtra(mensaje, ds) {
+function directa(texto, ds, camino = false) {
+  const dichas = texto.replace(RUTA_DICHA, ' ').match(/[\p{L}\p{M}\p{N}_$]+|[^\s\p{L}\p{M}\p{N}_$]/gu) || [];
+  const ps = dichas.map(sinAcentos);
+  const nombres = new Set(ds.map((d) => sinAcentos(d.n)));
+  const todas = (re) => (x) => re.test(x);
+  if (camino) {
+    return ps.some((p, i) => {
+      const k = nombres.has(p) ? ps.slice(i + 1, i + 9).findIndex((x) => nombres.has(x)) : -1;
+      const medio = ps.slice(i + 1, i + 1 + Math.max(0, k));
+      return k > 0 && (/^(?:->|→|=>)/.test(medio.join('')) || (medio.some(todas(/^(?:a|al|hasta|to|into|and|y|e)$/)) && ps.slice(Math.max(0, i - 4), i).some(todas(/^(?:de|desde|from|entre|between)$/))));
+    });
+  }
+  const uso = (x) => PIDE_USOS.test(x) && !/^(?:nadie|alguien)$/.test(x);
+  const nexo = todas(/^(?:al?|del?|el|l[oa]s?|to|of|on|the|in|en|se)$/);
+  const corta = (x) => x === undefined || !/[\p{L}\p{N}]/u.test(x);
+  // Después del nombre ya no es de la pregunta. Si sigue otra cosa ("who consumes the next token"), el nombre era solo una palabra
+  const sigue = todas(/^(?:[yoea]|ni|and|or|so|in|on|at|from|to|for|by|with|without|as|is|are|if|when|while|before|after|until|because|then|but|now|rn|too|already|still|anymore|ourselves|directly|outside|inside|en|desde|hasta|para|por|porque|que|con|sin|de|del|como|si|cuando|mientras|antes|despues|luego|durante|pero|ahora|ya|hoy|nomas|solo|todavia|aun|tambien|directamente|dentro|fuera|porfa|please|pls|plz)$/);
+  return ps.some((p, i) => {
+    if (nombres.has(p)) {
+      if (ps.slice(Math.max(0, i - 2), i).some(todas(/^(?:when|once|while|until|before|after|time|cuando|mientras|antes|despues|vez)$/))) return false; // "what saves the form when send is called"
+      const j = ps.slice(i + 1, i + 6).findIndex(todas(/^(?:us(?:an?|ad[oa]s?|ed|ando)|utili[zc]\w+|ocup\w+|llam\w+|invo[ck]\w+|import\w+|call(?:s|ed|ing)|needed|referenc\w+)$/));
+      const medio = ps.slice(i + 1, i + 1 + Math.max(0, j));
+      return j > 0 && medio.some(todas(/^(?:se|is|are|was|be|been|being|gets?|getting|es|esta|siendo|l[oa])$/)) && medio.every(todas(/^(?:se|is|are|was|be|been|being|gets?|getting|es|esta|siendo|l[oa]|ya|no|aun|todavia|still|ever|even|actually|really|not|longer|only|solo)$/));
+    }
+    const sola = /^(?:[qk]u?ien(?:es)?|whos?|d?onde|dnde|dedonde|wheres?)$/.test(p);
+    const lista = /^(?:every|all|tod[oa]s|cada)$/.test(p);
+    if (!sola && !lista && !/^(?:que|cuales|cuant[oa]s|which|what|how)$/.test(p)) return false;
+    if (p === 'que' && (ps[i - 1] === 'por' || (!/^qué$/i.test(dichas[i]) && !/^(?:y|ni|en|a|desde|dime|decime|saber|sabes|ver|[^\p{L}\p{N}]|)$/u.test(ps[i - 1] || '')))) return false; // "antes de que se llame", "¿por qué se cae?"
+    const hasta = ps.slice(i + 1, i + 6).findIndex(corta);
+    const cerca = ps.slice(i + 1, hasta < 0 ? i + 6 : i + 1 + hasta);
+    const j = cerca.findIndex((x, k) => uso(x) && !/^(?:for|para|to)$/.test(cerca[k - 1] || '') && (sola || (lista ? /^(?:callers?|us(?:ages?|es|os)|llamadas|referenc\w+)$/.test(x) || cerca.slice(0, k).some(todas(/^(?:que|donde|that|which|where)$/)) : k > 0)));
+    if (j < 0) return false;
+    if (cerca.slice(0, j).some((x) => nombres.has(x))) return true;
+    let k = i + 2 + j;
+    if (corta(ps[k]) || (sigue(ps[k]) && !nexo(ps[k]))) return true;
+    while (nexo(ps[k] || '')) k++;
+    return nombres.has(ps[k]) ? corta(ps[k + 1]) || sigue(ps[k + 1]) : /^(?:it|this|that|them|each|these|those|es[ae]|es[ot]o|ello)$/.test(ps[k] || '');
+  });
+}
+/**
+ * "¿Qué función guarda el estado la primera vez que se llama a parse?" nombra a parse, pero pregunta por otra.
+ * '' si pregunta por la nombrada; 'otra' si solo la nombra para describir; 'ambas' si la que busca es la que llama a la nombrada; 'dentro' si pregunta
+ * qué llama ella; 'quizá' si no está claro. Con palabras corrientes (`sueltas`) basta que el mensaje describa algo para dudar: "merge" puede ser solo un verbo.
+ */
+function describeOtra(mensaje, ds, sueltas = false) {
   const llamadas = ds.map((d) => d.n.replace(/\$/g, '\\$&')).join('|');
   const nombre = new RegExp(`(?<!${LETRA})(?:${LETRA}+[.#])*(?:${llamadas})(?:\\(\\))?(?!${LETRA})`, 'gu');
   // "El método guardar de la clase Pedido, definido en src/pedido.js" es un nombre largo: dice cuál es, no qué hace
@@ -5599,7 +5651,11 @@ function describeOtra(mensaje, ds) {
   const sitio = `,?\\s+(?:(?:definid|declarad)[ao]\\s+|de(?:fin|clar)ed\\s+)?(?:del?|en|of|in|from|inside)\\s+(?:(?:el|la|the)\\s+)?(?:${grupo}\\s+${q}${LETRA}+|${q}${LETRA}+${q}\\s+${grupo})${q}(?!${LETRA})`;
   const suelta = `(?<!(?:qu[eé]|cu[aá]l(?:es)?|wh?ich|what|alg[uú]na?|any|some)\\s+)${COSA}`; // en "which file contains…", "file" es de la pregunta
   const apodo = new RegExp(`(?<!${LETRA})(?:${suelta}\\s+)?${q}(${nombre.source})${q}(?:\\s+${COSA}(?!${LETRA}))?(?:${sitio})?`, 'giu');
-  const texto = mensaje.replace(RUTA_DICHA, ' ').replace(apodo, '$1');
+  const texto = mensaje.replace(RUTA_DICHA, ' ').replace(apodo, '$1').replace(/(?<!\p{L})(?:go(?:es)?\s+through|rel(?:y|ies|ying)\s+on|alg[uú]n\s+lado|alguna\s+parte)(?!\p{L})/giu, 'usa');
+  const es = (re) => new RegExp(re, 'iu').test(texto);
+  if (es(`(?<![\\p{L}\\p{N}])(?:(?:qu[eé]|cu[aá]les|wh?ich|what)\\s+(?:[^\\s.,;:?!]+\\s+){0,3}?(?:does|do|did)|(?:qu[eé]|cu[aá]les)\\s+(?:otr[ao]s\\s+)?\\p{L}+s\\s+(?:usa|llama|invoca|utiliza|ocupa|importa|consume|necesita|ejecuta))\\s+${nombre.source}`)) return 'dentro';
+  // "a class that register a validator", "whatever code serialize an object": ahí la palabra es el verbo de lo que se describe
+  if (sueltas && es(`(?<![\\p{L}\\p{N}])(?:que|q|that|which|whatever|(?:whatever|that|which|the|an?|some|una?|el|la)\\s+${PIEZA})\\s+(?:${llamadas})\\s+(?:the|an?|this|these|all|each|every|some|any|its|el|una?|unos|unas|cada|tod[oa]s?|al|sus?)\\s`)) return 'otra';
   const deUso = (p) => PIDE_USOS.test(sinAcentos(p));
   const relleno = /^(?:todav[ií]a|a[uú]n|still|ahora|now|currently|actualmente|(?:intern|direct)(?:amente|a?ly))(?![\p{L}])/iu;
   const ubica = (p) => { // "el guardar de Pedido", "el de src/ventas": su clase o su carpeta, tampoco
@@ -5607,13 +5663,21 @@ function describeOtra(mensaje, ds) {
     return ds.some((d) => x === d.clase || (x.includes('/') && `/${d.f}`.includes(`/${x}/`)));
   };
   const dice = (t) => tokensCodigo(sinRodeos(t).replace(nombre, ' ').split(/\s+/).filter((p) => !deUso(p) && !relleno.test(p) && !ubica(p)).join(' ')).length;
-  const tras = (re) => [...texto.matchAll(re)].map((k) => texto.slice(k.index + k[0].length).split(/[.?!;]\s|[?!;\n]/)[0]).map((resto) => [resto, resto.slice(0, Math.max(0, resto.search(nombre)))]).filter(([resto]) => resto.search(nombre) > -1);
-  for (const [resto, antes] of tras(DESCRIBE)) {
+  const frases = (re) => [...texto.matchAll(re)].map((k) => {
+    const sigue = texto.slice(k.index + k[0].length);
+    return [/^\s*(?:hacen?|does|do|performs?)\s+(?:todo\s+)?(?:est?o|this|that|lo\s+siguiente|the\s+following)\s*[:?]/iu.test(sigue) ? sigue : sigue.split(/[.?!;]\s|[?!;\n]/)[0], k[0]]; // "¿Qué función hace esto? Archiva la nota…"
+  });
+  const tras = (re) => frases(re).map(([resto, pide]) => [resto, resto.slice(0, Math.max(0, resto.search(nombre))), pide]).filter(([resto]) => resto.search(nombre) > -1);
+  for (const [resto, antes, pide] of tras(DESCRIBE)) {
     if (dice(resto) < 2) continue;
     const ps = antes.trim().split(/\s+/);
     const verbo = ps.findIndex(deUso);
-    return verbo > -1 && verbo < 3 && ps.length - verbo < 5 ? 'ambas' : 'otra';
+    // "Todos los componentes que usan cobrar", "which parts of the app use it": pide la lista
+    if (verbo > -1 && verbo < (/^(?:of|in|on|from|inside|del?|en)$/i.test(ps[0]) ? 6 : 3) && /[^s]s(?:\s+(?:que|q|that|which|d?[oó]nde|where))?$/iu.test(pide)) return '';
+    // "Estas tres funciones arman el pedido y cobrar es una. ¿Dónde se usa?": lo que pregunta va en otra frase
+    return (verbo > -1 && verbo < 3 && ps.length - verbo < 5) || directa(texto.replace(resto, ' '), ds) ? 'ambas' : 'otra';
   }
+  if (sueltas && frases(DESCRIBE).concat(frases(PRESENTA)).some(([resto]) => dice(resto) > 2)) return 'quizá';
   return tras(PRESENTA).some(([resto, antes]) => dice(resto) > 1 && dice(antes) > 0) ? 'quizá' : '';
 }
 /** Un mensaje corto que pregunta dónde está algo, sin las palabras con que lo pregunta. Si no queda nada, tal como vino. */
@@ -10860,4 +10924,4 @@ async function principal() {
   }
 }
 if (require.main === module) principal();
-module.exports = { principal, gruposCodigo, textoPdf, textoDocumento, usos, usosDe, definiciones, definicionesLocales, mapaCodigo, conectar, desconectar, buscarCodigo, simbolosDe, bloqueCodigo, resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };
+module.exports = { principal, gruposCodigo, textoPdf, textoDocumento, usos, usosDe, definiciones, definicionesLocales, mapaCodigo, conectar, desconectar, buscarCodigo, simbolosDe, bloqueCodigo, resumirMedicion, usoDe, equivalentes, costo, nivelUrl, buscar, seccion, esqueleto, vecinos, explorar, camino, datos, lecciones, crearPagina, agregarASeccion, reemplazarSeccion, registrar, marcarResultado, medicion, estado, cargarIndice, tokens, contexto, guardarMemoria, olvidarMemoria, compactarMemoria, puntuarRecuerdos, iniciarEjecucion, eventoEjecucion, verEjecucion, cerrarEjecucion, listaEjecuciones, crearProyecto, listaProyectos, proyecto, memoria, ejecucion };

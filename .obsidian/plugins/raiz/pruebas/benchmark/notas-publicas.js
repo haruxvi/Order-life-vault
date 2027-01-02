@@ -2,6 +2,7 @@
 //   node notas-publicas.js --hotpot hotpot.json                                 HotpotQA: la respuesta está repartida en dos notas
 //   node notas-publicas.js --xquad xquad.es.json [--preguntas xquad.en.json]    XQuAD: una nota por párrafo; con --preguntas, se pregunta en un idioma y las notas están en otro
 //   node notas-publicas.js --lme longmemeval_s.json                             LongMemEval-S: una nota por conversación, unas 50 por pregunta
+//   node notas-publicas.js --lme longmemeval_s.json --frases                    … o un recuerdo por cada frase, unas 500 por pregunta
 // Opciones: --mitad par|impar (boveda se ajustó con las pares de HotpotQA y XQuAD), --cada 3 (una de cada tres), --boveda otra/boveda.js
 // Cada archivo es una lista JSON con las filas originales: hotpotqa/hotpot_qa (distractor, validation), google/xquad y xiaowu0162/longmemeval, en Hugging Face.
 const fs = require('fs');
@@ -22,14 +23,36 @@ function vault(notas) {
   for (const [t, c] of notas) fs.writeFileSync(path.join(v, '12 Conocimiento', `${t}.md`), c);
   return v;
 }
-/** Cada pregunta por la terminal, como lo haría un agente. */
+let pregunta = 0;
+/** Cada pregunta por la terminal, como lo haría un agente, y en una conversación nueva: en la misma, una nota por la que ya se preguntó llega entera. */
 function preguntar(v, q, limite) {
   const t0 = Date.now();
-  const o = spawnSync(process.execPath, [HERRAMIENTA, 'buscar', q, '--limite', String(limite)], { cwd: v, encoding: 'utf8', maxBuffer: 1e8, env: { ...process.env, RAIZ_VAULT: v, RAIZ_BOVEDA_DATOS: path.join(v, '.datos') } }).stdout;
+  const o = spawnSync(process.execPath, [HERRAMIENTA, 'buscar', q, '--limite', String(limite)], { cwd: v, encoding: 'utf8', maxBuffer: 1e8, env: { ...process.env, RAIZ_VAULT: v, RAIZ_BOVEDA_DATOS: path.join(v, '.datos'), CLAUDE_CODE_SESSION_ID: `pregunta-${pregunta++}` } }).stdout;
   return { o, ms: Date.now() - t0, notas: [...new Set([...o.matchAll(/^■ (.+?)\.md:/gm)].map((m) => m[1].split('/').pop()))] };
 }
 const casos = [];
-if (op('hotpot')) {
+if (op('lme') && process.argv.includes('--frases')) {
+  const { puntuarRecuerdos } = require(HERRAMIENTA);
+  const suma = { frase: [0, 0, 0], charla: [0, 0, 0] };
+  let total = 0;
+  for (const x of elegir(leer(op('lme')).filter((q) => !/_abs$/.test(q.question_id)))) {
+    const frases = x.haystack_sessions.flatMap((s, charla) => s.map((t) => ({ charla, responde: !!t.has_answer, texto: `${x.haystack_dates[charla].slice(0, 10)} ${t.role}: ${t.content}` })));
+    const oro = frases.filter((f) => f.responde);
+    if (!oro.length) continue;
+    total++;
+    const puntos = puntuarRecuerdos(frases, x.question);
+    const orden = frases.map((f) => [puntos(f), f]).sort((a, b) => b[0] - a[0]).map(([, f]) => f);
+    const charlas = [...new Set(x.answer_session_ids.map((id) => x.haystack_session_ids.indexOf(id)))];
+    [5, 10, 20].forEach((k, j) => {
+      const van = new Set(orden.slice(0, k));
+      suma.frase[j] += oro.filter((f) => van.has(f)).length / oro.length;
+      suma.charla[j] += charlas.filter((c) => [...van].some((f) => f.charla === c)).length / charlas.length;
+    });
+  }
+  const parte = (xs) => xs.map((x) => (x / total).toFixed(3)).join(' / ');
+  console.log(`${total} preguntas\nFrases que responden, entre las primeras 5 / 10 / 20: ${parte(suma.frase)}\nSus conversaciones: ${parte(suma.charla)}`);
+  process.exit(0);
+} else if (op('hotpot')) {
   const H = leer(op('hotpot'));
   const nombre = new Map();
   const usados = new Set();

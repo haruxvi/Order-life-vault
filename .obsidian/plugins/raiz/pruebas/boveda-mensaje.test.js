@@ -147,18 +147,18 @@ for (const m of ['¿Quién llama a enviar cuando se guarda una copia del estado 
   s = mensaje(m);
   caso(`lo que se cuenta alrededor no describe a otra: "${m}"`, USOS_ENVIAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
 }
-for (const m of ['¿Desde qué líneas se llama a enviar, definida en src/estado.js? Las quiero todas y solo las que llaman a esa.', 'which functions call enviar (src\\estado.js:5)?', '¿Qué funciones de src/tienda.js llaman a enviar?']) {
+for (const m of ['¿Desde qué líneas se llama a enviar, definida en src/estado.js? Las quiero todas y solo las que llaman a esa.', 'which function calls enviar (src\\estado.js:5)?', '¿Qué función de src/tienda.js llama a enviar?', '¿Qué función de src/extra/matizar.js llama a enviar?', '¿Qué funciones de src/tienda.js llaman a enviar?']) {
   s = mensaje(m);
   caso(`un archivo dice dónde está, no qué hace: "${m}"`, USOS_ENVIAR(s) && SEGURO.test(s) && !LISTA.test(s), s);
 }
 for (const m of [
-  '¿Qué funciones de la tienda usan el guardar de Pedido?', '¿Qué funciones de la tienda usan el guardar de "Pedido"?', '¿Qué funciones de la tienda usan el guardar de la clase "Pedido"?',
-  '¿Qué funciones llaman al método guardar de la clase Pedido?', 'which functions call the guardar method of the Pedido class?', '¿Qué código de la tienda usa el método "guardar", definido en la clase Pedido?',
+  '¿Qué funciones de la tienda usan el guardar de Pedido?', '¿Qué función de la tienda usa el guardar de Pedido?', '¿Qué función de la tienda usa el guardar de "Pedido"?', '¿Qué función de la tienda usa el guardar de la clase "Pedido"?',
+  '¿Qué función llama al método guardar de la clase Pedido?', 'which function calls the guardar method of the Pedido class?', '¿Qué código de la tienda usa el método "guardar", definido en la clase Pedido?',
 ]) {
   s = mensaje(m);
   caso(`ni su clase: ${m}`, /Pedido\.guardar: 1 uso/.test(s) && /cerrar/.test(s) && SEGURO.test(s) && !LISTA.test(s), s);
 }
-for (const m of ['¿Qué funciones llaman a matizar de src/extra?', '¿Qué funciones llaman a matizar de src\\extra?', '¿Qué funciones llaman a matizar de src/extra/matizar.js?']) {
+for (const m of ['¿Qué función llama a matizar de src/extra?', '¿Qué función llama a matizar de src\\extra?', '¿Qué función llama a matizar de src/extra/matizar.js?', '¿Qué funciones llaman a matizar de src/extra?']) {
   s = mensaje(m);
   caso(`ni su carpeta, ni un archivo que se llama igual: "${m}"`, /matizar: 1 uso/.test(s) && /aclarar/.test(s) && SEGURO.test(s) && !LISTA.test(s), s);
 }
@@ -200,7 +200,9 @@ caso('no toma un trozo de un nombre como si fuera otro', !/se llega por/.test(s)
 s = mensaje('Para el informe que guarda una copia del estado del formulario después de un error: ¿cómo se llega de comprar a pedirBanco?');
 caso('el camino que se pide se da, aunque el mensaje describa otra cosa', CADENA.test(s) && SEGURO.test(s), s);
 s = mensaje('Hazme una lista ordenada de las funciones que se van llamando desde comprar hasta llegar a pedirBanco, así la pego en la documentación');
-caso('y si no está claro, va igual, con lo demás y sin darla por contestada', CADENA.test(s) && LISTA.test(s) && !/COMPROBADA/.test(s), s);
+caso('también si pide la lista de las que hay en el medio', CADENA.test(s) && SEGURO.test(s) && !LISTA.test(s), s);
+s = mensaje('¿Qué función archiva la nota del cliente en algún punto entre comprar y pedirBanco?');
+caso('y si pregunta por otra, va igual, con lo demás y sin darla por contestada', CADENA.test(s) && LISTA.test(s) && !/COMPROBADA/.test(s), s);
 
 // ── Si no hay cómo llegar, lo dice: quién usa a una de las dos no es la respuesta
 const SIN_CAMINO = (t, de, a) => t.includes(`No encontré llamadas que lleven de ${de} a ${a}, ni al revés.`) && !/COMPROBADA/.test(t);
@@ -214,6 +216,99 @@ env.RAIZ_BOVEDA_PLAZO = '-1000';
 s = mensaje('¿cómo se llega de comprar a pedirBanco?');
 caso('si no alcanzó el tiempo, no dice que no lo hay', /Hasta donde alcancé a leer, no encontré llamadas que lleven de comprar a pedirBanco/.test(s) && !/COMPROBADA/.test(s), s);
 delete env.RAIZ_BOVEDA_PLAZO;
+
+// ── Un verbo o un sustantivo cualquiera del mensaje se llama igual que una función
+fs.writeFileSync(path.join(A, 'src/campos.js'), [
+  '/** Register a validator for one or several fields of the form. */', 'function validates(fields) {', '  return register(fields);', '}',
+  '/** Turn the whole order into plain data that the bank can read. */', 'function dump(order) {', '  return serialize(order);', '}',
+  '/** Consumes the next token of the order and checks that it closes the list. */', 'function endList(tokens) {', '  return next(tokens);', '}',
+  'function register(x) {', '  return x;', '}', 'function serialize(x) {', '  return x;', '}', 'function next(x) {', '  return x;', '}',
+  'function merge(a, b) {', '  return { ...a, ...b };', '}', 'function joinAll(a) {', '  return merge(a, {});', '}',
+  'class OrderLine {}', 'function addLine() {', '  return new OrderLine();', '}', 'module.exports = { validates, dump, endList, joinAll, addLine };', '',
+].join('\n'));
+for (const [m, f] of [
+  ['I swear there used to be a class that register a validator for several fields of the form, where did it go?', 'validates'],
+  ['Hunting for the routine register a validator for one or several fields of the form, any pointers appreciated', 'validates'],
+  ['Hunting for the routine turning the whole order into plain data the bank can read, we call it before register', 'dump'],
+  ['Is there a script somewhere that serialize an order into plain data that the bank can read? Nobody calls it by its name', 'dump'],
+  ['Whatever code serialize an order into plain data for the bank broke yesterday', 'dump'],
+  ['¿Qué función hace esto? «Turn the whole order into plain data that the bank can read, and use the next register for that»', 'dump'],
+  ['Which function does the following: serialize the whole order into plain data that the bank can read. Nobody knows', 'dump'],
+]) {
+  s = mensaje(m);
+  caso(`busca la que se describe: "${m.slice(0, 70)}…"`, hallo(s).includes(f) && !/uso\(s\)|COMPROBADA|se llega por/.test(s), s);
+}
+const USOS_MERGE = (t) => /campos\.js:22 merge: 1 uso/.test(t) && /joinAll/.test(t);
+for (const [m, f] of [
+  ['The build broke after the last merge. Whatever code turn the whole order into plain data for the bank might be the culprit', 'dump'],
+  ['QA flagged a bug in whatever consumes the next token of the order and checks that it closes the list, should I open a ticket?', 'endList'],
+  ['¿Qué función hace esto? «Remove the last register of the whole order and turn it into plain data that the bank can read»', 'dump'],
+  ['A teammate said some helper turn all merge data used in the order into plain data that the bank can read', 'dump'],
+  ['The thing turn an order into plain data that the bank can read the first time merge is called', 'dump'],
+  ['Can you see which plain data for use as a merge the bank can read from an order?', 'dump'],
+]) {
+  s = mensaje(m);
+  caso(`si queda la duda, va la que se describe y no da nada por contestado: "${m.slice(0, 60)}…"`, hallo(s).includes(f) && !/COMPROBADA/.test(s), s);
+}
+for (const m of [
+  'who uses merge?', 'I want to add logging around merge but not spam the logs of the whole order, which code paths call it and how often?',
+  'en el tutorial dicen que merge se usa en varias pantallas que muestran datos del pedido, pero yo encuentro una', 'Identifica todos los componentes que usan merge, a fin de incluirlos en el informe de auditoría', 'kien llama a merge cuando se arma la lista del pedido',
+  'es que heredé este código de otra persona que no dejó nada escrito y no entiendo quién usa merge, me muestras?',
+  'show me every caller of merge, I am about to turn the order into something else', 'Necesito todas las llamadas a merge, que es la función que une los datos del pedido con los del banco',
+]) {
+  s = mensaje(m);
+  caso(`esta pregunta por ella, aunque cuente más: "${m}"`, USOS_MERGE(s) && /^RESPUESTA YA COMPROBADA/m.test(s) && !LISTA.test(s), s);
+}
+s = mensaje('OrderLine used to be the code that turn the whole order into plain data for the bank, does anybody still use it?');
+caso('un nombre con forma de código no es una palabra cualquiera', /OrderLine: 1 uso/.test(s) && /addLine/.test(s) && /COMPROBADA/.test(s) && !LISTA.test(s), s);
+s = mensaje('There is a script somewhere that turn the whole order into plain data, added from the last merge to the next release');
+caso('ni dos palabras cualquiera son un camino', hallo(s).includes('dump') && !/COMPROBADA/.test(s), s);
+s = mensaje('Somehow whatever turns the whole order into plain data for the bank validates and register twice');
+caso('dos palabras unidas por "and" no son un camino', hallo(s).includes('dump') && !/COMPROBADA/.test(s), s);
+s = mensaje('Vi algo raro que guarda una copia del estado del formulario, ¿y cómo se llega de añadirLinea a pedirBanco?');
+caso('entre dos nombres de código, el camino se contesta aunque el mensaje cuente otra cosa', /De añadirLinea a pedirBanco se llega por 2/.test(s) && /^RESPUESTA YA COMPROBADA/m.test(s) && !LISTA.test(s), s);
+s = mensaje('Hay un script que guarda una copia del estado del formulario. ¿Cómo se llega de Pedido.cerrar a Pedido.guardar?');
+caso('dos métodos de una clase también son dos extremos', /De Pedido\.cerrar a Pedido\.guardar se llega por 1 llamada/.test(s) && /^RESPUESTA YA COMPROBADA/m.test(s) && !LISTA.test(s), s);
+s = mensaje('¿Por qué llamadas se llega de comprar (src/tienda.js) a pedirBanco (src/banco.js)?');
+caso('el archivo entre paréntesis no separa los dos extremos', CADENA.test(s) && /^RESPUESTA YA COMPROBADA/m.test(s), s);
+s = mensaje('El informe que guarda una copia del estado del formulario después de un error sale mal: comprar -> pedirBanco');
+caso('salvo que las una una flecha', CADENA.test(s) && /^RESPUESTA YA COMPROBADA/m.test(s) && !LISTA.test(s), s);
+s = mensaje('Which parts of the whole app go through merge? I need to know what to test by hand tomorrow');
+caso('"qué partes de la app" pide la lista, no una parte', USOS_MERGE(s) && /COMPROBADA/.test(s) && !LISTA.test(s), s);
+s = mensaje('Right where there used to be a call to merge, now I get an empty page when saving twice');
+caso('"where there used to be a call to…" no pregunta dónde se llama', /^Si preguntan quién la usa: RESPUESTA/m.test(s), s);
+s = mensaje('who consumes the next token when the order is saved as plain data for the bank?');
+caso('"who consumes the next token" no pregunta por next', !/COMPROBADA/.test(s) && hallo(s).includes('endList'), s);
+s = mensaje('Hay algo por ahí que guarda una copia del estado del formulario cuando falla pedirBanco, no me acuerdo dónde');
+caso('dicho de otra forma, también describe otra', hallo(s).includes('respaldar') && !/COMPROBADA/.test(s), s);
+s = mensaje('Creo que pedirBanco guarda una copia del estado del formulario, ¿la borro?');
+caso('lo que se cuenta de ella misma no describe otra', /pedirBanco: 1 uso/.test(s) && /COMPROBADA/.test(s) && !LISTA.test(s), s);
+s = mensaje('Vi que falla pedirBanco. Guarda una copia del estado del formulario después de un error y no sé si sirve');
+caso('ni lo que se cuenta en otra frase', /pedirBanco: 1 uso/.test(s) && !LISTA.test(s), s);
+s = mensaje('La función que imprime está bien. Si borro merge, ¿se rompe guardar la copia del estado del formulario?');
+caso('describir algo con dos palabras no quita la respuesta', USOS_MERGE(s) && /COMPROBADA/.test(s) && !LISTA.test(s), s);
+s = mensaje('We have three helpers that turn the whole order into plain data and merge is one of them. Where is each used?');
+caso('si en una frase describe y en otra pregunta, las dos cosas', USOS_MERGE(s) && hallo(s).includes('dump') && !/COMPROBADA/.test(s), s);
+s = mensaje('¿Quién llama a cobrar() y a validar()?');
+caso('también con dos a la vez', USOS_COBRAR(s) && /caja\.js:5 validar: 2 uso/.test(s) && /^RESPUESTA YA COMPROBADA/m.test(s), s);
+for (const m of ['cobrar redondea mal los centavos, corrígelo usando Decimal', '¿Por qué se cae cobrar con montos grandes?', 'wn el cobrar se cae con un TypeError, revisalo']) {
+  s = mensaje(m);
+  caso(`si no consta que pregunten eso, lo dice con un "si": "${m}"`, USOS_COBRAR(s) && /^Si preguntan quién la usa: RESPUESTA YA COMPROBADA/m.test(s), s);
+}
+s = mensaje('pedirBanco se ejecuta sola cuando entro por comprar, ¿qué pasa en el medio?');
+caso('y con un camino, igual', CADENA.test(s) && /^Si preguntan cómo se llega de una a otra: RESPUESTA YA COMPROBADA/m.test(s), s);
+for (const m of ['Necesito saber qué funciones invoca cobrar por dentro.', 'Which helpers does cobrar rely on internally?', 'what does cobrar() call?', '¿qué otras funciones usa cobrar?']) {
+  s = mensaje(m);
+  caso(`lo que hay dentro de ella no es quién la usa: "${m}"`, hallo(s).includes('cobrar') && !/uso\(s\)|COMPROBADA/.test(s), s);
+}
+for (const m of ['No me acuerdo cómo se llama lo de enviar el formulario', "I don't know what it's called, the thing to enviar the form", 'Heredé este proyecto y la pantalla de comprar se ve mal en el celular', 'El proyecto que me heredaron no deja comprar dos veces lo mismo', 'what is it called, the page to comprar on the phone?', 'El resumen devuelve una nueva instancia de Pedido con el total en cero', 'We used to have a button to comprar from the home page']) {
+  s = mensaje(m);
+  caso(`frases hechas que no preguntan quién usa nada: "${m}"`, !/uso\(s\)|ningún uso|COMPROBADA/.test(s), s);
+}
+for (const [m, re] of [['¿Dónde se crea una instancia de Pedido?', /Pedido: /], ['¿cómo se llama a comprar desde otra pantalla?', /comprar: /], ['is comprar used to pay for the order?', /comprar: /]]) {
+  s = mensaje(m);
+  caso(`y estas sí: "${m}"`, re.test(s), s);
+}
 
 // ── En la misma sesión
 s = mensaje('anotarEvento falla con valores vacíos', 'misma');

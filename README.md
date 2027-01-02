@@ -102,11 +102,11 @@ El costo de `boveda` casi no crece, y con palabras comunes entrega entre 3 y 6 v
 | Preguntas sueltas, 300 notas | 22 de 24 | 24 de 24 | −24 % ± 12 | −15 % ± 17 |
 | Otras preguntas, 300 notas | 21 de 24 | 24 de 24 | −40 % ± 23 | −30 % ± 33 |
 | Preguntas sueltas, 3.000 notas | 23 de 24 | 24 de 24 | −28 % ± 2 | −20 % ± 6 |
-| 8 preguntas seguidas en una sesión | 28 de 40 | 36 de 40 | −31 % ± 14 | −17 % ± 13 |
-| 8 preguntas seguidas sobre un proyecto | 40 de 40 | 40 de 40 | +12 % ± 24 | +33 % ± 56 |
+| 8 preguntas seguidas en una sesión | 61 de 80 | 75 de 80 | −23 % ± 15 | −11 % ± 12 |
+| 8 preguntas seguidas sobre un proyecto que cabe en una nota | 280 de 280 | 280 de 280 | −17 % ± 29 | −2 % ± 37 |
 
 - **Dónde conviene:** cuando lo que buscas está repartido entre muchas notas.
-- **Dónde no:** si todo está en una sola nota corta, abrirla cuesta menos. En el proyecto de prueba, `boveda` acertó todo, pero no ahorró.
+- **Dónde no es seguro:** si todo cabe en una nota corta. Ya no cuesta más, pero ahorró en 19 de 35 conversaciones; en las demás, abrirla salió más barato.
 - **Falta medir** otros modelos y vaults reales.
 
 Repítelo tú: [benchmark, límites y datos crudos](.obsidian/plugins/raiz/pruebas/benchmark/README.md). El costo pondera la caché, la entrada y la salida según su precio.
@@ -176,15 +176,15 @@ Las reglas para los agentes están en [AGENTS.md](AGENTS.md).
 | Quién llama a una función, aunque otras se llamen igual (600) | **559 respuestas perfectas**, 229 tokens | 337, 709 tokens |
 | Lo mismo en 36 lenguajes, con nombres que no se repiten (2.115) | **1.941 perfectas**, 141 tokens | 853, **71 tokens** |
 | Quién la usa desde una página web o una plantilla (62) | **54**, y 4 de más | 12 |
-| Hallar una función por lo que hace, en inglés y en español (251) | **209** y **187**, ~400 tokens | 144 y 85, ~1.600 tokens |
+| Hallar una función por lo que hace, en ocho librerías sin usar: en inglés y en español (200 en cada idioma) | **144** y **140**, ~380 tokens | 94 y 56, ~1.500 tokens |
 | De un error real al archivo que hay que arreglar, en primer lugar (88) | **53** | 18 |
 | Lo mismo con Claude: aciertos y costo (70). Claude solo: 64, US$ 0,150 | 65, **US$ 0,138** | 64, US$ 0,155 |
-| Preguntas sueltas sobre librerías famosas, con Claude (96). Claude solo: 81, **US$ 0,232** | 82, US$ 0,242 | 84, US$ 0,261 |
-| El dato que está dentro de un PDF (48) | **44**, 600 tokens | 10, 2.363 tokens |
+| Preguntas sueltas sobre librerías famosas, con Claude (96). Claude solo: 90, US$ 0,240 | **92, US$ 0,170** | 84, US$ 0,248 |
+| El dato que está dentro de un PDF (48) | **43**, 536 tokens | 10, 2.363 tokens |
 | Leer un proyecto de 2.746 archivos por primera vez | **2,4 s** | 29,6 s |
 
 - **Dónde Graphify hace más:** mapas visuales y relaciones entre ideas que deduce un modelo. `boveda` no hace ninguna de las dos.
-- **Dónde no conviene ninguna:** en preguntas sueltas sobre código que la IA ya conoce.
+- **En librerías famosas solo ahorra:** Claude ya acierta casi todo por su cuenta. Con `boveda` acierta lo mismo y cuesta 29 % menos.
 - **Lo midió quien hizo `boveda`.** Los exámenes se corrieron una sola vez, con proyectos que no se habían mirado, y todo se puede repetir: [resultados, límites y guiones](.obsidian/plugins/raiz/pruebas/benchmark/README.md). No se comparó con las demás herramientas que dieron ideas, salvo semble.
 
 ### Instalación
@@ -327,11 +327,11 @@ The cost of `boveda` barely grows, and with common words it returns 3 to 6 times
 | One-off questions, 300 notes | 22 of 24 | 24 of 24 | −24% ± 12 | −15% ± 17 |
 | Other questions, 300 notes | 21 of 24 | 24 of 24 | −40% ± 23 | −30% ± 33 |
 | One-off questions, 3,000 notes | 23 of 24 | 24 of 24 | −28% ± 2 | −20% ± 6 |
-| 8 questions in a row in one session | 28 of 40 | 36 of 40 | −31% ± 14 | −17% ± 13 |
-| 8 questions in a row about one project | 40 of 40 | 40 of 40 | +12% ± 24 | +33% ± 56 |
+| 8 questions in a row in one session | 61 of 80 | 75 of 80 | −23% ± 15 | −11% ± 12 |
+| 8 questions in a row about a project that fits in one note | 280 of 280 | 280 of 280 | −17% ± 29 | −2% ± 37 |
 
 - **Where it pays off:** when what you're looking for is spread across many notes.
-- **Where it doesn't:** if everything is in one short note, opening it costs less. On the test project, `boveda` got everything right but saved nothing.
+- **Where it isn't certain:** if everything fits in one short note. It no longer costs more, but it saved in 19 of 35 conversations; in the others, opening the note was cheaper.
 - **Still to be measured:** other models and real vaults.
 
 Run it yourself: [benchmark, limits and raw data](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish). Cost weighs cache, input and output by their price.
@@ -401,15 +401,15 @@ The rules for agents are in [AGENTS.md](AGENTS.md).
 | Who calls a function, even if others share its name (600) | **559 perfect answers**, 229 tokens | 337, 709 tokens |
 | The same in 36 languages, with names that don't repeat (2,115) | **1,941 perfect**, 141 tokens | 853, **71 tokens** |
 | Who uses it from a web page or a template (62) | **54**, plus 4 wrong | 12 |
-| Finding a function by what it does, in English and in Spanish (251) | **209** and **187**, ~400 tokens | 144 and 85, ~1,600 tokens |
+| Finding a function by what it does, in eight unseen libraries: in English and in Spanish (200 in each language) | **144** and **140**, ~380 tokens | 94 and 56, ~1,500 tokens |
 | From a real bug to the file that needs fixing, ranked first (88) | **53** | 18 |
 | The same with Claude: right answers and cost (70). Claude alone: 64, US$0.150 | 65, **US$0.138** | 64, US$0.155 |
-| One-off questions about famous libraries, with Claude (96). Claude alone: 81, **US$0.232** | 82, US$0.242 | 84, US$0.261 |
-| A fact inside a PDF (48) | **44**, 600 tokens | 10, 2,363 tokens |
+| One-off questions about famous libraries, with Claude (96). Claude alone: 90, US$0.240 | **92, US$0.170** | 84, US$0.248 |
+| A fact inside a PDF (48) | **43**, 536 tokens | 10, 2,363 tokens |
 | Reading a 2,746-file project for the first time | **2.4 s** | 29.6 s |
 
 - **Where Graphify does more:** visual maps and relationships between ideas inferred by a model. `boveda` does neither.
-- **Where neither pays off:** one-off questions about code the AI already knows.
+- **On famous libraries it only saves money:** Claude already gets almost everything right on its own. With `boveda` it is just as accurate and costs 29% less.
 - **The author of `boveda` ran these tests.** The exams were run only once, on projects nobody had looked at, and everything can be repeated: [results, limits and scripts](.obsidian/plugins/raiz/pruebas/benchmark/README.md) (in Spanish). The other tools that contributed ideas were not compared, except semble.
 
 ### Getting started

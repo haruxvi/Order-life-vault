@@ -19,8 +19,8 @@ const correr = (cmd, args, op) => {
     return String(e.stdout || '');
   }
 };
-const env = { ...process.env, RAIZ_VAULT: path.resolve(vault) };
-const res = JSON.parse(fs.readFileSync(preguntas, 'utf8')).map((q) => {
+const res = JSON.parse(fs.readFileSync(preguntas, 'utf8')).map((q, i) => {
+  const env = { ...process.env, RAIZ_VAULT: path.resolve(vault), CLAUDE_CODE_SESSION_ID: `pregunta-${i}` }; // cada una, una conversación nueva
   const boveda = (...a) => correr(process.execPath, [BOVEDA, ...a], { env });
   const tiene = (t) => ` ${norm(t)} `.includes(norm(q.respuesta));
   const b1 = boveda('buscar', q.pregunta);

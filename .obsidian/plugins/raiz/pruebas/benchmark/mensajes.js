@@ -1,5 +1,6 @@
 // Preguntas por una función con tus palabras: ¿llega con el mismo mensaje, sin que la IA la busque? Sin IA ni red.
 //   node mensajes.js --src src [--idioma es,en] [--veces 3] [--boveda otra/boveda.js] [--salida r.json]
+//   node mensajes.js --src otros --es es.json --en en.json      con otras funciones, sacadas con graphify.py --salida
 // `src` son los repos de graphify.py, una carpeta por repo (py-werkzeug, js-axios…), con su documentación, como en un proyecto de verdad.
 // De cada función se sabe lo que hace por la primera frase de su documentación, traducida en el caso del español. Esa frase va dentro de una
 // de las 120 formas de preguntar de bancos/frases.json, que escribió Haiku con todo el ruido de un chat. Nadie las leyó ni ajustó nada con ellas
@@ -21,7 +22,7 @@ const V = path.join(base, 'vault');
 for (const d of [path.join(V, '.obsidian'), path.join(V, '14 Proyectos'), path.join(base, 'datos')]) fs.mkdirSync(d, { recursive: true });
 const env = { ...process.env, RAIZ_VAULT: V, RAIZ_BOVEDA_DATOS: path.join(base, 'datos') };
 const app = (repo) => path.join(base, 'apps', repo);
-const casosDe = (idioma) => JSON.parse(fs.readFileSync(path.join(__dirname, 'resultados', `2026-12-23-boveda-1.6-buscar-${idioma === 'es' ? 'espanol' : 'ingles'}.json`), 'utf8')).detalle;
+const casosDe = (idioma) => JSON.parse(fs.readFileSync(op(idioma, path.join(__dirname, 'resultados', `2026-12-23-boveda-1.6-buscar-${idioma === 'es' ? 'espanol' : 'ingles'}.json`)), 'utf8')).detalle;
 const enFrase = (t) => (/^[A-ZÁÉÍÓÚ][a-záéíóú]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t).replace(/\.$/, '');
 
 let semilla = 7;

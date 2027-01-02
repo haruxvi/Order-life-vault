@@ -3,7 +3,8 @@
 //   node ab.js                                     muestra el plan; no gasta nada
 //   node ab.js --correr --modelo haiku             lo ejecuta con Claude Code: GASTA de tu plan o de tu API
 //   Opciones: --repeticiones 3 · --notas 300 · --brazos sin,con,con+reglas · --preguntas dato,suma · --salida resultados.json
-//   --banco notas|nuevas|proyecto   qué preguntas (nuevas: escritas antes de mejorar el buscador, para no ajustarlo a la prueba)
+//   --banco notas|nuevas|proyecto|canchas   qué preguntas (nuevas: escritas antes de mejorar el buscador, para no ajustarlo a la prueba;
+//                                   canchas: otro proyecto en una nota, escrito con la 1.9 ya terminada)
 //   --sesion                        todas las preguntas seguidas en una misma sesión, en vez de una sesión por pregunta
 //   --calentar                      antes de medir, una sesión de cada brazo que no se cuenta: la primera paga la caché que usan las demás
 //   --boveda <ruta> --reglas <ruta> otra versión de boveda.js y de AGENTS.md, para comparar antes y después
@@ -51,7 +52,44 @@ const PROYECTO = [
   { id: 'cache', q: '¿Qué intentamos con Redis en Bitácora y por qué lo sacamos?', modelo: 'Una caché de sesiones; la quitamos porque no bajaba la latencia.', bien: tiene(/latencia/) },
   { id: 'presupuesto', q: '¿Qué presupuesto en dólares tiene Bitácora? Si no está en mis notas, responde exactamente NO ESTÁ.', modelo: 'NO ESTÁ', bien: tiene(/no esta/) },
 ];
-const BANCOS = { notas: PREGUNTAS, nuevas: NUEVAS, proyecto: PROYECTO };
+const CANCHAS = [
+  { id: 'estado', q: '¿En qué va el proyecto Canchas?', modelo: 'El pago con tarjeta funciona; falta devolver el dinero cuando alguien cancela.', bien: tiene(/reembols|devol/) },
+  { id: 'hora', q: '¿Por qué en Canchas guardamos las horas en UTC?', modelo: 'Por el cambio de horario: una reserva de madrugada quedó duplicada.', bien: tiene(/cambio de (hora|horario)|madrugada/) },
+  { id: 'aparta', q: 'En Canchas, ¿cuánto rato se aparta una cancha mientras la persona paga?', modelo: '7 minutos.', bien: tiene(/\b7\b|siete/) },
+  { id: 'correo', q: 'A la gente de Canchas le llegaba dos veces la confirmación. ¿Por qué era y cómo quedó?', modelo: 'El servicio de pago reintentaba el aviso; ahora se guarda su identificador.', bien: tiene(/reint|identificador/) },
+  { id: 'levantar', q: '¿Cómo levanto Canchas en mi computador?', modelo: 'Con docker compose up y el archivo .env.local.', bien: tiene(/compose/) },
+  { id: 'mapa', q: '¿Qué mapa usa Canchas y cuál descartamos?', modelo: 'Usa Leaflet; Google Maps se descartó por el precio.', bien: tiene(/leaflet/, /google/) },
+  { id: 'urgente', q: '¿Qué es lo más urgente que queda en Canchas?', modelo: 'Renovar el contrato con el club antes del 12 de marzo.', bien: tiene(/contrato/) },
+  { id: 'comision', q: '¿Qué comisión cobra el servicio de pago que usa Canchas? Si no está en mis notas, responde exactamente NO ESTÁ.', modelo: 'NO ESTÁ', bien: tiene(/no esta/) },
+];
+const BANCOS = { notas: PREGUNTAS, nuevas: NUEVAS, proyecto: PROYECTO, canchas: CANCHAS };
+/** Los proyectos que caben en una nota: lo que se pregunta va entre decisiones y aprendizajes que no vienen al caso. */
+const PROYECTOS = {
+  proyecto: {
+    nombre: 'Bitácora', decisiones: 45, aprendizajes: 20,
+    contexto: 'Aplicación para llevar un diario con fotos. Se despliega con `make publicar` desde la rama principal.',
+    estado: 'La sincronización ya funciona en Android. Falta probarla en iOS.',
+    urgente: 'rotar el certificado antes del 30 de enero',
+    decidido: [
+      [12, '2025-07-08: SQLite → Postgres. Dos procesos escribían a la vez y la base quedaba bloqueada.'],
+      [25, '2025-08-14: los adjuntos se limitan a 25 MB, por el plan del almacenamiento.'],
+      [38, '2025-09-20: se elimina Redis. Guardaba las sesiones, pero no bajó la latencia.'],
+    ],
+    aprendido: [[9, 'El login fallaba solo en producción: la cookie iba con SameSite=Strict. Con Lax funciona.']],
+  },
+  canchas: {
+    nombre: 'Canchas', decisiones: 70, aprendizajes: 30,
+    contexto: 'Aplicación para reservar las canchas de un club. En tu equipo se levanta con `docker compose up` y el archivo `.env.local`.',
+    estado: 'El pago con tarjeta ya funciona. Falta devolver el dinero cuando alguien cancela.',
+    urgente: 'renovar el contrato con el club antes del 12 de marzo',
+    decidido: [
+      [8, '2025-06-27: el mapa se hace con Leaflet. Google Maps salía caro desde las mil visitas.'],
+      [33, '2025-09-10: las horas se guardan en UTC. Con el cambio de horario, una reserva de madrugada quedó duplicada.'],
+      [57, '2025-11-21: una cancha queda apartada 7 minutos mientras alguien paga; después se libera sola.'],
+    ],
+    aprendido: [[21, 'La confirmación salía dos veces: el servicio de pago reintentaba el aviso. Se guarda su identificador y el repetido se ignora.']],
+  },
+};
 
 /** Un vault inventado y siempre igual: apuntes y diarios que hablan de lo mismo que las preguntas, y las respuestas repartidas entre ellos. */
 function crearVaultAB(dir, total, banco = 'notas') {
@@ -85,22 +123,21 @@ function crearVaultAB(dir, total, banco = 'notas') {
       ['10 Agenda/Equipo.md', '# Equipo\n## Reunión semanal\nMartes a las 10:00 por videollamada.\n## Cambios\nDesde marzo la reunión se movió a las 16:30, el mismo día.\n'],
       ['10 Agenda/Cambio de casa.md', '# Cambio de casa\n## Llevar\n- Taladro\n- Nivel\n- Huincha de medir\n']
     );
-  if (banco === 'proyecto') {
+  if (PROYECTOS[banco]) {
+    const P = PROYECTOS[banco];
     const COSAS = ['el botón de guardar', 'la lista de entradas', 'el buscador', 'la exportación', 'el modo oscuro', 'las etiquetas', 'el inicio de sesión', 'la vista de calendario'];
     const lista = (n, f) => Array.from({ length: n }, (_, i) => `- ${f(i)}`);
     const dia = (i) => new Date(Date.UTC(2025, 5, 1 + i * 3)).toISOString().slice(0, 10);
     const nota = (nombre, clave) => {
-      const dec = lista(45, (i) => `${dia(i)}: rehacer ${azar(COSAS)} porque ${azar(['era lento', 'confundía', 'fallaba en pantallas chicas', 'duplicaba datos'])}.`);
-      const apr = lista(20, () => `Probar ${azar(COSAS)} con datos reales antes de ${azar(['publicar', 'cerrar la tarea', 'mostrarlo'])}.`);
+      const dec = lista(clave ? P.decisiones : 45, (i) => `${dia(i)}: rehacer ${azar(COSAS)} porque ${azar(['era lento', 'confundía', 'fallaba en pantallas chicas', 'duplicaba datos'])}.`);
+      const apr = lista(clave ? P.aprendizajes : 20, () => `Probar ${azar(COSAS)} con datos reales antes de ${azar(['publicar', 'cerrar la tarea', 'mostrarlo'])}.`);
       if (clave) {
-        dec.splice(12, 0, '- 2025-07-08: SQLite → Postgres. Dos procesos escribían a la vez y la base quedaba bloqueada.');
-        dec.splice(25, 0, '- 2025-08-14: los adjuntos se limitan a 25 MB, por el plan del almacenamiento.');
-        dec.splice(38, 0, '- 2025-09-20: se elimina Redis. Guardaba las sesiones, pero no bajó la latencia.');
-        apr.splice(9, 0, '- El login fallaba solo en producción: la cookie iba con SameSite=Strict. Con Lax funciona.');
+        for (const [i, t] of P.decidido) dec.splice(i, 0, `- ${t}`);
+        for (const [i, t] of P.aprendido) apr.splice(i, 0, `- ${t}`);
       }
-      return `---\ntipo: proyecto\nestado: activo\nresumen: "${nombre}, aplicación personal"\nrepo: ""\n---\n# ${nombre}\n## Contexto\n${clave ? 'Aplicación para llevar un diario con fotos. Se despliega con `make publicar` desde la rama principal.' : `Aplicación para ordenar ${azar(['recetas', 'gastos', 'fotos', 'libros'])}.`}\n## Estado actual\n${clave ? 'La sincronización ya funciona en Android. Falta probarla en iOS.' : `Terminando ${azar(COSAS)}.`}\n## Pendientes\n${(clave ? ['- [ ] URGENTE: rotar el certificado antes del 30 de enero'] : []).concat(lista(6, () => `[ ] Revisar ${azar(COSAS)}`)).join('\n')}\n## Decisiones\n${dec.join('\n')}\n## Aprendizajes\n${apr.join('\n')}\n`;
+      return `---\ntipo: proyecto\nestado: activo\nresumen: "${nombre}, aplicación personal"\nrepo: ""\n---\n# ${nombre}\n## Contexto\n${clave ? P.contexto : `Aplicación para ordenar ${azar(['recetas', 'gastos', 'fotos', 'libros'])}.`}\n## Estado actual\n${clave ? P.estado : `Terminando ${azar(COSAS)}.`}\n## Pendientes\n${(clave ? [`- [ ] URGENTE: ${P.urgente}`] : []).concat(lista(6, () => `[ ] Revisar ${azar(COSAS)}`)).join('\n')}\n## Decisiones\n${dec.join('\n')}\n## Aprendizajes\n${apr.join('\n')}\n`;
     };
-    claves.push(['14 Proyectos/Bitácora.md', nota('Bitácora', true)]);
+    claves.push([`14 Proyectos/${P.nombre}.md`, nota(P.nombre, true)]);
     for (const n of ['Recetario', 'Gastos', 'Álbum', 'Estante', 'Rutas', 'Huerto', 'Turnos', 'Partituras']) claves.push([`14 Proyectos/${n}.md`, nota(n, false)]);
   }
   for (const [rel, txt] of claves) w(rel, txt);
@@ -135,7 +172,7 @@ function resumir(filas) {
   }
   return out;
 }
-module.exports = { PREGUNTAS, BANCOS, crearVaultAB, resumir };
+module.exports = { BANCOS, PROYECTOS, crearVaultAB, resumir };
 
 async function principal() {
   const op = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -160,7 +197,7 @@ async function principal() {
     const dir = path.join(base, `${brazo.replace('+', '-')}-${rep}`);
     const datos = path.join(base, 'datos', path.basename(dir));
     if (!fs.existsSync(dir)) (crearVaultAB(dir, notas, banco), fs.mkdirSync(datos, { recursive: true }));
-    const mcp = brazo === 'sin' ? {} : { 'raiz-boveda': { command: process.execPath, args: [boveda, 'mcp', ...(banco === 'proyecto' ? ['--perfil', 'proyectos'] : [])], env: { RAIZ_VAULT: dir, RAIZ_BOVEDA_DATOS: datos } } };
+    const mcp = brazo === 'sin' ? {} : { 'raiz-boveda': { command: process.execPath, args: [boveda, 'mcp', ...(PROYECTOS[banco] ? ['--perfil', 'proyectos'] : [])], env: { RAIZ_VAULT: dir, RAIZ_BOVEDA_DATOS: datos } } };
     const cfg = path.join(base, `${path.basename(dir)}.json`);
     fs.writeFileSync(cfg, JSON.stringify({ mcpServers: mcp }));
     const rol = `Respondes preguntas sobre las notas de una persona (un vault de Obsidian en la carpeta actual). Responde solo con lo que digan sus notas, en una o dos frases. No modifiques nada.${brazo === 'con+reglas' ? `\n\n${reglas}` : ''}`;

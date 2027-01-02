@@ -3,8 +3,8 @@
     python claude_codigo.py --repo src/py-werkzeug --graphify <ruta> --en en.json --es es.json --usos usos.json --caminos caminos.json [--salida r.json]
 
 GASTA TOKENS: 72 sesiones cortas (unos US$ 0,20) con Haiku. Las preguntas y sus respuestas salen de las otras pruebas (graphify.py, usos.py, caminos.py),
-elegidas al azar con semilla fija. Con --ajenos bancos/tienda.json la memoria del proyecto se llena de recuerdos de otros temas (unos 1.000), y las
-preguntas siguen siendo de código: mide cuánto estorba una memoria llena. Las correcciones no las hace un modelo: la función pedida, la lista exacta de llamadas según jedi,
+elegidas al azar con semilla fija. Con --ajenos bancos/tienda.json se agrega "llena": boveda con unos 1.000 recuerdos de otro tema en la memoria del
+proyecto y las mismas preguntas de código, para medir cuánto estorban. Las correcciones no las hace un modelo: la función pedida, la lista exacta de llamadas según jedi,
 o un camino en el que jedi confirma cada llamada. Cada herramienta se instala como dicen sus instrucciones.
 """
 import argparse, datetime, json, os, pathlib, random, re, shutil, subprocess, tempfile
@@ -27,7 +27,7 @@ def main():
     ap.add_argument("--brazos", default="solo,boveda,graphify")
     ap.add_argument("--ajenos")
     a = ap.parse_args()
-    BRAZOS = a.brazos.split(",")
+    BRAZOS = a.brazos.split(",") + (["llena"] if a.ajenos else [])
     repo = pathlib.Path(a.repo).resolve()
     azar = random.Random(a.semilla)
     leer = lambda f: json.loads(pathlib.Path(f).read_text(encoding="utf8"))
@@ -44,14 +44,7 @@ def main():
         casos.append({"tipo": "camino", "pregunta": f"¿Por qué llamadas se llega de {x['ref']} ({x['archivo']}) a {y['ref']} ({y['archivo']})? En el JSON pon, en orden, la línea donde se DEFINE cada función de la cadena, con ambas incluidas." + FORMATO, "ok": [x, y]})
     with tempfile.TemporaryDirectory() as tmp:
         tmp = os.path.realpath(tmp)
-        env = {**os.environ, "RAIZ_BOVEDA_DATOS": tmp + "/datos", "PATH": str(pathlib.Path(a.graphify).parent) + os.pathsep + os.environ["PATH"]}
-        os.mkdir(tmp + "/datos")
-        plugin = pathlib.Path(tmp) / "vault/.obsidian/plugins/raiz"
-        plugin.mkdir(parents=True)
-        for f in (BOVEDA, os.path.join(os.path.dirname(BOVEDA), "significado.bin")):
-            shutil.copy(f, plugin)
-        (pathlib.Path(tmp) / "vault/14 Proyectos").mkdir()
-        (pathlib.Path(tmp) / "vault/13 Wiki").mkdir()
+        env = {**os.environ, "PATH": str(pathlib.Path(a.graphify).parent) + os.pathsep + os.environ["PATH"]}
         for b in BRAZOS:
             # Los mismos archivos con que se calcularon las respuestas (sin pruebas): si no, una llamada correcta contaría como error
             for f in repo.rglob("*.py"):
@@ -63,10 +56,19 @@ def main():
         dir_ = lambda b: f"{tmp}/{b}/{repo.name}"
         for b in BRAZOS:
             subprocess.run(["git", "init", "-q"], cwd=dir_(b))
-        subprocess.run(["node", str(plugin / "boveda.js"), "conectar", dir_("boveda"), "--proyecto", "Repo"], cwd=tmp + "/vault", env=env, capture_output=True)
+        # Cada brazo con boveda tiene su propio vault
+        env_ = lambda b: {**env, "RAIZ_BOVEDA_DATOS": f"{tmp}/datos-{b}"}
+        for b in {"boveda", "llena"} & set(BRAZOS):
+            vault = pathlib.Path(tmp) / f"vault-{b}"
+            plugin = vault / ".obsidian/plugins/raiz"
+            for d in (plugin, vault / "14 Proyectos", vault / "13 Wiki", pathlib.Path(tmp) / f"datos-{b}"):
+                d.mkdir(parents=True)
+            for f in (BOVEDA, os.path.join(os.path.dirname(BOVEDA), "significado.bin")):
+                shutil.copy(f, plugin)
+            subprocess.run(["node", str(plugin / "boveda.js"), "conectar", dir_(b), "--proyecto", "Repo"], cwd=vault, env=env_(b), capture_output=True)
         if a.ajenos:
             b = leer(a.ajenos)
-            memoria = pathlib.Path(tmp) / "vault/15 Agentes/Memoria/memoria.jsonl"
+            memoria = pathlib.Path(tmp) / "vault-llena/15 Agentes/Memoria/memoria.jsonl"
             memoria.parent.mkdir(parents=True, exist_ok=True)
             hoy = datetime.datetime.now(datetime.timezone.utc)
             memoria.write_text("".join(json.dumps({"id": f"m-{i:08x}", "ts": (hoy - datetime.timedelta(hours=8 * i)).isoformat(), "tipo": "decision", "proyecto": "Repo", "texto": t, "etiquetas": []}, ensure_ascii=False) + "\n"
@@ -78,7 +80,7 @@ def main():
 
         def sesion(x):
             b, c = x
-            p = subprocess.run(["claude", "-p", "--model", a.modelo, "--output-format", "json", "--setting-sources", "project,local", "--strict-mcp-config", "--no-session-persistence", "--tools", "Read,Grep,Glob,Bash,Skill", "--allowedTools", *permiso, "Skill"], input=c["pregunta"], cwd=dir_(b), env=env, capture_output=True, text=True, encoding="utf8", timeout=400)
+            p = subprocess.run(["claude", "-p", "--model", a.modelo, "--output-format", "json", "--setting-sources", "project,local", "--strict-mcp-config", "--no-session-persistence", "--tools", "Read,Grep,Glob,Bash,Skill", "--allowedTools", *permiso, "Skill"], input=c["pregunta"], cwd=dir_(b), env=env_(b), capture_output=True, text=True, encoding="utf8", timeout=400)
             j = json.loads(p.stdout)
             m = re.findall(r'\{"lugares".*\}', j.get("result") or "")
             try:

@@ -68,8 +68,8 @@ def main():
         with ProcessPoolExecutor(4) as ex:
             hojas = sum(ex.map(escanear, [(i, d, str(vaults["escaneado"] / f"11 Biblioteca/Documento {i + 1}.pdf")) for i, d in enumerate(documentos)]))
 
-        def boveda(v, *args):
-            env = {**os.environ, "RAIZ_VAULT": str(vaults[v]), "RAIZ_BOVEDA_DATOS": str(vaults[v] / ".datos")}
+        def boveda(v, *args, sesion="x"):
+            env = {**os.environ, "RAIZ_VAULT": str(vaults[v]), "RAIZ_BOVEDA_DATOS": str(vaults[v] / ".datos"), "CLAUDE_CODE_SESSION_ID": sesion}
             return subprocess.run(["node", os.path.abspath(a.boveda), *args], cwd=vaults[v], env=env, capture_output=True, text=True, encoding="utf8").stdout
 
         t = time.time()
@@ -82,11 +82,11 @@ def main():
             boveda(v, "buscar", "hola")  # arma el índice una vez
 
             def pregunta(f):
-                o = boveda(v, "buscar", f["question"])
+                o = boveda(v, "buscar", f["question"], sesion=f["id"])  # cada una, una conversación nueva: en la misma, una nota ya consultada llega entera
                 bloques = re.split(r"^■ ", o, flags=re.M)[1:]
                 r = f" {llano(f['answers']['text'][0])} "
                 suyo = de[f["context"].replace("\ufeff", "")]
-                return {"id": f["id"], "documento": any(re.search(rf"{suyo}\.\w+", b.split("\n")[0]) for b in bloques), "primero": bool(bloques) and r in f" {llano(bloques[0])} ", "alguno": r in f" {llano(o)} ", "tokens": len(o) / 4}
+                return {"id": f["id"], "documento": any(re.search(rf"{suyo}\b", b.split("\n")[0]) for b in bloques), "primero": bool(bloques) and r in f" {llano(bloques[0])} ", "alguno": r in f" {llano(o)} ", "tokens": len(o) / 4}
 
             with ThreadPoolExecutor(4) as ex:
                 res[v] = list(ex.map(pregunta, preguntas))

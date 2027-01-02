@@ -1,59 +1,131 @@
 # Benchmark: ¿`boveda` ahorra de verdad?
 
-Aquí está todo lo que se midió, también lo que salió mal. Primero la versión 1.8; al final, las anteriores. Los datos crudos están en [resultados](resultados/) y cada guion explica en sus primeras líneas cómo se usa.
+Aquí está todo lo que se midió, también lo que salió mal. Primero cómo está hoy; después, el detalle y las versiones anteriores. Los datos crudos están en [resultados](resultados/) y cada guion explica en sus primeras líneas cómo se usa.
 
-## Versión 1.8, en resumen
-Diciembre de 2026. "Claude solo" es Claude Code con sus herramientas de siempre. Las pruebas con Claude usan Haiku y su costo es el de lista. "Perfecta" es una respuesta con todas las llamadas que hay y ninguna de más.
+## Versión 1.9, en resumen
+Enero de 2027. "Claude solo" es Claude Code con sus herramientas de siempre. Las pruebas con Claude usan Haiku y su costo es el de lista. "Perfecta" es una respuesta con todas las llamadas que hay y ninguna de más.
 
-| Prueba | `boveda` 1.8 | El rival | Guion |
+### Lo que cambió desde la 1.8
+La 1.9 se hizo para los casos en que la 1.8 no ganaba.
+
+| Prueba | 1.8 | 1.9 | Guion |
 |---|---|---|---|
-| Preguntas sobre tus notas, con Claude (24, en 300 notas nuevas) | **24**, US$ 0,019 | Claude solo: 21, US$ 0,032 | `ab.js --banco nuevas` |
+| Preguntas sueltas sobre librerías famosas, con Claude (96 en cada versión, con otras librerías) | Acierta 82 y Claude solo 81; cuesta 4 % más | **Acierta 92 y Claude solo 90; cuesta 29 % menos** (margen: 22 a 35) | `claude_codigo.py` |
+| Lo mismo, con mil recuerdos de otro tema en la memoria | Cuesta 20 % ± 17 más que Claude solo | **Acierta 93; cuesta 22 % menos** (margen: 14 a 29) | `claude_codigo.py --ajenos` |
+| Un proyecto que cabe en una nota, 8 preguntas seguidas con Claude. Todas bien, con y sin `boveda` | Cuesta 12 % ± 24 más; con las reglas del vault, 33 % más | **Cuesta 17 % ± 29 menos; con las reglas, lo mismo** | `ab.js --sesion` |
+| Preguntar con tus palabras qué función hace algo: llega con el mensaje, sin que Claude la busque. En español (300 mensajes) | 78 %, 121 tokens | **88 %**, 194 tokens | `mensajes.js` |
+| … en inglés (300) | 91 %, 106 tokens | **97 %**, 180 tokens | |
+| Buscarla con una frase de su documentación, en español (251) | 187 | **197** | `graphify.py --traduccion` |
+| Conversaciones guardadas frase por frase: las frases que responden están entre las 5 primeras (470 preguntas) | 56 % (en la 1.7, 70 %) | **78 %** | `notas-publicas.js --lme … --frases` |
+| PDF escaneados: llega la respuesta (397 preguntas sobre 48 documentos) | No los leía | **340**; con el texto original, 343 | `escaneados.py` |
+| El dato que está dentro de un PDF digital (48) | 44, 600 tokens | 43, **536 tokens** | `documentos.js` |
+
+Lo que no está en la tabla dio lo mismo que en la 1.8: quién llama a cada función, caminos, errores reales, memoria de un proyecto, preguntas sobre notas sueltas y búsquedas en vaults grandes.
+
+### Frente a los demás
+
+| Prueba | `boveda` | El rival | Guion |
+|---|---|---|---|
+| Preguntas sobre tus notas, con Claude (24, en 300 notas nuevas) | **24**, US$ 0,019 ¹ | Claude solo: 21, US$ 0,032 | `ab.js --banco nuevas` |
+| Preguntas sueltas sobre librerías famosas, con Claude (96) | **92, US$ 0,170** | Claude solo: 90, US$ 0,240. Graphify: 84, US$ 0,248 | `claude_codigo.py` |
 | Quién llama a una función, aunque otras se llamen igual (600 funciones; los jueces son los compiladores) | **559 perfectas**, 229 tokens | Graphify: 337, 709 tokens | `exactos.py` |
 | Lo mismo en 36 lenguajes, con nombres que no se repiten (2.115 funciones) | **1.941 perfectas**, 141 tokens | Graphify: 853, **71 tokens** | `llamadas.py` |
 | Quién usa una función desde una página o una plantilla: HTML, Django, Rails, Vue… (62 usos) | **54**, y 4 de más | Graphify: 12 | `boveda-paginas.test.js` |
 | Hallar la función por lo que hace, en inglés (251 preguntas) | **209**, 397 tokens | Graphify: 144, 1.500 tokens | `graphify.py` |
-| … preguntando en español | **187**, 398 tokens | Graphify: 85, 1.757 tokens | `graphify.py --traduccion` |
+| … preguntando en español | **197**, 396 tokens | Graphify: 85, 1.757 tokens | `graphify.py --traduccion` |
 | Cómo se llega de una función a otra (60 caminos que existen) | **55**, con cada llamada confirmada | Graphify: 38 con `chain`; `path` une 54, pero solo 35 por llamadas | `caminos.py` |
 | De un error real al archivo que hay que arreglar: está primero (88 errores) | **53**; entre los 10 primeros, 74 | Graphify: 18 y 58. semble: 34 y **75** | `errores.py` |
-| Lo mismo con Claude: acierta el archivo y la función (70 errores) | 65 y 54, **US$ 0,138** | Claude solo: 64 y 52, US$ 0,150. Graphify: 64 y 53, US$ 0,155 | |
-| Hacer lo que el equipo ya decidió, entre mil recuerdos, con Claude (72 tareas) | **58**, US$ 0,147. Con `--cuando`, **62** | Todo en un `DECISIONES.md`: 48, US$ 0,993. Sin memoria: 12, US$ 0,062 | `proyecto-largo-claude.js` |
-| Preguntas sueltas sobre librerías famosas, con Claude (96) | 82, US$ 0,242 | **Claude solo: 81, US$ 0,232**. Graphify: 84, US$ 0,261 | `claude_codigo.py` |
-| El dato exacto que está dentro de un PDF (48 preguntas) | **44**, 600 tokens | Graphify: 10, 2.363 tokens (medido en la 1.6) | `documentos.js` |
+| Lo mismo con Claude: acierta el archivo y la función (70 errores) ¹ | 65 y 54, **US$ 0,138** | Claude solo: 64 y 52, US$ 0,150. Graphify: 64 y 53, US$ 0,155 | |
+| Hacer lo que el equipo ya decidió, entre mil recuerdos, con Claude (72 tareas) ¹ | **58**, US$ 0,147. Con `--cuando`, **62** | Todo en un `DECISIONES.md`: 48, US$ 0,993. Sin memoria: 12, US$ 0,062 | `proyecto-largo-claude.js` |
+| El dato exacto que está dentro de un PDF (48 preguntas) | **43**, 536 tokens | Graphify: 10, 2.363 tokens (medido en la 1.6) | `documentos.js` |
+
+¹ Medido con la 1.8. No se repitió con Claude porque cuesta dinero; sin IA se comprobó que la 1.9 entrega lo mismo en esas tareas.
+
+**En ocho librerías que no se habían usado para nada,** medidas una sola vez con la 1.9: celery, dask, luigi, marshmallow, nltk, paramiko, pygments y sphinx.
+
+| Prueba, sin IA | `boveda` | Graphify |
+|---|---|---|
+| Hallar la función por lo que hace, en inglés (200 preguntas) | **144**, 369 tokens | 94, 1.442 tokens |
+| … preguntando en español (200) | **140**, 383 tokens | 56, 1.609 tokens |
+| Quién la llama (186 funciones) | **175 perfectas**, 112 tokens | 139, **90 tokens** |
+| Cómo se llega de una a otra (120 caminos que existen) | **116** | 92 con `chain`; con `path`, 80 por llamadas |
 
 ### Dónde no gana
-- **Un proyecto que cabe en una nota.** Claude la abre y listo: las dos formas aciertan 40 de 40, y con `boveda` cuesta 12 % ± 24 más. El ahorro empieza cuando hay más de lo que conviene leer entero.
-- **Preguntas sueltas sobre librerías famosas.** Claude ya las conoce y `grep` le basta: con `boveda` cuesta 4 % más y con Graphify, 12 % más. Ninguna acierta más de forma clara.
-- **Una memoria llena de otra cosa.** Con mil recuerdos que no tienen que ver, una pregunta solo de código cuesta 20 % ± 17 más que sin `boveda`: unos US$ 0,0004 por pregunta.
-- **Conversaciones guardadas frase por frase.** En LongMemEval-S (470 preguntas), la frase exacta está entre las 5 primeras el 56 % de las veces; en la 1.7 era el 70 %. La conversación correcta sí aparece igual o más. Conviene guardar una nota por conversación: así llega al 95 %.
+- **Un proyecto que cabe en una nota.** Ya no cuesta más, pero el ahorro no es seguro: salió más barata en 19 de 35 conversaciones, y en 18 si además carga las reglas del vault. Lo que sí cambia es que el costo se vuelve parejo: sin `boveda`, la conversación más cara costó 3,1 veces la más barata en un proyecto y 1,9 en el otro; con ella, 1,7 y 1,1. El ahorro de verdad empieza cuando hay más de lo que conviene leer entero.
+- **Quién llama a una función de nombre único, en una librería famosa.** A Claude le basta un `grep`: las dos formas aciertan casi siempre (31 y 32 de 32) y el ahorro es chico, 13 % (margen: 1 a 22). Con la memoria llena de otro tema, ninguno.
+- **Mensajes algo más largos.** Cuando preguntas por código, tu mensaje llega con unos 200 tokens de funciones posibles; en la 1.8 eran unos 120. Se recuperan porque Claude busca menos.
 - **Respuestas cortas.** Cuando el nombre no se repite, Graphify gasta la mitad de tokens en decir quién llama a una función, porque trae menos llamadas. Cuando se repite, gasta el triple.
 - **Una palabra que está en una sola nota.** `grep` la trae con 25 tokens y `boveda` con 128, porque agrega dos notas relacionadas. Con palabras comunes es al revés: 23.137 contra 654.
 - **Dos lenguajes.** En JavaScript perdió el primer examen (halló 33 % de las llamadas contra 46 %) por las clases escritas con `prototype`; se corrigió después. En C empataron en el segundo. SQL es el más flojo: 24 % y 71 %.
-- **Lo que no hace:** mapas visuales, relaciones entre ideas que deduce un modelo y texto dentro de un PDF escaneado. Tampoco se comparó el audio y video, ni los Word y Excel de Graphify.
+- **Lo que no hace:** mapas visuales y relaciones entre ideas que deduce un modelo. Tampoco se comparó el audio y video, ni los Word y Excel de Graphify.
 
 ### Cómo leer estos números
 - **Las hizo quien hizo `boveda`.** Por eso los guiones, las preguntas y las respuestas están completos: para repetirlas o discutirlas.
-- **Los repos de los exámenes no se habían mirado.** Se ajustó con otros 38 y se midió una sola vez con 74 en dos exámenes, más 5 para los compiladores. Los números de esta página son los de esa primera vez. Después se corrigió lo que falló, así que ya no queda ningún repo sin ver.
-- **Con el motor final, los mismos exámenes dan más** (1.983 de 2.115 y 577 de 600), pero eso ya no prueba nada: esos repos se usaron para corregir.
+- **En librerías famosas `boveda` ahorra; no acierta más.** 92 y 90 de 96 es un empate: gana a Claude solo en 4 preguntas y pierde en 2. El ahorro sí es claro.
+- **Ese examen se hizo una sola vez, con cuatro librerías elegidas antes de mirarlas.** El ensayo anterior, con las dos que se usaron para ajustar la 1.9, había dado 87 contra 80 y 30 % menos.
+- **Después de ese examen se corrigió una parte.** Mostró que la 1.9 entendía peor que la 1.8 algunos mensajes en inglés. Arreglado, el programa entrega lo mismo en 92 de las 96 preguntas y algo mejor en las otras 4, que Claude ya había acertado; por eso no se repitió. Los mensajes sí se midieron de nuevo, con otras cuatro librerías y otras formas de preguntar.
+- **Cada pregunta sin IA es una conversación nueva.** Si se hacen todas en la misma, una nota por la que ya se preguntó llega entera y el resultado sale mejor de lo que es.
+- **Los repos de los exámenes de código no se habían mirado.** Se ajustó con otros 38 y se midió una sola vez con 74 en dos exámenes, más 5 para los compiladores. Los números de esta página son los de esa primera vez, con la 1.8. Después se corrigió lo que falló, así que ya no queda ningún repo sin ver.
+- **Hoy los mismos exámenes dan más** (1.983 de 2.115 y 577 de 600), pero eso ya no prueba nada: esos repos se usaron para corregir.
 - **Los jueces no son ninguna de las dos herramientas:** los compiladores de TypeScript, Go y Java, `jedi` en Python y `tree-sitter` en los demás. `tree-sitter` no sabe de tipos: por eso ahí solo se pregunta por nombres que no se repiten.
-- **Los jueces también se equivocan.** 45 de las llamadas "de más" de `boveda` en scrapy son un error de `jedi` con la herencia múltiple; se cuentan igual, en contra. Groovy no tiene juez.
-- **En las pruebas con Claude hay pocas tareas y un solo modelo (Haiku).** En las preguntas sobre notas, el ± es la desviación entre repeticiones; en las de código, el margen del 95 %. En código no hay diferencias claras de aciertos entre herramientas. Sí las hay en el costo de los errores reales y en la memoria.
-- **Lo que se probó con Claude en código, errores y memoria no se repitió con el motor final,** porque cuesta dinero. Después de esas pruebas se rehízo la lista de palabras con fuentes de licencia libre y se corrigieron fallos. Sin IA, el motor final da lo mismo en memoria (67 de 72) y casi lo mismo en los errores (74 entre los 10 primeros; antes, 76).
+- **Los jueces también se equivocan.** 45 de las llamadas "de más" de `boveda` en scrapy son un error de `jedi` con la herencia múltiple; se cuentan igual, en contra. Además, la primera vez que leía un proyecto `jedi` podía perder alguna llamada. Arreglado, cambió una nota de las 128 del examen con Claude, a favor de `boveda`, y ninguna de las 180 que se revisaron de exámenes anteriores. Groovy no tiene juez.
+- **En las pruebas con Claude hay pocas tareas y un solo modelo (Haiku).** En las preguntas sobre notas, el ± es la desviación entre repeticiones; en las de código, el margen del 95 %.
 - **Graphify publica sus propios números** (recall de 0,497 en LoCoMo, por ejemplo). Con el mismo conjunto, `boveda` da 0,64, pero cada una midió a su manera: no se pueden poner lado a lado.
 
-## Versión 1.8, en detalle
+## En detalle
+Salvo que se diga otra cosa, son medidas de la 1.8 que la 1.9 repite igual.
 
 ### Preguntas sobre tus notas, con Claude de verdad
 `ab.js`: el mismo vault inventado y las mismas preguntas, con y sin `boveda`. El cambio de costo es frente a Claude solo en la misma corrida; al lado, lo que dio la 1.3.
 
-| | Claude solo | Con `boveda` 1.8 | Con la 1.3 |
+| | Claude solo | Con `boveda` | Con la 1.3 |
 |---|---:|---:|---:|
 | Notas nuevas, 300 | 21 de 24 | **24, −40 % ± 23** | 24, −42 % ± 6 |
 | Notas, 300 | 22 de 24 | **24, −24 % ± 12** | 23, −25 % ± 7 |
 | Notas, 3.000 | 23 de 24 | **24, −28 % ± 2** | 24, −40 % ± 11 |
-| Notas nuevas, 8 preguntas seguidas | 28 de 40 | **36, −31 % ± 14** | 39, −27 % ± 6 |
-| Un proyecto que cabe en una nota | 40 de 40 | 40, +12 % ± 24 | 40, +2 % ± 38 |
+| Notas nuevas, 8 preguntas seguidas (1.9) | 33 de 40 | **39, −14 % ± 11** | 39, −27 % ± 6 |
+| Un proyecto que cabe en una nota, 8 preguntas seguidas (1.9) | 200 de 200 | **200, −19 % ± 31** | 40 de 40, +2 % ± 38 |
+| … otro proyecto, escrito después (1.9) | 80 de 80 | **80, −13 % ± 22** | |
 
-Si además se carga el `AGENTS.md` del vault, acierta 24, 24, 24, 39 y 40, y el costo cambia −30, −15, −20, −17 y +33 %.
+Si además se carga el `AGENTS.md` del vault, acierta 24, 24, 24, 40, 200 y 79, y el costo cambia −30, −15, −20, −5, −1 y −3 %.
+
+- **Las tres primeras filas no se repitieron con Claude:** la 1.9 responde exactamente lo mismo que la 1.8 en las 139 consultas de esas pruebas.
+- **Las 8 preguntas seguidas** dieron −31 % ± 14 con la 1.8. Las dos versiones entregan casi lo mismo, unos 80 tokens más por conversación en la 1.9: lo que cambia es cuánto busca Claude cada vez. Sumando las 10 conversaciones, acierta 75 de 80 contra 61 y cuesta 23 % menos.
+- **Los proyectos en una nota se repitieron 25 y 10 veces,** porque una conversación corta varía mucho de una vez a otra. Sumando las 35, el ahorro es de 17 % (margen del 95 %: 7 a 26); con las reglas del vault, de 2 % (−11 a +12). Lo que cambió: una nota corta llega entera cuando buscar en ella ya costó lo mismo que leerla, y Claude deja de pedirla por partes.
+
+### Preguntas sueltas sobre código, con Claude
+`claude_codigo.py`, con la 1.9: 96 preguntas sobre celery, paramiko, marshmallow y nltk, las mismas para todos. El cambio de costo es frente a Claude solo, con su margen del 95 %. En la última columna, la memoria del vault tiene mil recuerdos de una tienda que nada tiene que ver.
+
+| | Claude solo | `boveda` | Graphify | `boveda`, memoria llena |
+|---|---:|---:|---:|---:|
+| Aciertos, de 96 | 90 | **92** | 84 | **93** |
+| … qué función hace esto (32) | 31 | 31 | 26 | 31 |
+| … quién la llama (32) | 32 | 31 | 31 | 31 |
+| … cómo se llega de una a otra (32) | 27 | **30** | 27 | **31** |
+| Costo | US$ 0,240 | **US$ 0,170** | US$ 0,248 | US$ 0,187 |
+| Cambio de costo | | **−29 %** (−35 a −22) | +3 % (−5 a +12) | −22 % (−29 a −14) |
+| Vueltas por pregunta | 4,3 | **1,9** | 4,0 | **1,9** |
+| Tokens leídos por pregunta | 46.382 | **23.255** | 49.912 | 24.017 |
+
+- **Dónde está el ahorro:** en cómo se llega de una función a otra (45 % menos), en hallar la función (17 %) y en quién la llama (13 %). Por librería, entre 21 y 37 %.
+- **En la 1.8 la memoria llena costaba:** 20 % ± 17 más, con otras preguntas, porque esos recuerdos viajaban en cada mensaje.
+
+### Preguntar con tus palabras
+`mensajes.js`, con la 1.9: funciones de verdad y 120 formas de preguntar que escribió Haiku, con el ruido de un chat: contexto de sobra, faltas, abreviaturas. Nadie las leyó antes de la corrida. Se mira lo que Claude Code recibe al enviar el mensaje, sin buscar nada.
+
+| | La función es la primera | Entre las 3 primeras | En la lista | Tokens |
+|---|---:|---:|---:|---:|
+| **Cuatro librerías sin usar** (300 mensajes). En español: 1.9 | **73 %** | **83 %** | **88 %** | 194 |
+| … 1.8 | 62 % | 74 % | 78 % | **121** |
+| En inglés: 1.9 | **82 %** | **93 %** | **97 %** | 180 |
+| … 1.8 | 73 % | 85 % | 91 % | **106** |
+| **Las once con que se ajustó** (753). En español: 1.9 | **68 %** | **84 %** | **89 %** | 211 |
+| … 1.8 | 58 % | 74 % | 79 % | **128** |
+| En inglés: 1.9 | **83 %** | **93 %** | **97 %** | 205 |
+| … 1.8 | 75 % | 87 % | 91 % | **118** |
+
+- **El primer examen mostró un error.** En otras cuatro librerías nuevas, la 1.9 iba peor que la 1.8 en inglés: 89 % contra 93 %. Si el mensaje traía una palabra que también es el nombre de una función ("the build broke after the last merge…"), contestaba sobre esa función en vez de buscar la que se describía. Se corrigió y se midió otra vez, con cuatro librerías más (sphinx, dask, pygments y luigi) y otras 120 formas de preguntar: eso es lo que muestra la tabla.
+- Aquí el código conserva su documentación, como en un proyecto de verdad. En "Hallar una función por lo que hace" se le quita.
 
 ### Cuánto entrega una búsqueda
 `escala.js`, sin IA. Tokens por búsqueda según el tamaño del vault, con palabras comunes:
@@ -138,23 +210,25 @@ Se sortean funciones de cada repo y se pregunta a las dos herramientas. Se cuent
 | En inglés: `boveda` | **209** | **118** | **238** | **397** |
 | Graphify, con su tope de fábrica (2.000) | 144 | 68 | 210 | 1.500 |
 | … con un tope de 600 | 122 | | | 497 |
-| En español: `boveda` | **187** | **109** | **225** | **398** |
+| En español: `boveda` | **197** | **119** | **231** | **396** |
 | Graphify, con su tope de fábrica | 85 | 24 | 140 | 1.757 |
 | … con un tope de 600 | 61 | | | 453 |
+
+La 1.8 hallaba 187 en español; en inglés da lo mismo.
 
 ### De un error real al código
 Se le da a cada herramienta el texto de un error de [SWE-bench Lite](https://www.swebench.com/) y se mira en qué puesto deja el archivo que de verdad se arregló.
 
 | 88 errores (los que Graphify alcanzó a preparar) | 1.º | 3 primeros | 5 primeros | 10 primeros | Tokens |
 |---|---:|---:|---:|---:|---:|
-| `boveda` 1.8 | **53** | **70** | **73** | 74 | dentro del mensaje |
+| `boveda` 1.8 y 1.9 | **53** | **70** | **73** | 74 | dentro del mensaje |
 | `boveda` 1.7 | 28 | 46 | 52 | 61 | dentro del mensaje |
 | Graphify, con el título | 18 | 32 | 42 | 50 | 1.456 |
 | Graphify, con todo el texto | 16 | 34 | 49 | 58 | 2.102 |
 | [semble](https://github.com/MinishLab/semble), con el título | 32 | 62 | 68 | **75** | 4.165 |
 | semble, con todo el texto | 34 | 51 | 61 | 69 | 6.416 |
 
-Con Claude de verdad, en 70 errores que no se habían usado, `boveda` cuesta **7,7 % ± 6,6 menos** que Claude solo y 10,7 % ± 6,5 menos que con Graphify, con 2,6 vueltas en vez de 3,2 y 3,5. Gana en el total, no en cada caso: salió más barata en 38 de los 70 contra Claude solo, y en 44 contra Graphify.
+Con Claude de verdad, en 70 errores que no se habían usado, `boveda` 1.8 cuesta **7,7 % ± 6,6 menos** que Claude solo y 10,7 % ± 6,5 menos que con Graphify, con 2,6 vueltas en vez de 3,2 y 3,5. Gana en el total, no en cada caso: salió más barata en 38 de los 70 contra Claude solo, y en 44 contra Graphify.
 
 ### Memoria: hacer lo que ya se decidió
 Dos proyectos escritos por Haiku, con 36 tareas y unos mil recuerdos cada uno, guardados sin mirar hasta el final. Otra sesión corrige sin saber quién respondió.
@@ -169,7 +243,7 @@ Dos proyectos escritos por Haiku, con 36 tareas y unos mil recuerdos cada uno, g
 
 - **Contra el archivo:** gana en 15 tareas y pierde en 5 (p = 0,04), y cuesta 6,7 veces menos. La 1.7 quedaba algo por debajo del archivo (43 contra 48).
 - **`--cuando`** guarda en qué situación hace falta cada recuerdo. La diferencia con no usarlo (62 contra 58) no es concluyente.
-- **Sin IA** se repite con `proyecto-largo.js --banco colegio --recuerdos 0 --segunda`: la decisión llega entera en 39 de 72 tareas al escribir el mensaje, y en **67** cuando Claude pide `memoria mas`. La 1.7 llegaba a 31.
+- **Sin IA** se repite con `proyecto-largo.js --banco colegio --recuerdos 0 --segunda`: la decisión llega entera en 39 de 72 tareas al escribir el mensaje, y en **67** cuando Claude pide `memoria mas`. La 1.7 llegaba a 31. La 1.9 entrega lo mismo que la 1.8 en las 72 tareas, así que no se repitió con Claude.
 
 ### Un proyecto que crece
 `proyecto-largo.js`, sin IA: 30 tareas y la decisión que hay que conocer, entre cada vez más recuerdos de la misma app.
@@ -184,12 +258,23 @@ Dos proyectos escritos por Haiku, con 36 tareas y unos mil recuerdos cada uno, g
 ### Notas y documentos
 Preguntas públicas, solo la mitad que no se usó para ajustar (`notas-publicas.js`). "La respuesta llega" es que esté escrita en lo que se entrega.
 
-| | 1.7 | 1.8 | Tokens (1.7 → 1.8) |
+| | 1.7 | 1.8 y 1.9 | Tokens |
 |---|---:|---:|---:|
 | [HotpotQA](https://hotpotqa.github.io/): hacen falta dos notas, llegan las dos (200) | 133 | **163** | 519 → 567 |
 | … la respuesta llega | 128 | **155** | |
 | [XQuAD](https://github.com/google-deepmind/xquad), todo en español: la respuesta llega (595) | 454 | **522** | 311 → 372 |
 | XQuAD, preguntas en español sobre notas en inglés | 223 | **491** | 231 → 503 |
+
+**Conversaciones:** [LongMemEval-S](https://huggingface.co/datasets/xiaowu0162/longmemeval) trae 470 preguntas, cada una con unas 50 conversaciones donde buscar.
+
+| Cada frase es un recuerdo; se miran las 5 primeras | 1.7 | 1.8 | 1.9 |
+|---|---:|---:|---:|
+| Las frases que responden | 70 % | 56 % | **78 %** |
+| La conversación de donde salen | | 85 % | **89 %** |
+
+Conviene más guardar una nota por conversación: así la correcta está entre las 5 primeras el 94 % de las veces.
+
+**PDF escaneados:** `escaneados.py` convierte 48 documentos en fotos de hojas, torcidas, borrosas y con ruido. `boveda` lee las 98 hojas una sola vez, en 2 minutos, sin IA ni internet, y guarda el texto. Después llega la respuesta a 340 de 397 preguntas; si el documento hubiera sido texto desde el principio, a 343. Son hojas limpias hechas por un programa: con letra manuscrita o fotos malas será peor. Se midió con Tesseract en Linux. En Windows usa el lector que trae el sistema, comprobado en las pruebas automáticas pero no con este examen.
 
 **Office:** en 602 archivos reales de las pruebas de Apache POI, `boveda` lee sin instalar nada el 99,9 % de las palabras que leen las librerías de Python en Word, el 99,7 % en PowerPoint y el 99,7 % en Excel, y tarda 2,4 segundos en total. 45 no se pudieron leer: 39 dañados y 6 con contraseña o de un Office antiguo.
 
@@ -206,6 +291,7 @@ Django, 2.746 archivos de código, en la misma máquina y una después de la otr
 | Lo que agregan sus herramientas a cada vuelta | ~1.570 tokens, o ~940 con `--perfil agente` | |
 
 - **La 1.7 era más rápida:** 0,18 s por pregunta en Django. Entender de qué clase es cada objeto cuesta otro tanto.
+- **La 1.9 tarda parecido:** en Django, un mensaje sobre código espera entre 0,3 y 0,9 s. Si pides cómo se llega de una función a otra y no hay camino, hasta 3 s.
 - **Un proyecto enorme no hace esperar.** Con 16.700 archivos, `conectar` los lee una vez en 21 s y después cada mensaje tarda 1,7 s. Si esa lectura falta, el mensaje responde en unos 6 s con lo que alcanzó a leer y sigue en el próximo. Lee hasta 20.000 archivos y, si hay más, lo dice.
 
 El diccionario de significado (`significado.bin`, 2,9 MB) funciona sin red ni modelo.
@@ -215,6 +301,7 @@ Regla del proyecto: si algo gasta más a medida que el proyecto crece, o no mejo
 - **Recorrer el grafo del código** desde lo que nombra el mensaje, **solo vectores** sin palabras y **reordenar** por la mejor línea: igual o peor.
 - **Etiquetas escritas por un modelo** y **variar los recuerdos** para que no se parezcan: no mejoraron.
 - **Mandar el cuerpo de las funciones** con cada mensaje: más tokens y los mismos aciertos.
+- **Agregar notas relacionadas** a cada búsqueda, aunque no estén enlazadas: mejoró en dos conjuntos de preguntas y empeoró en el más parecido a un vault de verdad (de 166 a 148 de 300), porque les quita el lugar a mejores resultados.
 - **Comunidades automáticas:** existen (`partes`) y agrupan mejor que las carpetas en 11 de 12 repos, pero solo se usan cuando preguntas por el conjunto.
 
 ## Cómo repetirlas
@@ -234,6 +321,7 @@ python $B/exactos.py --repos repos --graphify graphify
 python $B/llamadas.py --repos repos --graphify graphify
 python $B/lenguajes.py --repos repos
 python $B/graphify.py --src src --graphify graphify --presupuesto 2000
+node $B/mensajes.js --src src
 python $B/usos.py --src src --graphify graphify
 python $B/caminos.py --src src --graphify graphify
 python $B/errores.py --lite lite.json --trabajo errores --graphify graphify --semble semble
@@ -244,18 +332,23 @@ python $B/errores.py --lite lite.json --trabajo errores --graphify graphify --se
 node $B/notas-publicas.js --hotpot hotpot.json --mitad impar
 node $B/notas-publicas.js --xquad xquad.es.json --mitad impar
 node $B/notas-publicas.js --lme longmemeval_s.json
+node $B/notas-publicas.js --lme longmemeval_s.json --frases
+python $B/escaneados.py --xquad xquad.es.json --cada 3
 ```
 
-**Con Claude de verdad.** Sin `--correr` solo muestran el plan; con él **gastan de tu plan o de tu API**:
+**Con Claude de verdad.** Sin `--correr` solo muestran el plan; con él **gastan de tu plan o de tu API**. `claude_codigo.py` no tiene esa opción: gasta siempre.
 ```bash
 node $B/ab.js --correr --modelo haiku --banco nuevas --repeticiones 3
+node $B/ab.js --correr --modelo haiku --banco proyecto --sesion --repeticiones 25 --calentar
+node $B/ab.js --correr --modelo haiku --banco canchas --sesion --repeticiones 10 --calentar
+python $B/claude_codigo.py --repo src/py-celery --graphify graphify --en en.json --es es.json --usos usos.json --caminos caminos.json --ajenos $B/bancos/tienda.json
 node $B/proyecto-largo-claude.js --correr --banco colegio --tareas 36
 node $B/memoria.js --correr
 ```
 Las 72 sesiones de `ab.js` con Haiku costaron menos de US$ 0,08 a precio de lista. Son sesiones nuevas que no cargan tus plugins, tus ajustes ni tus otros servidores MCP, el vault es inventado y la respuesta se revisa con reglas fijas, no con otra IA. Una de las preguntas no tiene respuesta, para detectar inventos.
 
 ## Versiones anteriores
-Lo que se midió antes de la 1.8, tal como se publicó entonces.
+Lo que se midió antes de la 1.8, tal como se publicó entonces. Los resultados de la 1.8 que cambiaron están en la primera tabla.
 
 ### Con Claude: 1.2 y 1.3
 Claude Code 2.1.357 con Haiku 5.5, solo búsqueda por palabras. Son 3 repeticiones, o 5 en las sesiones de la versión 1.3. El cambio de costo es frente al agente sin `boveda` de la misma corrida. Datos crudos en [resultados](resultados/).

@@ -9,16 +9,14 @@ entre 2 y 4 veces. Así se sabe que el camino existe. Una respuesta vale si jedi
 import argparse, ast, json, os, pathlib, random, re, subprocess, tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
-from usos import BOVEDA, OMITIR
+from usos import BOVEDA, OMITIR, juez
 
 
 class Repo:
     def __init__(self, raiz):
-        import jedi
-
         self.raiz, self.defs, self.sitios = raiz, {}, {}
-        self.jedi = jedi
-        self.proyecto = jedi.Project(raiz, sys_path=[raiz], smart_sys_path=False)
+        self.jedi = juez(raiz)
+        self.proyecto = self.jedi.Project(raiz, sys_path=[raiz], smart_sys_path=False)
         for f in sorted(pathlib.Path(raiz).rglob("*.py")):
             rel = f.relative_to(raiz).as_posix()
 
