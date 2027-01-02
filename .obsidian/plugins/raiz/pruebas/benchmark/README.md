@@ -203,7 +203,7 @@ Se sortean funciones de cada repo y se pregunta a las dos herramientas. Se cuent
 `lenguajes.py` compara con `tree-sitter` las funciones y clases de 74 repos: 113.199 definiciones en 12.056 archivos y 37 lenguajes. `boveda` halla el **97,9 %** y el 97,1 % de lo que dice es correcto. La 1.7, en los repos del primer examen, hallaba el 56 %. Lo más flojo: C (86 %, por funciones escritas con macros) y SQL (75 %).
 
 ### Hallar una función por lo que hace
-251 funciones de quince librerías, sin su documentación: se pregunta con la primera frase de la de cada una (`graphify.py`).
+251 funciones de once librerías, sin su documentación: se pregunta con la primera frase de la de cada una (`graphify.py`).
 
 | | La función está | Entre las 3 primeras | El archivo está | Tokens |
 |---|---:|---:|---:|---:|
